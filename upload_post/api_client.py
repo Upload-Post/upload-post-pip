@@ -6166,6 +6166,37 @@ class UploadPostClient:
         "listPhoneNumberKycLinks": ("GET", "/uploadposts/phone-numbers/kyc/share", {}),
         "createPhoneNumberKycLink": ("POST", "/uploadposts/phone-numbers/kyc/share", {"b": ["profile_username", "country", "number_type", "phone_number", "branding", "redirect_url", "language"]}),
         "revokePhoneNumberKycLink": ("DELETE", "/uploadposts/phone-numbers/kyc/share/{link_id}", {}),
+        "startPinterestAdsConnection": ("POST", "/uploadposts/ads/pinterest/connect", {"b": ["profile_username", "redirect_url"]}),
+        "listPinterestAdsGrantAccounts": ("GET", "/uploadposts/ads/pinterest/grants/{grant_id}/ad-accounts", {}),
+        "listPinterestAdsAccounts": ("GET", "/uploadposts/ads/pinterest/accounts", {}),
+        "connectPinterestAdsAccount": ("POST", "/uploadposts/ads/pinterest/accounts", {"b": ["grant_id", "ad_account_id", "profile_username", "default"]}),
+        "disconnectPinterestAdsAccount": ("DELETE", "/uploadposts/ads/pinterest/accounts/{ad_account_id}", {"q": ["profile_username"]}),
+        "getPinterestAdsAccount": ("GET", "/uploadposts/ads/pinterest/account", {"q": ["ad_account_id", "profile_username"]}),
+        "listPinterestCampaigns": ("GET", "/uploadposts/ads/pinterest/campaigns", {"q": ["ad_account_id", "profile_username", "campaign_ids", "entity_statuses", "page_size", "order", "bookmark"]}),
+        "createPinterestCampaigns": ("POST", "/uploadposts/ads/pinterest/campaigns", {"q": ["ad_account_id"], "b": ["items", "profile_username"]}),
+        "updatePinterestCampaign": ("PATCH", "/uploadposts/ads/pinterest/campaigns/{campaign_id}", {"q": ["ad_account_id", "profile_username"]}),
+        "pausePinterestCampaign": ("POST", "/uploadposts/ads/pinterest/campaigns/{campaign_id}/pause", {"q": ["ad_account_id", "profile_username"]}),
+        "resumePinterestCampaign": ("POST", "/uploadposts/ads/pinterest/campaigns/{campaign_id}/resume", {"q": ["ad_account_id", "profile_username"]}),
+        "archivePinterestCampaign": ("POST", "/uploadposts/ads/pinterest/campaigns/{campaign_id}/archive", {"q": ["ad_account_id", "profile_username"]}),
+        "listPinterestAdGroups": ("GET", "/uploadposts/ads/pinterest/ad-groups", {"q": ["ad_account_id", "profile_username", "campaign_ids", "ad_group_ids", "entity_statuses", "page_size", "order", "bookmark", "translate_interests_to_names"]}),
+        "createPinterestAdGroups": ("POST", "/uploadposts/ads/pinterest/ad-groups", {"q": ["ad_account_id"], "b": ["items", "profile_username"]}),
+        "updatePinterestAdGroup": ("PATCH", "/uploadposts/ads/pinterest/ad-groups/{ad_group_id}", {"q": ["ad_account_id", "profile_username"]}),
+        "pausePinterestAdGroup": ("POST", "/uploadposts/ads/pinterest/ad-groups/{ad_group_id}/pause", {"q": ["ad_account_id", "profile_username"]}),
+        "resumePinterestAdGroup": ("POST", "/uploadposts/ads/pinterest/ad-groups/{ad_group_id}/resume", {"q": ["ad_account_id", "profile_username"]}),
+        "archivePinterestAdGroup": ("POST", "/uploadposts/ads/pinterest/ad-groups/{ad_group_id}/archive", {"q": ["ad_account_id", "profile_username"]}),
+        "listPinterestAds": ("GET", "/uploadposts/ads/pinterest/ads", {"q": ["ad_account_id", "profile_username", "campaign_ids", "ad_group_ids", "ad_ids", "entity_statuses", "page_size", "order", "bookmark"]}),
+        "createPinterestAds": ("POST", "/uploadposts/ads/pinterest/ads", {"q": ["ad_account_id"], "b": ["items", "profile_username"]}),
+        "updatePinterestAd": ("PATCH", "/uploadposts/ads/pinterest/ads/{ad_id}", {"q": ["ad_account_id", "profile_username"]}),
+        "pausePinterestAd": ("POST", "/uploadposts/ads/pinterest/ads/{ad_id}/pause", {"q": ["ad_account_id", "profile_username"]}),
+        "resumePinterestAd": ("POST", "/uploadposts/ads/pinterest/ads/{ad_id}/resume", {"q": ["ad_account_id", "profile_username"]}),
+        "archivePinterestAd": ("POST", "/uploadposts/ads/pinterest/ads/{ad_id}/archive", {"q": ["ad_account_id", "profile_username"]}),
+        "getPinterestAdsInsights": ("GET", "/uploadposts/ads/pinterest/insights", {"q": ["ad_account_id", "profile_username", "level", "ids", "start_date", "end_date", "granularity", "columns", "refresh"]}),
+        "listPinterestAdsPins": ("GET", "/uploadposts/ads/pinterest/pins", {"q": ["ad_account_id", "profile_username", "page_size", "bookmark"]}),
+        "describePinterestAdsApi": ("GET", "/uploadposts/ads/pinterest/api", {}),
+        "getPinterestAdsApi": ("GET", "/uploadposts/ads/pinterest/api/{endpoint}", {"q": ["ad_account_id", "profile_username", "refresh"]}),
+        "postPinterestAdsApi": ("POST", "/uploadposts/ads/pinterest/api/{endpoint}", {"q": ["ad_account_id", "profile_username"]}),
+        "patchPinterestAdsApi": ("PATCH", "/uploadposts/ads/pinterest/api/{endpoint}", {"q": ["ad_account_id", "profile_username"]}),
+        "deletePinterestAdsApi": ("DELETE", "/uploadposts/ads/pinterest/api/{endpoint}", {"q": ["ad_account_id", "profile_username", "confirm"]}),
     }
 
     # ---- Telegram ----
@@ -11896,5 +11927,712 @@ class UploadPostClient:
             **params: Any other API field, by its API name.
         """
         return self._op("revokePhoneNumberKycLink", params, link_id=link_id)
+
+    # ---- Pinterest Ads ----
+    def start_pinterest_ads_connection(self, **params) -> Dict:
+        """Start connecting a Pinterest ad account.
+
+        Returns `authorize_url`, Pinterest's authorization page for Upload-Post's
+        Pinterest app with the ads permissions (`ads:read`, `ads:write`, `billing:read`,
+        `biz_access:read`, `biz_access:write`, `catalogs:read`, `user_accounts:read`,
+        `pins:read`, `boards:read`). The user approves it on Pinterest and is sent back
+        to the Upload-Post dashboard, which finishes the connection. This authorization
+        is separate from the Pinterest connection used to publish: that one, its
+        permissions and its token never change. Spend always runs on the customer's own
+        Pinterest ad account: Upload-Post never charges it.
+
+        ``POST /api/uploadposts/ads/pinterest/connect``
+
+        Args:
+            profile_username (str, optional): Link the ad account to this profile
+                when it connects.
+            redirect_url (str, optional): Where the dashboard returns after
+                connecting (http/https). On success it adds `grant_id`,
+                `ad_accounts_count` and, when the only ad account was connected right
+                away, `ad_account_id` (parameters of yours with those names...
+            **params: Any other API field, by its API name.
+        """
+        return self._op("startPinterestAdsConnection", params)
+
+    def list_pinterest_ads_grant_accounts(self, grant_id: str, **params) -> Dict:
+        """List the ad accounts an ads authorization reaches.
+
+        The Pinterest ad accounts the user who authorized can use (own ones and shared
+        through Business Access), with `connected` for the ones already connected.
+        `grant_id` comes from the connection's return.
+
+        ``GET /api/uploadposts/ads/pinterest/grants/{grant_id}/ad-accounts``
+
+        Args:
+            grant_id: Authorization id returned after connecting.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listPinterestAdsGrantAccounts", params, grant_id=grant_id)
+
+    def list_pinterest_ads_accounts(self, **params) -> Dict:
+        """List connected Pinterest ad accounts.
+
+        The connected ad accounts with their linked profiles and the scopes their
+        authorization granted. Read from Upload-Post only (no Pinterest call).
+
+        ``GET /api/uploadposts/ads/pinterest/accounts``
+
+        Any API field goes in ``**params`` by its API name.
+        """
+        return self._op("listPinterestAdsAccounts", params)
+
+    def connect_pinterest_ads_account(self, **params) -> Dict:
+        """Connect one Pinterest ad account.
+
+        Connects one ad account an ads authorization reaches (see the grant listing).
+
+        ``POST /api/uploadposts/ads/pinterest/accounts``
+
+        Args:
+            grant_id (str, optional)
+            ad_account_id (str, optional)
+            profile_username (str, optional): Link it to this profile.
+            default (bool, optional): Make it the default ad account.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("connectPinterestAdsAccount", params)
+
+    def disconnect_pinterest_ads_account(self, ad_account_id: str, **params) -> Dict:
+        """Disconnect a Pinterest ad account.
+
+        Removes the ad account from Upload-Post and unlinks it from every profile; with
+        `profile_username` only that profile is unlinked. Campaigns keep running in
+        Pinterest Ads. The Pinterest publishing connection is not touched.
+
+        ``DELETE /api/uploadposts/ads/pinterest/accounts/{ad_account_id}``
+
+        Args:
+            ad_account_id: Pinterest ad account id.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("disconnectPinterestAdsAccount", params, ad_account_id=ad_account_id)
+
+    def get_pinterest_ads_account(self, **params) -> Dict:
+        """Get the Pinterest ad account.
+
+        Live details of the resolved ad account (name, currency, country, owner, your
+        permissions) plus its scopes.
+
+        ``GET /api/uploadposts/ads/pinterest/account``
+
+        Args:
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getPinterestAdsAccount", params)
+
+    def list_pinterest_campaigns(self, **params) -> Dict:
+        """List Pinterest campaigns.
+
+        The ad account's campaigns as Pinterest returns them (all fields), including the
+        ones created outside Upload-Post. Paginate with `bookmark`.
+
+        ``GET /api/uploadposts/ads/pinterest/campaigns``
+
+        Args:
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            campaign_ids (str, optional): Pinterest's own filter (comma-separated
+                for lists).
+            entity_statuses (str, optional): Pinterest's own filter (comma-separated
+                for lists).
+            page_size (str, optional): Pinterest's own filter (comma-separated for
+                lists).
+            order (str, optional): Pinterest's own filter (comma-separated for
+                lists).
+            bookmark (str, optional): Pinterest's own filter (comma-separated for
+                lists).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listPinterestCampaigns", params)
+
+    def create_pinterest_campaigns(self, **params) -> Dict:
+        """Create Pinterest campaigns.
+
+        Creates one campaign (the body is the object, with Pinterest's own fields) or up
+        to 30 (`items`). **Created PAUSED** unless an item sets `status` itself
+        (`ACTIVE` starts spending). Money fields are in micro-currency of the ad account
+        (1 EUR = 1000000). `items` in the answer are the created objects; `errors` lists
+        the items Pinterest refused (with their index); `born_paused` counts the items
+        Upload-Post set to PAUSED.
+
+        ``POST /api/uploadposts/ads/pinterest/campaigns``
+
+        Args:
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            items (List[Dict[str, Any]], optional)
+            profile_username (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createPinterestCampaigns", params)
+
+    def update_pinterest_campaign(self, campaign_id: str, **params) -> Dict:
+        """Edit a Pinterest campaign.
+
+        Sends the fields Pinterest accepts on update (name, budget, dates,
+        targeting...). The status only changes if the body sets `status`.
+
+        ``PATCH /api/uploadposts/ads/pinterest/campaigns/{campaign_id}``
+
+        Args:
+            campaign_id: Pinterest campaign id.
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("updatePinterestCampaign", params, campaign_id=campaign_id)
+
+    def pause_pinterest_campaign(self, campaign_id: str, **params) -> Dict:
+        """Pause a Pinterest campaign.
+
+        Sets the campaign to `PAUSED` in Pinterest.
+
+        ``POST /api/uploadposts/ads/pinterest/campaigns/{campaign_id}/pause``
+
+        Args:
+            campaign_id: Pinterest campaign id.
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("pausePinterestCampaign", params, campaign_id=campaign_id)
+
+    def resume_pinterest_campaign(self, campaign_id: str, **params) -> Dict:
+        """Resume a Pinterest campaign.
+
+        Sets the campaign to `ACTIVE` in Pinterest. Resuming starts delivery (and spend)
+        if its parents are active too.
+
+        ``POST /api/uploadposts/ads/pinterest/campaigns/{campaign_id}/resume``
+
+        Args:
+            campaign_id: Pinterest campaign id.
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("resumePinterestCampaign", params, campaign_id=campaign_id)
+
+    def archive_pinterest_campaign(self, campaign_id: str, **params) -> Dict:
+        """Archive a Pinterest campaign.
+
+        Sets the campaign to `ARCHIVED` in Pinterest. Archived objects cannot be
+        resumed.
+
+        ``POST /api/uploadposts/ads/pinterest/campaigns/{campaign_id}/archive``
+
+        Args:
+            campaign_id: Pinterest campaign id.
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("archivePinterestCampaign", params, campaign_id=campaign_id)
+
+    def list_pinterest_ad_groups(self, **params) -> Dict:
+        """List Pinterest ad groups.
+
+        The ad account's ad groups as Pinterest returns them (all fields), including the
+        ones created outside Upload-Post. Paginate with `bookmark`.
+
+        ``GET /api/uploadposts/ads/pinterest/ad-groups``
+
+        Args:
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            campaign_ids (str, optional): Pinterest's own filter (comma-separated
+                for lists).
+            ad_group_ids (str, optional): Pinterest's own filter (comma-separated
+                for lists).
+            entity_statuses (str, optional): Pinterest's own filter (comma-separated
+                for lists).
+            page_size (str, optional): Pinterest's own filter (comma-separated for
+                lists).
+            order (str, optional): Pinterest's own filter (comma-separated for
+                lists).
+            bookmark (str, optional): Pinterest's own filter (comma-separated for
+                lists).
+            translate_interests_to_names (str, optional): Pinterest's own filter
+                (comma-separated for lists).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listPinterestAdGroups", params)
+
+    def create_pinterest_ad_groups(self, **params) -> Dict:
+        """Create Pinterest ad groups.
+
+        Creates one ad group (the body is the object, with Pinterest's own fields) or up
+        to 30 (`items`). **Created PAUSED** unless an item sets `status` itself
+        (`ACTIVE` starts spending). Money fields are in micro-currency of the ad account
+        (1 EUR = 1000000). `items` in the answer are the created objects; `errors` lists
+        the items Pinterest refused (with their index); `born_paused` counts the items
+        Upload-Post set to PAUSED.
+
+        ``POST /api/uploadposts/ads/pinterest/ad-groups``
+
+        Args:
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            items (List[Dict[str, Any]], optional)
+            profile_username (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createPinterestAdGroups", params)
+
+    def update_pinterest_ad_group(self, ad_group_id: str, **params) -> Dict:
+        """Edit a Pinterest ad group.
+
+        Sends the fields Pinterest accepts on update (name, budget, dates,
+        targeting...). The status only changes if the body sets `status`.
+
+        ``PATCH /api/uploadposts/ads/pinterest/ad-groups/{ad_group_id}``
+
+        Args:
+            ad_group_id: Pinterest ad group id.
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("updatePinterestAdGroup", params, ad_group_id=ad_group_id)
+
+    def pause_pinterest_ad_group(self, ad_group_id: str, **params) -> Dict:
+        """Pause a Pinterest ad group.
+
+        Sets the ad group to `PAUSED` in Pinterest.
+
+        ``POST /api/uploadposts/ads/pinterest/ad-groups/{ad_group_id}/pause``
+
+        Args:
+            ad_group_id: Pinterest ad group id.
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("pausePinterestAdGroup", params, ad_group_id=ad_group_id)
+
+    def resume_pinterest_ad_group(self, ad_group_id: str, **params) -> Dict:
+        """Resume a Pinterest ad group.
+
+        Sets the ad group to `ACTIVE` in Pinterest. Resuming starts delivery (and spend)
+        if its parents are active too.
+
+        ``POST /api/uploadposts/ads/pinterest/ad-groups/{ad_group_id}/resume``
+
+        Args:
+            ad_group_id: Pinterest ad group id.
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("resumePinterestAdGroup", params, ad_group_id=ad_group_id)
+
+    def archive_pinterest_ad_group(self, ad_group_id: str, **params) -> Dict:
+        """Archive a Pinterest ad group.
+
+        Sets the ad group to `ARCHIVED` in Pinterest. Archived objects cannot be
+        resumed.
+
+        ``POST /api/uploadposts/ads/pinterest/ad-groups/{ad_group_id}/archive``
+
+        Args:
+            ad_group_id: Pinterest ad group id.
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("archivePinterestAdGroup", params, ad_group_id=ad_group_id)
+
+    def list_pinterest_ads(self, **params) -> Dict:
+        """List Pinterest ads.
+
+        The ad account's ads as Pinterest returns them (all fields), including the ones
+        created outside Upload-Post. Paginate with `bookmark`.
+
+        ``GET /api/uploadposts/ads/pinterest/ads``
+
+        Args:
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            campaign_ids (str, optional): Pinterest's own filter (comma-separated
+                for lists).
+            ad_group_ids (str, optional): Pinterest's own filter (comma-separated
+                for lists).
+            ad_ids (str, optional): Pinterest's own filter (comma-separated for
+                lists).
+            entity_statuses (str, optional): Pinterest's own filter (comma-separated
+                for lists).
+            page_size (str, optional): Pinterest's own filter (comma-separated for
+                lists).
+            order (str, optional): Pinterest's own filter (comma-separated for
+                lists).
+            bookmark (str, optional): Pinterest's own filter (comma-separated for
+                lists).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listPinterestAds", params)
+
+    def create_pinterest_ads(self, **params) -> Dict:
+        """Create Pinterest ads.
+
+        Creates one ad (the body is the object, with Pinterest's own fields) or up to 30
+        (`items`). **Created PAUSED** unless an item sets `status` itself (`ACTIVE`
+        starts spending). Money fields are in micro-currency of the ad account (1 EUR =
+        1000000). `items` in the answer are the created objects; `errors` lists the
+        items Pinterest refused (with their index); `born_paused` counts the items
+        Upload-Post set to PAUSED.
+
+        ``POST /api/uploadposts/ads/pinterest/ads``
+
+        Args:
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            items (List[Dict[str, Any]], optional)
+            profile_username (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createPinterestAds", params)
+
+    def update_pinterest_ad(self, ad_id: str, **params) -> Dict:
+        """Edit a Pinterest ad.
+
+        Sends the fields Pinterest accepts on update (name, budget, dates,
+        targeting...). The status only changes if the body sets `status`.
+
+        ``PATCH /api/uploadposts/ads/pinterest/ads/{ad_id}``
+
+        Args:
+            ad_id: Pinterest ad id.
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("updatePinterestAd", params, ad_id=ad_id)
+
+    def pause_pinterest_ad(self, ad_id: str, **params) -> Dict:
+        """Pause a Pinterest ad.
+
+        Sets the ad to `PAUSED` in Pinterest.
+
+        ``POST /api/uploadposts/ads/pinterest/ads/{ad_id}/pause``
+
+        Args:
+            ad_id: Pinterest ad id.
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("pausePinterestAd", params, ad_id=ad_id)
+
+    def resume_pinterest_ad(self, ad_id: str, **params) -> Dict:
+        """Resume a Pinterest ad.
+
+        Sets the ad to `ACTIVE` in Pinterest. Resuming starts delivery (and spend) if
+        its parents are active too.
+
+        ``POST /api/uploadposts/ads/pinterest/ads/{ad_id}/resume``
+
+        Args:
+            ad_id: Pinterest ad id.
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("resumePinterestAd", params, ad_id=ad_id)
+
+    def archive_pinterest_ad(self, ad_id: str, **params) -> Dict:
+        """Archive a Pinterest ad.
+
+        Sets the ad to `ARCHIVED` in Pinterest. Archived objects cannot be resumed.
+
+        ``POST /api/uploadposts/ads/pinterest/ads/{ad_id}/archive``
+
+        Args:
+            ad_id: Pinterest ad id.
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("archivePinterestAd", params, ad_id=ad_id)
+
+    def get_pinterest_ads_insights(self, **params) -> Dict:
+        """Pinterest Ads metrics.
+
+        Delivery metrics from Pinterest's analytics endpoints. `level`: `account`,
+        `campaign`, `ad_group` or `ad`; `ids` (comma-separated, not for `account`).
+        Dates default to the last 7 days (max 90). `columns` are Pinterest's own column
+        names (default: spend, impressions, clicks, CTR, CPC, CPM, engagements,
+        conversions). Money columns `*_MICRO_DOLLAR` are in micro-currency. Cached per
+        ad account and query for 5 minutes (`refresh=true` skips it); every write
+        through Upload-Post drops the cache.
+
+        ``GET /api/uploadposts/ads/pinterest/insights``
+
+        Args:
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            level (str, optional)
+            ids (str, optional): Comma-separated ids of the level.
+            start_date (str, optional)
+            end_date (str, optional)
+            granularity (str, optional)
+            columns (str, optional): Comma-separated Pinterest columns.
+            refresh (bool, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getPinterestAdsInsights", params)
+
+    def list_pinterest_ads_pins(self, **params) -> Dict:
+        """List Pins to promote.
+
+        Pins the ad account can promote (`GET /v5/pins?ad_account_id=`), with a
+        thumbnail. Use an `id` as `pin_id` when creating an ad.
+
+        ``GET /api/uploadposts/ads/pinterest/pins``
+
+        Args:
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            page_size (int, optional)
+            bookmark (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listPinterestAdsPins", params)
+
+    def describe_pinterest_ads_api(self, **params) -> Dict:
+        """List the Pinterest Ads API operations.
+
+        Every operation the Pinterest Ads gateway accepts (method, route, Pinterest
+        path, scopes, whether it is beta/restricted at Pinterest and available here). No
+        Pinterest call.
+
+        ``GET /api/uploadposts/ads/pinterest/api``
+
+        Any API field goes in ``**params`` by its API name.
+        """
+        return self._op("describePinterestAdsApi", params)
+
+    def get_pinterest_ads_api(self, endpoint: str, **params) -> Dict:
+        """Pinterest Ads API v5 GET (110 operations).
+
+        Calls Pinterest API v5 (ads) with the connected ad account: `{endpoint}` is the
+        operation's route = the path of Pinterest's own reference
+        (developers.pinterest.com/docs/api/v5) without the leading slash and without
+        `ad_accounts/{ad_account_id}/` (the ad account goes in the `X-Ads-Account-Id`
+        header; the account itself is `ad_account`). Same query parameters and JSON body
+        as Pinterest; where Pinterest takes an `ad_account_id` query parameter it is
+        filled in. Only the operations below are accepted (Pinterest's official OpenAPI
+        description 5.32.0) and every parameter and body field is checked against it
+        before calling Pinterest (`invalid_parameter` / `invalid_body`).
+
+        ``GET /api/uploadposts/ads/pinterest/api/{endpoint}``
+
+        Args:
+            endpoint: Operation route, e.g. `campaigns`, `ad_groups/analytics`,
+                `audiences/{audience_id}`.
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            refresh (bool, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getPinterestAdsApi", params, endpoint=endpoint)
+
+    def post_pinterest_ads_api(self, endpoint: str, **params) -> Dict:
+        """Pinterest Ads API v5 POST (59 operations).
+
+        Calls Pinterest API v5 (ads) with the connected ad account: `{endpoint}` is the
+        operation's route = the path of Pinterest's own reference
+        (developers.pinterest.com/docs/api/v5) without the leading slash and without
+        `ad_accounts/{ad_account_id}/` (the ad account goes in the `X-Ads-Account-Id`
+        header; the account itself is `ad_account`). Same query parameters and JSON body
+        as Pinterest; where Pinterest takes an `ad_account_id` query parameter it is
+        filled in. Only the operations below are accepted (Pinterest's official OpenAPI
+        description 5.32.0) and every parameter and body field is checked against it
+        before calling Pinterest (`invalid_parameter` / `invalid_body`).
+
+        ``POST /api/uploadposts/ads/pinterest/api/{endpoint}``
+
+        Args:
+            endpoint: Operation route, e.g. `campaigns`, `ad_groups/analytics`,
+                `audiences/{audience_id}`.
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("postPinterestAdsApi", params, endpoint=endpoint)
+
+    def patch_pinterest_ads_api(self, endpoint: str, **params) -> Dict:
+        """Pinterest Ads API v5 PATCH (36 operations).
+
+        Calls Pinterest API v5 (ads) with the connected ad account: `{endpoint}` is the
+        operation's route = the path of Pinterest's own reference
+        (developers.pinterest.com/docs/api/v5) without the leading slash and without
+        `ad_accounts/{ad_account_id}/` (the ad account goes in the `X-Ads-Account-Id`
+        header; the account itself is `ad_account`). Same query parameters and JSON body
+        as Pinterest; where Pinterest takes an `ad_account_id` query parameter it is
+        filled in. Only the operations below are accepted (Pinterest's official OpenAPI
+        description 5.32.0) and every parameter and body field is checked against it
+        before calling Pinterest (`invalid_parameter` / `invalid_body`).
+
+        ``PATCH /api/uploadposts/ads/pinterest/api/{endpoint}``
+
+        Args:
+            endpoint: Operation route, e.g. `campaigns`, `ad_groups/analytics`,
+                `audiences/{audience_id}`.
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("patchPinterestAdsApi", params, endpoint=endpoint)
+
+    def delete_pinterest_ads_api(self, endpoint: str, confirm: bool, **params) -> Dict:
+        """Pinterest Ads API v5 DELETE (18 operations).
+
+        Calls Pinterest API v5 (ads) with the connected ad account: `{endpoint}` is the
+        operation's route = the path of Pinterest's own reference
+        (developers.pinterest.com/docs/api/v5) without the leading slash and without
+        `ad_accounts/{ad_account_id}/` (the ad account goes in the `X-Ads-Account-Id`
+        header; the account itself is `ad_account`). Same query parameters and JSON body
+        as Pinterest; where Pinterest takes an `ad_account_id` query parameter it is
+        filled in. Only the operations below are accepted (Pinterest's official OpenAPI
+        description 5.32.0) and every parameter and body field is checked against it
+        before calling Pinterest (`invalid_parameter` / `invalid_body`).
+
+        ``DELETE /api/uploadposts/ads/pinterest/api/{endpoint}``
+
+        Args:
+            endpoint: Operation route, e.g. `campaigns`, `ad_groups/analytics`,
+                `audiences/{audience_id}`.
+            ad_account_id (str, optional): The connected Pinterest ad account to use
+                (same as the `X-Ads-Account-Id` header). Without it: the account linked
+                to `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `X-Ads-Account-Id` is sent.
+            confirm
+            **params: Any other API field, by its API name.
+        """
+        return self._op("deletePinterestAdsApi", params, endpoint=endpoint, confirm=confirm)
 
     # </openapi:methods>
