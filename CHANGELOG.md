@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.26.1
+
+Fixes for API changes; no method is renamed and no argument removed.
+
+### Changed
+
+- `get_pinterest_boards()` takes `user=` (the name every other method uses)
+  and sends the profile as `user` and as `profile`, so both the current and
+  older API versions read it. The positional `profile` still works. With
+  several Pinterest accounts and no profile, the API answers with the first
+  one's boards and a `warning`.
+- `send_dm()` always sends `recipient_id` as a string: an `int` is converted
+  with `str()`. Instagram ids are larger than 2**53, so a JSON number loses
+  digits in most other languages.
+- Uploads forward `instagram_description`, the Instagram caption. The caption
+  is `instagram_description`, else `instagram_title` (unless it is a copy of
+  `title` and a description is sent), else `description`, else `title`; they
+  are never joined.
+
+### Docs
+
+- `delete_comment()` and `comment_action()`: on Facebook pass `post_id` as
+  `{page_id}_{post_id}`, as the comment listing returns it, so the API finds
+  the comment's Page.
+- `send_dm()`: the daily DM limit resets at 00:00 UTC and every attempt counts,
+  AutoDM replies and private replies to comments included.
+
 ## 2.26.0
 
 Pinterest Ads: run ads on your own Pinterest ad account (Pinterest charges the

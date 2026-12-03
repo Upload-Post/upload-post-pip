@@ -15,7 +15,7 @@ Example:
     ... )
 """
 
-__version__ = "2.26.0"
+__version__ = "2.26.1"
 
 from .api_client import UploadPostClient, UploadPostError
 

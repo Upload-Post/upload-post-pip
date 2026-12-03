@@ -227,5 +227,38 @@ class TestErrors(ClientTestCase):
         self.assertIn("platform_not_supported", str(caught.exception))
 
 
+class TestFacebookCommentsAndPinterestBoards(ClientTestCase):
+    def test_delete_facebook_comment_sends_post_id(self):
+        self.client.delete_comment(
+            user="my-profile", platform="facebook",
+            comment_id="1221_9876", post_id="1045_1221",
+        )
+        self.assertEqual(self.delete.call_args[1]["json"], {
+            "platform": "facebook", "user": "my-profile",
+            "comment_id": "1221_9876", "post_id": "1045_1221",
+        })
+
+    def test_hide_facebook_comment_sends_post_id(self):
+        self.client.comment_action(
+            user="my-profile", platform="facebook", comment_id="1221_9876",
+            action="hide", post_id="1045_1221",
+        )
+        self.assertEqual(self.post.call_args[1]["json"]["post_id"], "1045_1221")
+
+    def test_pinterest_boards_sends_user_and_profile(self):
+        self.client.get_pinterest_boards(user="my-profile")
+        self.assertGet(self.get, "/uploadposts/pinterest/boards",
+                       {"user": "my-profile", "profile": "my-profile"})
+        self.client.get_pinterest_boards("old-style")
+        self.assertGet(self.get, "/uploadposts/pinterest/boards",
+                       {"user": "old-style", "profile": "old-style"})
+
+    def test_send_dm_int_recipient_goes_as_string(self):
+        self.client.send_dm("my-profile", "instagram",
+                            recipient_id=17841400123456789012, message="hi")
+        self.assertEqual(self.post.call_args[1]["json"]["recipient_id"],
+                         "17841400123456789012")
+
+
 if __name__ == "__main__":
     unittest.main()

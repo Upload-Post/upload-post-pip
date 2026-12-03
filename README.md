@@ -384,8 +384,9 @@ org = client.resolve_linkedin_organization(
 )
 print(org["urn"], org["name"], org["mention"])  # urn:li:organization:1337 LinkedIn @[LinkedIn](urn:li:organization:1337)
 
-# Get Pinterest boards for a profile
-boards = client.get_pinterest_boards("my-profile")
+# Get Pinterest boards for a profile (sent as `user`; with several Pinterest
+# accounts and no profile, the API returns the first one's boards + `warning`)
+boards = client.get_pinterest_boards(user="my-profile")
 
 # TikTok: trending Commercial Music Library tracks
 music = client.get_tiktok_trending_music(

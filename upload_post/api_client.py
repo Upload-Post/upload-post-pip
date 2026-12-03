@@ -281,7 +281,10 @@ class UploadPostClient:
         # Platform-specific description overrides
         desc_overrides = [
             "description", "linkedin_description", "youtube_description",
-            "facebook_description", "tiktok_description", "pinterest_description"
+            "facebook_description", "tiktok_description", "pinterest_description",
+            # Instagram caption: instagram_description > instagram_title (unless
+            # a copy of title with a description sent) > description > title.
+            "instagram_description"
         ]
         for key in desc_overrides:
             if kwargs.get(key):
@@ -4619,17 +4622,24 @@ class UploadPostClient:
             params={"user": user, "url": url},
         )
 
-    def get_pinterest_boards(self, profile: Optional[str] = None) -> Dict:
+    def get_pinterest_boards(
+        self, profile: Optional[str] = None, user: Optional[str] = None
+    ) -> Dict:
         """
         Get Pinterest boards for a profile.
 
         Args:
-            profile: Profile username.
+            profile: Profile username (kept for compatibility; same as ``user``).
+            user: Profile username. Sent as ``user`` (and as ``profile``, the
+                older name, so older API versions read it too).
 
         Returns:
-            List of Pinterest boards.
+            ``{"success", "boards", "pinterest_account_used"}``. With several
+            Pinterest accounts and no profile given, the API answers with the
+            first one's boards and a ``warning``: pass ``user`` to choose.
         """
-        params = {"profile": profile} if profile else None
+        name = user or profile
+        params = {"user": name, "profile": name} if name else None
         return self._request("/uploadposts/pinterest/boards", "GET", params=params)
 
     # ==================== Comments ====================
@@ -4836,7 +4846,9 @@ class UploadPostClient:
             platform: Platform name (instagram, facebook, youtube, linkedin,
                 tiktok).
             comment_id: Comment ID to delete.
-            post_id: Post URN (required for LinkedIn).
+            post_id: Post URN (required for LinkedIn). Recommended for
+                Facebook: the post as ``{page_id}_{post_id}``, as the comment
+                listing returns it, so the API finds the comment's Page.
 
         Returns:
             Deletion result.
@@ -4881,7 +4893,9 @@ class UploadPostClient:
             action: What to do: "hide", "unhide", "like", "unlike", "pin" or
                 "unpin".
             post_id: Native post ID. Required for hide/unhide and pin/unpin;
-                never sent for like/unlike.
+                never sent for like/unlike. Facebook: the post as
+                ``{page_id}_{post_id}``, as the comment listing returns it, so
+                the API finds the comment's Page.
 
         X (``platform="x"``, ``comment_id`` = the reply's post id): like/unlike
         and hide/unhide of a reply in the account's own conversations. Each
@@ -4931,7 +4945,9 @@ class UploadPostClient:
         One method for every messaging platform: ``instagram``, ``whatsapp``
         and ``bluesky``. Instagram and WhatsApp only let you write freely inside the 24-hour window the person
         opened by writing to you. Messages count against the plan's daily DM
-        allowance; sender actions and reactions do not.
+        allowance (every attempt counts, also AutoDM replies and private
+        replies to comments; it resets at 00:00 UTC); sender actions and
+        reactions do not.
 
         WhatsApp (open to every account; it sends DMs only, it never publishes
         posts) writes from the WhatsApp Business number connected to the
@@ -5017,7 +5033,10 @@ class UploadPostClient:
             user: Profile username.
             platform: ``instagram``, ``whatsapp``, ``bluesky`` or ``telegram``.
             recipient_id: Who to write to (Instagram scoped id,
-                WhatsApp phone number, Bluesky handle or DID).
+                WhatsApp phone number, Bluesky handle or DID). Always sent as a
+                string: Instagram ids are larger than 2**53, which JSON clients
+                in other languages cannot hold exactly as a number. An ``int``
+                is converted with ``str()``.
             message: The text. Optional with a sender action, a shared post or
                 another rich body.
             conversation_id: Bluesky: send to this conversation.
@@ -5049,6 +5068,8 @@ class UploadPostClient:
             "message"}``; the other platforms return their message id.
         """
         body: Dict[str, Any] = {"platform": platform, "user": user}
+        if isinstance(recipient_id, int) and not isinstance(recipient_id, bool):
+            recipient_id = str(recipient_id)
         for key, value in (("recipient_id", recipient_id), ("message", message),
                            ("conversation_id", conversation_id),
                            ("attachments", attachments), ("reply_to", reply_to),

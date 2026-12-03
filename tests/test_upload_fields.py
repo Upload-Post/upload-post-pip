@@ -146,6 +146,13 @@ class TestUploadFields(unittest.TestCase):
         self.assertIn(("platform[]", "linkedin"), data)
         self.assertNotIn(("platform[]", "x"), data)
 
+    def test_instagram_description_is_sent(self):
+        self.client.upload_photos([self.file], "t", "u", ["instagram"],
+                                  description="d", instagram_description="ig caption")
+        data = self.post.call_args[1]["data"]
+        self.assertIn(("instagram_description", "ig caption"), data)
+        self.assertIn(("description", "d"), data)
+
     def test_x_exclude_reply_user_ids_goes_as_a_list(self):
         self.client.upload_text("t", "u", ["x"], exclude_reply_user_ids=["1", "2"])
         data = self.post.call_args[1]["data"]
