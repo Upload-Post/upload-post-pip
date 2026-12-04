@@ -755,6 +755,9 @@ class UploadPostClient:
             ))
         if is_video:
             self._put_many(data, kwargs, (
+                # Reel over 90 s: "video" (default, published whole as a Page
+                # video) or "trim" (cut to 90 s, stays a Reel).
+                ("facebook_long_reel", "str"),
                 ("facebook_unpublished_content_type", "str"),
                 ("facebook_no_story", "bool"),
                 ("facebook_secret", "bool"),
@@ -1330,6 +1333,9 @@ class UploadPostClient:
                 facebook_page_id: Facebook Page ID
                 video_state: PUBLISHED or DRAFT
                 facebook_media_type: REELS, STORIES, or VIDEO
+                facebook_long_reel: Reel over 90 s: "video" (default, published
+                    whole as a Page video; warning in the result) or "trim"
+                    (cut to 90 s, stays a Reel)
                 thumbnail_url: Thumbnail URL for normal page videos (VIDEO type only)
             
             Pinterest:

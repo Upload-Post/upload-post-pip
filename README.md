@@ -2201,6 +2201,7 @@ for the music, location, cover and draft options.
 - `facebook_page_id` - Facebook Page ID (required)
 - `video_state` - PUBLISHED, DRAFT
 - `facebook_media_type` - REELS, STORIES, or VIDEO (normal page video)
+- `facebook_long_reel` - Reel longer than 90 s: `video` (default: published whole as a Page video, `facebook_media_type` becomes VIDEO, with a warning; `facebook_collaborators` and `facebook_is_ai_generated` are then ignored) or `trim` (cut to 90 s, stays a Reel)
 - `thumbnail_url` - Thumbnail URL for normal page videos (only when `facebook_media_type` is VIDEO)
 - `facebook_link_url` - URL for text posts
 - `facebook_alt_text` - Alt text per photo (string, `facebook_alt_text[]`, or JSON array)
