@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.27.0
+
+### Added
+
+- Facebook Messenger DMs: `send_dm()`, `get_dm_conversations()` and
+  `upload_dm_media()` take `platform="facebook"`. Messages go from the
+  profile's connected Facebook Page (new `page_id` argument on `send_dm` and
+  `get_dm_conversations` for another connected Page) to a PSID (`sender.id` of
+  `dm_received`), inside Meta's 24-hour window (400 `dm_window_blocked`
+  outside it): text up to 2000 characters, attachments (https `url` or
+  `attachment_id` from `upload_dm_media`), up to 3 buttons (`{"title", "url"}`
+  or `{"title", "payload"}`), up to 13 `quick_replies`, `reply_to` and
+  `sender_action` `typing_on` / `typing_off` / `mark_seen`.
+
+### Docs
+
+- Facebook accounts connected before Messenger was available must reconnect
+  Facebook once: 403 `messenger_reconnect_required`, with the link in
+  `error.response["reconnect_url"]`.
+- `codegen/openapi.json`: Messenger on `/dms/send`, `/dms/conversations` and
+  `/dms/media`.
+
 ## 2.26.2
 
 ### Added

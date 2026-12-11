@@ -203,6 +203,28 @@ class TestWhatsappDms(ClientTestCase):
             fields, platform="whatsapp", user="my-profile",
             recipient_id="+34600000000", message="Pick one"))
 
+    def test_send_dm_and_conversations_send_the_messenger_fields(self):
+        self.client.send_dm(
+            "my-profile", "facebook", recipient_id="2468", message="Ready?", page_id="111",
+            buttons=[{"title": "Track", "url": "https://e.com/t"}, {"title": "Help", "payload": "HELP"}],
+            quick_replies=["Yes", {"title": "No", "payload": "NO"}], reply_to="m_1",
+            attachments={"type": "file", "attachment_id": "att1"})
+        self.assertPostJson("/uploadposts/dms/send", {
+            "platform": "facebook", "user": "my-profile", "recipient_id": "2468",
+            "message": "Ready?", "page_id": "111",
+            "buttons": [{"title": "Track", "url": "https://e.com/t"}, {"title": "Help", "payload": "HELP"}],
+            "quick_replies": ["Yes", {"title": "No", "payload": "NO"}], "reply_to": "m_1",
+            "attachments": {"type": "file", "attachment_id": "att1"}})
+
+        self.client.send_dm("my-profile", "facebook", recipient_id="2468", sender_action="typing_on")
+        self.assertPostJson("/uploadposts/dms/send", {
+            "platform": "facebook", "user": "my-profile", "recipient_id": "2468",
+            "sender_action": "typing_on"})
+
+        self.client.get_dm_conversations("my-profile", "facebook", limit=5, page_id="111")
+        self.assertGet("/uploadposts/dms/conversations", {
+            "platform": "facebook", "user": "my-profile", "limit": 5, "page_id": "111"})
+
     def test_upload_dm_media_sends_a_local_file_with_its_type(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "photo.jpg")
@@ -382,6 +404,16 @@ class TestErrorDetails(unittest.TestCase):
         self.assertEqual(err.error_code, "bluesky_dm_scope_missing")
         self.assertEqual(str(err), "API request failed: This Bluesky app password "
                                    "cannot access direct messages.")
+
+    def test_messenger_reconnect_required_keeps_the_reconnect_url(self):
+        err = self._raise(_error_response({
+            "success": False, "code": "messenger_reconnect_required",
+            "reconnect_url": "https://app.example.com/connect",
+            "message": "Reconnect Facebook to grant the Messenger permissions.",
+        }, 403))
+        self.assertEqual(err.status_code, 403)
+        self.assertEqual(err.error_code, "messenger_reconnect_required")
+        self.assertEqual(err.response["reconnect_url"], "https://app.example.com/connect")
 
     def test_reason_and_retry_after(self):
         err = self._raise(_error_response(

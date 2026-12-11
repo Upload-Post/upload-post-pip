@@ -4942,14 +4942,16 @@ class UploadPostClient:
         message_id: Optional[str] = None,
         reaction: Optional[Union[str, Dict]] = None,
         buttons: Optional[List[Dict]] = None,
-        quick_replies: Optional[List[Dict]] = None,
+        quick_replies: Optional[List[Union[Dict, str]]] = None,
+        page_id: Optional[str] = None,
         **fields: Any,
     ) -> Dict:
         """
         Send a direct message, or a DM action (mark read, react...).
 
-        One method for every messaging platform: ``instagram``, ``whatsapp``
-        and ``bluesky``. Instagram and WhatsApp only let you write freely inside the 24-hour window the person
+        One method for every messaging platform: ``instagram``, ``facebook``
+        (Messenger), ``whatsapp`` and ``bluesky``. Instagram, Messenger and
+        WhatsApp only let you write freely inside the 24-hour window the person
         opened by writing to you. Messages count against the plan's daily DM
         allowance (every attempt counts, also AutoDM replies and private
         replies to comments; it resets at 00:00 UTC); sender actions and
@@ -5001,6 +5003,26 @@ class UploadPostClient:
           131026 (undeliverable), 131030 (recipient not allowed on a test
           number).
 
+        Facebook Messenger (``platform="facebook"``) writes from the profile's
+        connected Facebook Page (``page_id``: another connected Page);
+        ``recipient_id`` is the person's PSID (``sender.id`` of the
+        ``dm_received`` webhook).
+
+        - Only inside Meta's 24-hour window after the person's last message
+          (400 ``dm_window_blocked`` outside it).
+        - ``message`` up to 2000 characters.
+        - ``attachments``: ``{"type": "image" | "video" | "audio" | "file",
+          "url": "https://..." or "attachment_id": "..." (from
+          ``upload_dm_media(..., platform="facebook")``)}``.
+        - ``buttons``: up to 3, ``{"title", "url"}`` or ``{"title",
+          "payload"}`` (needs ``message``, up to 640 characters);
+          ``quick_replies``: up to 13, strings or ``{"title", "payload"}``.
+        - ``reply_to``: id of the message to quote; ``sender_action``:
+          ``typing_on``, ``typing_off`` or ``mark_seen``.
+        - Facebook accounts connected before Messenger was available must
+          reconnect Facebook once: 403 ``messenger_reconnect_required``, with
+          the link in ``error.response["reconnect_url"]``.
+
         Telegram (``platform="telegram"``): sends from your own connected bot
         to a person who started it (``recipient_id`` = their user id), with
         text, media, buttons (``reply_markup``) and sender actions. Reading
@@ -5037,9 +5059,10 @@ class UploadPostClient:
 
         Args:
             user: Profile username.
-            platform: ``instagram``, ``whatsapp``, ``bluesky`` or ``telegram``.
-            recipient_id: Who to write to (Instagram scoped id,
-                WhatsApp phone number, Bluesky handle or DID). Always sent as a
+            platform: ``instagram``, ``facebook`` (Messenger), ``whatsapp``,
+                ``bluesky`` or ``telegram``.
+            recipient_id: Who to write to (Instagram scoped id, Messenger
+                PSID, WhatsApp phone number, Bluesky handle or DID). Always sent as a
                 string: Instagram ids are larger than 2**53, which JSON clients
                 in other languages cannot hold exactly as a number. An ``int``
                 is converted with ``str()``.
@@ -5047,21 +5070,28 @@ class UploadPostClient:
                 another rich body.
             conversation_id: Bluesky: send to this conversation.
             attachments: Attachment(s); WhatsApp: ``{"type", "url" |
-                "media_id", "caption"?, "filename"?}`` (up to 10); on Bluesky
-                one shared post.
-            reply_to: Id of the message to reply to (WhatsApp: wamid).
+                "media_id", "caption"?, "filename"?}`` (up to 10); Messenger:
+                ``{"type", "url" | "attachment_id"}``; on Bluesky one shared
+                post.
+            reply_to: Id of the message to reply to (WhatsApp: wamid;
+                Messenger: message id).
             sender_action: Platform action instead of a message (Instagram:
                 ``mark_seen``, ``typing_on``, ``typing_off``, ``react``,
-                ``unreact``; WhatsApp: ``mark_read``, ``typing_on``; Bluesky:
-                see above).
+                ``unreact``; WhatsApp: ``mark_read``, ``typing_on``; Messenger:
+                ``typing_on``, ``typing_off``, ``mark_seen``; Bluesky: see
+                above).
             message_id: Message the action applies to (WhatsApp: the inbound
                 wamid).
             reaction: Emoji for a reaction (WhatsApp: the emoji with
                 ``message_id``, or a dict with ``message_id`` and ``emoji``).
             buttons: Up to 3 ``{"title", "url"}`` link buttons (Instagram);
                 WhatsApp: up to 3 reply buttons ``{"title", "id"?}``
-                or strings.
-            quick_replies: Quick replies (Instagram).
+                or strings; Messenger: up to 3 ``{"title", "url"}`` or
+                ``{"title", "payload"}``.
+            quick_replies: Quick replies (Instagram; Messenger: up to 13,
+                strings or ``{"title", "payload"}``).
+            page_id: Messenger: send from this connected Page instead of the
+                profile's.
             **fields: Any other body field of ``/dms/send``, sent as is,
                 dicts and lists as JSON (WhatsApp ``template``, ``location``,
                 ``contacts``, ``list``, ``cta_url``, ``header``, ``footer``,
@@ -5081,7 +5111,8 @@ class UploadPostClient:
                            ("attachments", attachments), ("reply_to", reply_to),
                            ("sender_action", sender_action),
                            ("message_id", message_id), ("reaction", reaction),
-                           ("buttons", buttons), ("quick_replies", quick_replies)):
+                           ("buttons", buttons), ("quick_replies", quick_replies),
+                           ("page_id", page_id)):
             if value is not None:
                 body[key] = value
         for key, value in fields.items():
@@ -5102,6 +5133,7 @@ class UploadPostClient:
         messages_cursor: Optional[str] = None,
         status: Optional[str] = None,
         read_state: Optional[str] = None,
+        page_id: Optional[str] = None,
         **params: Any,
     ) -> Dict:
         """
@@ -5124,9 +5156,16 @@ class UploadPostClient:
         ``media_id`` to fetch with ``download_dm_media("whatsapp", user,
         media_id)``.
 
+        Messenger (``platform="facebook"``): the conversations of the
+        profile's Facebook Page (``page_id``: another connected Page), with the
+        customer's name and picture. A Facebook account connected before
+        Messenger was available gets 403 ``messenger_reconnect_required``
+        (with ``reconnect_url``) until it reconnects Facebook once.
+
         Args:
             user: Profile username.
-            platform: ``instagram``, ``whatsapp``, ``bluesky`` or ``telegram``.
+            platform: ``instagram``, ``facebook`` (Messenger), ``whatsapp``,
+                ``bluesky`` or ``telegram``.
             limit: Conversations per page (1-50; Bluesky caps at 25).
             cursor: ``pagination.next_cursor`` from the previous page.
             since: Only conversations active since this Unix timestamp or ISO
@@ -5140,6 +5179,8 @@ class UploadPostClient:
             status: Bluesky: ``request`` or ``accepted``.
             read_state: Bluesky: ``unread`` for conversations with unread
                 messages only.
+            page_id: Messenger: read this connected Page instead of the
+                profile's.
             **params: Any other query parameter, sent as is (e.g.
                 ``facebook_page_id``). ``None`` values are dropped.
 
@@ -5152,7 +5193,8 @@ class UploadPostClient:
                            ("messages_limit", messages_limit),
                            ("conversation_id", conversation_id),
                            ("messages_cursor", messages_cursor),
-                           ("status", status), ("read_state", read_state)):
+                           ("status", status), ("read_state", read_state),
+                           ("page_id", page_id)):
             if value is not None:
                 query[key] = value
         for key, value in params.items():
@@ -5219,10 +5261,13 @@ class UploadPostClient:
         **fields: Any,
     ) -> Dict:
         """
-        Upload a file to send it in a WhatsApp DM (``POST /dms/media``, multipart).
+        Upload a file to send it in a WhatsApp or Messenger DM (``POST /dms/media``, multipart).
 
         Send the answer's ``type`` and ``media_id`` in ``send_dm``
-        ``attachments``: ``{"type": "image", "media_id": "..."}``. A file that
+        ``attachments``: ``{"type": "image", "media_id": "..."}``. Messenger
+        (``platform="facebook"``, up to 25 MB; ``type`` image, video, audio or
+        file) stores a reusable attachment of the Page and answers
+        ``attachment_id`` instead: ``{"type": "file", "attachment_id": "..."}``. A file that
         is already at a public https URL does not need this: put its ``url``
         in the attachment.
 
@@ -5233,9 +5278,11 @@ class UploadPostClient:
         Args:
             user: Profile username.
             file: Local path, bytes or an open binary file.
-            platform: ``whatsapp`` (default).
+            platform: ``whatsapp`` (default) or ``facebook`` (Messenger).
             type: Force ``image``, ``video``, ``audio``, ``document`` or
-                ``sticker``.
+                ``sticker`` (Messenger: ``image``, ``video``, ``audio`` or
+                ``file``).
+            page_id: Messenger: a connected Page other than the profile's.
             filename: Name of the file part (bytes: give it an extension).
             content_type: MIME type of the file part (default: guessed from
                 the name).
@@ -5243,7 +5290,8 @@ class UploadPostClient:
 
         Returns:
             ``{"success", "platform", "type", "media_id", "mime_type",
-            "filename", "size"}``.
+            "filename", "size"}`` (Messenger: ``attachment_id`` and
+            ``page_id`` instead of ``media_id``).
         """
         body = self._dm_fields(dict(fields, platform=platform, user=user, type=type, page_id=page_id))
         return self._dm_multipart("/uploadposts/dms/media", body, file, filename, content_type)

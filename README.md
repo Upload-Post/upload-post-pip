@@ -502,8 +502,8 @@ client.comment_action(
 
 ### Direct Messages
 
-One pair of methods for every messaging platform: `instagram`, `whatsapp`
-and `bluesky`. `send_dm` also sends from your own
+One pair of methods for every messaging platform: `instagram`, `facebook`
+(Messenger), `whatsapp` and `bluesky`. `send_dm` also sends from your own
 Telegram bot (`platform="telegram"`) to people who started it, and
 `get_dm_conversations(platform="telegram", ...)` reads them once the bot's
 updates are turned on.
@@ -556,6 +556,47 @@ then reconnect Bluesky with it; otherwise the API answers 403
 | `bluesky_rate_limited` | 429 | Wait `retry_after` seconds |
 | `bluesky_chat_unavailable` / `bluesky_edge_rate_limited` | 502 / 503 | Nothing was sent; retry later |
 | `bluesky_send_unconfirmed` | 504 | **It may have been sent.** Do not retry automatically: read the conversation first |
+
+#### Facebook Messenger DMs
+
+`platform="facebook"` is Messenger: it writes from the profile's connected
+Facebook Page (`page_id` picks another connected Page). `recipient_id` is the
+person's PSID, the `sender.id` of the `dm_received` webhook. As on Instagram,
+you can only answer inside **Meta's 24-hour window** after the person's last
+message; outside it the API answers 400 `dm_window_blocked`.
+
+```python
+# Inbox of the Page: conversations with the customer's name and picture
+inbox = client.get_dm_conversations("my-profile", "facebook")
+
+# Text with buttons (up to 3: {"title", "url"} or {"title", "payload"}) and quick replies (up to 13)
+client.send_dm("my-profile", "facebook", recipient_id="24680135792468013",
+               message="Your order is ready. Anything else?",
+               buttons=[{"title": "Track order", "url": "https://example.com/track"}])
+client.send_dm("my-profile", "facebook", recipient_id="24680135792468013",
+               message="How was it?",
+               quick_replies=["Great", {"title": "Not good", "payload": "BAD"}])
+
+# Media: an https url, or upload a file once and reuse its attachment_id
+media = client.upload_dm_media("my-profile", "menu.pdf", platform="facebook", type="file")
+client.send_dm("my-profile", "facebook", recipient_id="24680135792468013",
+               attachments={"type": "file", "attachment_id": media["attachment_id"]})
+
+# Typing indicator / mark as seen
+client.send_dm("my-profile", "facebook", recipient_id="24680135792468013",
+               sender_action="typing_on")
+```
+
+- `message`: up to 2000 characters (640 with `buttons`). `reply_to` quotes a
+  message by its id. `sender_action`: `typing_on`, `typing_off` or `mark_seen`.
+- `attachments`: `{"type": "image" | "video" | "audio" | "file", "url"
+  (https) | "attachment_id"}`; `upload_dm_media(..., platform="facebook")`
+  takes files up to 25 MB.
+- Facebook accounts connected before Messenger was available must **reconnect
+  Facebook once** to grant the Messenger permissions. Until then the DM calls
+  raise `UploadPostError` with `error_code` `messenger_reconnect_required`
+  (403); the link to do it is in `error.response["reconnect_url"]`.
+- New Messenger messages reach your webhook as `dm_received`.
 
 #### WhatsApp DMs
 
