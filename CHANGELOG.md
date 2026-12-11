@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.27.1
+
+### Added
+
+- `create_autodm_rule()` covers Facebook Pages: `platform="facebook"`,
+  `reply_mode` (`private_reply` by Messenger, the default; `public_reply`;
+  `both` with `public_reply_message`) and `page_id` for Facebook connections
+  that manage several Pages.
+
 ## 2.27.0
 
 ### Added

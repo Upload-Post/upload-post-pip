@@ -336,6 +336,17 @@ class TestAutodmRules(ClientTestCase):
             "buttons": buttons, "per_user_cooldown_hours": 0,
         })
 
+    def test_create_facebook(self):
+        self.client.create_autodm_rule(
+            "my-profile", "Here you go", platform="facebook", reply_mode="both",
+            public_reply_message="Sent you a DM!", page_id=117525757986852,
+        )
+        self.assertPostJson("/uploadposts/autodms/rules", {
+            "profile_username": "my-profile", "reply_message": "Here you go",
+            "platform": "facebook", "reply_mode": "both",
+            "public_reply_message": "Sent you a DM!", "page_id": "117525757986852",
+        })
+
     def test_list(self):
         self.client.list_autodm_rules()
         self.assertGet("/uploadposts/autodms/rules", None)

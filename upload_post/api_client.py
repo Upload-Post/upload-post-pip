@@ -5576,7 +5576,7 @@ class UploadPostClient:
         """Get the log of one per-post monitor."""
         return self._request("/uploadposts/autodms/logs", "GET", params={"monitor_id": monitor_id})
 
-    # ==================== AutoDM: account-wide rules (Instagram) ====================
+    # ==================== AutoDM: account-wide rules (Instagram, Facebook) ====================
 
     def create_autodm_rule(
         self,
@@ -5586,9 +5586,14 @@ class UploadPostClient:
         trigger_keywords: Optional[List[str]] = None,
         buttons: Optional[List[Dict]] = None,
         per_user_cooldown_hours: Optional[int] = None,
+        platform: Optional[str] = None,
+        reply_mode: Optional[str] = None,
+        public_reply_message: Optional[str] = None,
+        page_id: Optional[str] = None,
     ) -> Dict:
         """
-        Create an account-wide AutoDM rule for the profile's Instagram account.
+        Create an account-wide AutoDM rule for the profile's Instagram account
+        or Facebook Page (``platform="facebook"``).
 
         Unlike a per-post monitor, a rule covers every post and reel of the
         account (present and future), never expires and does not count towards
@@ -5614,9 +5619,22 @@ class UploadPostClient:
         / ``rule_creation_in_progress``, 502 ``webhook_subscription_failed``,
         503 ``account_rules_disabled``.
 
+        Facebook Pages (``platform="facebook"``): the rule answers each new
+        top-level comment on any post of the Page (only the ``comment``
+        trigger) by ``reply_mode``: ``private_reply`` (default, one private
+        Messenger message from the Page per comment, within 7 days),
+        ``public_reply`` (a reply under the comment) or ``both`` (the private
+        message plus ``public_reply_message`` in public). Up to 10 rules per
+        Page. If the Facebook connection manages several Pages, pass
+        ``page_id`` (from ``get_facebook_pages``); otherwise the API answers
+        ``messenger_page_unresolved``. 403 ``messenger_reconnect_required``:
+        reconnect Facebook to grant the Messenger permissions.
+
         Args:
-            profile_username: Profile with the Instagram account connected.
-            reply_message: The DM text (max 1,000 characters; 640 with buttons).
+            profile_username: Profile with the Instagram account or Facebook
+                Page connected.
+            reply_message: The DM text (Instagram: max 1,000 characters;
+                Facebook: max 2,000; 640 with buttons on both).
             triggers: Any of ``comment``, ``story_reply``, ``story_mention``,
                 ``dm_keyword``. Default ``["comment"]``.
             trigger_keywords: Up to 20; only events whose text contains one
@@ -5628,6 +5646,12 @@ class UploadPostClient:
                 this rule in this many hours (whole number 0-720, default 24).
                 For story replies, story mentions and keyword DMs it is never
                 less than 24 (``message_cooldown_hours`` in the response).
+            platform: ``instagram`` (default) or ``facebook``.
+            reply_mode: Facebook only: ``private_reply`` (default),
+                ``public_reply`` or ``both``.
+            public_reply_message: Facebook with ``reply_mode="both"``: the
+                public reply posted under the comment.
+            page_id: Facebook only: numeric id of the Page the rule watches.
 
         Returns:
             ``{"success": True, "rule": {...}}`` with ``rule_id``, ``status``,
@@ -5646,6 +5670,14 @@ class UploadPostClient:
             body["buttons"] = buttons
         if per_user_cooldown_hours is not None:
             body["per_user_cooldown_hours"] = per_user_cooldown_hours
+        if platform is not None:
+            body["platform"] = platform
+        if reply_mode is not None:
+            body["reply_mode"] = reply_mode
+        if public_reply_message is not None:
+            body["public_reply_message"] = public_reply_message
+        if page_id is not None:
+            body["page_id"] = str(page_id)
         return self._request("/uploadposts/autodms/rules", "POST", json_data=body)
 
     def list_autodm_rules(self, profile_username: Optional[str] = None) -> Dict:

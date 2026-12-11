@@ -669,7 +669,7 @@ New DMs (Instagram, WhatsApp and Bluesky) can also reach you as the
 opt-in `dm_received` webhook. Bluesky has no push, so Upload-Post checks every
 5 minutes.
 
-### AutoDM rules (whole Instagram account)
+### AutoDM rules (whole Instagram account or Facebook Page)
 
 A rule answers comments on **every** post and reel of the account (present and
 future), plus story replies, story mentions and keyword DMs. Rules never expire
@@ -691,6 +691,23 @@ for r in client.list_autodm_rules("my-profile")["rules"]:
 client.pause_autodm_rule(rule["rule_id"])
 client.resume_autodm_rule(rule["rule_id"])
 client.delete_autodm_rule(rule["rule_id"])
+```
+
+Facebook Pages take `platform="facebook"`: the rule answers each new
+top-level comment on any post of the Page with one private Messenger message
+(`reply_mode="private_reply"`, the default), a public reply (`"public_reply"`)
+or both (`"both"` plus `public_reply_message`). Pass `page_id` (from
+`get_facebook_pages`) when the Facebook connection manages several Pages.
+
+```python
+client.create_autodm_rule(
+    profile_username="my-profile",
+    platform="facebook",
+    reply_message="Here is your free guide!",
+    reply_mode="both",
+    public_reply_message="Sent you the link by DM!",
+    page_id="1234567890",                  # only if the connection has several Pages
+)
 ```
 
 - Up to 10 rules per Instagram account; they do not count towards the
@@ -1434,7 +1451,7 @@ go through `send_dm(platform="telegram", ...)`.
 
 A monitor answers every new comment on one post: a private DM on Instagram, a
 public reply on TikTok, YouTube, Facebook, Threads and Bluesky. Monitors stop
-after 15 days and a profile can create 2 per day (account-wide Instagram rules
+after 15 days and a profile can create 2 per day (account-wide Instagram and Facebook rules
 are below, in AutoDM rules).
 
 ```python
