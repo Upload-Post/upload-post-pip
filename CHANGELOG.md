@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.27.2
+
+### Added
+
+- `create_autodm_rule()` covers TikTok, YouTube, Threads and Bluesky:
+  `platform="tiktok"`, `"youtube"`, `"threads"` or `"bluesky"` (public reply
+  under each new comment, polled), plus `reply_messages` (texts rotated with
+  `reply_message`, up to 5 in total) and `monitoring_interval` (minutes,
+  15-1440; YouTube 30 minimum). The returned rule carries a `polling` block.
+
 ## 2.27.1
 
 ### Added

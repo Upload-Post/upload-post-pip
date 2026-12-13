@@ -669,7 +669,7 @@ New DMs (Instagram, WhatsApp and Bluesky) can also reach you as the
 opt-in `dm_received` webhook. Bluesky has no push, so Upload-Post checks every
 5 minutes.
 
-### AutoDM rules (whole Instagram account or Facebook Page)
+### AutoDM rules (whole Instagram, Facebook, TikTok, YouTube, Threads or Bluesky account)
 
 A rule answers comments on **every** post and reel of the account (present and
 future), plus story replies, story mentions and keyword DMs. Rules never expire
@@ -707,6 +707,31 @@ client.create_autodm_rule(
     reply_mode="both",
     public_reply_message="Sent you the link by DM!",
     page_id="1234567890",                  # only if the connection has several Pages
+)
+```
+
+TikTok, YouTube, Threads and Bluesky take `platform="tiktok"`, `"youtube"`,
+`"threads"` or `"bluesky"`. These networks have no comment webhooks, so the
+rule reads the account every `monitoring_interval` minutes (default and
+minimum 15, YouTube 30, max 1440) and answers each new comment with a public
+reply (`comment` trigger and `public_reply` only, no buttons). TikTok, Threads
+and Bluesky watch the account's posts of the last 7 days (newest 10); YouTube
+reads the newest comment threads of the whole channel. Only comments written
+after the rule was created (or resumed) are answered. Reply max length: TikTok
+150, YouTube 1,000, Threads 500, Bluesky 300. `reply_messages` adds texts
+rotated with `reply_message` (up to 5 in total). TikTok needs a TikTok Business
+connection with comment access (`reconnect_required` otherwise); Threads needs
+permission to read replies (`threads_read_replies_required`). The rule's
+`polling` block shows `last_poll_at`, `next_poll_at` and `last_error`.
+
+```python
+client.create_autodm_rule(
+    profile_username="my-profile",
+    platform="tiktok",
+    reply_message="Link in bio!",
+    reply_messages=["Check my bio for the link", "The link is in my bio"],
+    trigger_keywords=["link"],
+    monitoring_interval=30,
 )
 ```
 

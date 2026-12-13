@@ -347,6 +347,17 @@ class TestAutodmRules(ClientTestCase):
             "public_reply_message": "Sent you a DM!", "page_id": "117525757986852",
         })
 
+    def test_create_polled_network(self):
+        self.client.create_autodm_rule(
+            "my-profile", "Link in bio!", platform="tiktok", reply_mode="public_reply",
+            reply_messages=["Check the bio", "Bio has it"], monitoring_interval=30,
+        )
+        self.assertPostJson("/uploadposts/autodms/rules", {
+            "profile_username": "my-profile", "reply_message": "Link in bio!",
+            "platform": "tiktok", "reply_mode": "public_reply",
+            "reply_messages": ["Check the bio", "Bio has it"], "monitoring_interval": 30,
+        })
+
     def test_list(self):
         self.client.list_autodm_rules()
         self.assertGet("/uploadposts/autodms/rules", None)

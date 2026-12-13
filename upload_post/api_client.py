@@ -5576,7 +5576,7 @@ class UploadPostClient:
         """Get the log of one per-post monitor."""
         return self._request("/uploadposts/autodms/logs", "GET", params={"monitor_id": monitor_id})
 
-    # ==================== AutoDM: account-wide rules (Instagram, Facebook) ====================
+    # ==================== AutoDM: account-wide rules (Instagram, Facebook, TikTok, YouTube, Threads, Bluesky) ====================
 
     def create_autodm_rule(
         self,
@@ -5590,10 +5590,13 @@ class UploadPostClient:
         reply_mode: Optional[str] = None,
         public_reply_message: Optional[str] = None,
         page_id: Optional[str] = None,
+        reply_messages: Optional[List[str]] = None,
+        monitoring_interval: Optional[int] = None,
     ) -> Dict:
         """
-        Create an account-wide AutoDM rule for the profile's Instagram account
-        or Facebook Page (``platform="facebook"``).
+        Create an account-wide AutoDM rule for the profile's Instagram account,
+        Facebook Page (``platform="facebook"``) or TikTok, YouTube, Threads or
+        Bluesky account.
 
         Unlike a per-post monitor, a rule covers every post and reel of the
         account (present and future), never expires and does not count towards
@@ -5630,6 +5633,22 @@ class UploadPostClient:
         ``messenger_page_unresolved``. 403 ``messenger_reconnect_required``:
         reconnect Facebook to grant the Messenger permissions.
 
+        TikTok, YouTube, Threads and Bluesky (``platform="tiktok"``,
+        ``"youtube"``, ``"threads"``, ``"bluesky"``) have no comment webhooks:
+        the rule reads the account every ``monitoring_interval`` minutes and
+        answers each new comment with a PUBLIC reply under it (``comment``
+        trigger and ``reply_mode="public_reply"`` only; no buttons). TikTok,
+        Threads and Bluesky watch the account's posts of the last 7 days
+        (newest 10; posts older than 48 h at most hourly); YouTube reads the
+        newest 50 comment threads of the whole channel. Only comments written
+        after the rule was created (or resumed) and less than 7 days old are
+        answered. Reply max length: TikTok 150, YouTube 1,000, Threads 500,
+        Bluesky 300. TikTok needs a TikTok Business connection with comment
+        access (400 ``reconnect_required``); Threads needs permission to read
+        replies (400 ``threads_read_replies_required``). The returned rule
+        carries a ``polling`` block (``mode``, ``interval_minutes``,
+        ``last_poll_at``, ``next_poll_at``, ``last_error``...).
+
         Args:
             profile_username: Profile with the Instagram account or Facebook
                 Page connected.
@@ -5646,12 +5665,19 @@ class UploadPostClient:
                 this rule in this many hours (whole number 0-720, default 24).
                 For story replies, story mentions and keyword DMs it is never
                 less than 24 (``message_cooldown_hours`` in the response).
-            platform: ``instagram`` (default) or ``facebook``.
-            reply_mode: Facebook only: ``private_reply`` (default),
-                ``public_reply`` or ``both``.
+            platform: ``instagram`` (default), ``facebook``, ``tiktok``,
+                ``youtube``, ``threads`` or ``bluesky``.
+            reply_mode: Facebook: ``private_reply`` (default),
+                ``public_reply`` or ``both``. TikTok, YouTube, Threads,
+                Bluesky: ``public_reply`` only.
             public_reply_message: Facebook with ``reply_mode="both"``: the
                 public reply posted under the comment.
             page_id: Facebook only: numeric id of the Page the rule watches.
+            reply_messages: TikTok, YouTube, Threads, Bluesky: extra public
+                reply texts, rotated with ``reply_message`` (up to 5 in total).
+            monitoring_interval: TikTok, YouTube, Threads, Bluesky: minutes
+                between two reads, 15-1440 (default and minimum 15, YouTube 30;
+                lower values are raised).
 
         Returns:
             ``{"success": True, "rule": {...}}`` with ``rule_id``, ``status``,
@@ -5678,6 +5704,10 @@ class UploadPostClient:
             body["public_reply_message"] = public_reply_message
         if page_id is not None:
             body["page_id"] = str(page_id)
+        if reply_messages is not None:
+            body["reply_messages"] = reply_messages
+        if monitoring_interval is not None:
+            body["monitoring_interval"] = monitoring_interval
         return self._request("/uploadposts/autodms/rules", "POST", json_data=body)
 
     def list_autodm_rules(self, profile_username: Optional[str] = None) -> Dict:
