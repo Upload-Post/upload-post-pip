@@ -102,6 +102,8 @@ def args_for(method, op):
             kwargs[name] = {}
         elif re.search(r"video|document|media_path", name):
             kwargs[name] = "https://example.com/a.mp4"
+        elif name == "method":
+            kwargs[name] = op["verb"]  # tiktok_ads_api(method, endpoint, ...)
         elif name == "platforms":
             kwargs[name] = ["x"]
         elif name == "file":

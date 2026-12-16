@@ -131,3 +131,69 @@ class TestTiktokAds(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestTiktokAdsGateway(unittest.TestCase):
+    """Any TikTok Marketing API endpoint through /uploadposts/ads/tiktok/api/<endpoint>."""
+
+    def setUp(self):
+        self.client = UploadPostClient("k")
+        response = MagicMock()
+        response.json.return_value = {"success": True, "data": {}}
+        response.raise_for_status.return_value = None
+        self.request = patch.object(self.client.session, "request", return_value=response).start()
+        self.addCleanup(patch.stopall)
+
+    def sent(self, i=-1):
+        args, kwargs = self.request.call_args_list[i]
+        return args[0], args[1], kwargs
+
+    def test_get_goes_to_the_endpoint_with_the_account_header_and_json_encoded_objects(self):
+        self.client.tiktok_ads_api(
+            "get", "/open_api/v1.3/campaign/get/", advertiser_id="7300", profile_username="my-profile",
+            params={"filtering": {"campaign_ids": ["1", "2"]}, "fields": ["campaign_id"], "page": 2, "skip": None})
+        method, url, kwargs = self.sent()
+        self.assertEqual((method, url), ("GET", f"{BASE}/api/campaign/get/"))
+        self.assertEqual(kwargs["headers"]["X-Ads-Account-Id"], "7300")
+        self.assertEqual(kwargs["params"], {
+            "profile_username": "my-profile", "filtering": '{"campaign_ids": ["1", "2"]}',
+            "fields": '["campaign_id"]', "page": 2})
+
+    def test_post_sends_tiktok_fields_untouched_plus_confirm_and_idempotency_key(self):
+        self.client.tiktok_ads_api(
+            "POST", "campaign/status/update", body={"campaign_ids": ["1"], "operation_status": "DELETE"},
+            confirm=True, idempotency_key="k-1")
+        method, url, kwargs = self.sent()
+        self.assertEqual((method, url), ("POST", f"{BASE}/api/campaign/status/update/"))
+        self.assertEqual(kwargs["json"], {
+            "campaign_ids": ["1"], "operation_status": "DELETE", "confirm": True, "idempotency_key": "k-1"})
+        self.assertNotIn("X-Ads-Account-Id", kwargs.get("headers") or {})
+
+    def test_post_with_query_params_and_files_is_multipart(self):
+        self.client.tiktok_ads_api(
+            "POST", "file/image/ad/upload", params={"dry": 1},
+            body={"upload_type": "UPLOAD_BY_FILE", "image_signature": "abc"}, files={"image_file": b"x"})
+        method, url, kwargs = self.sent()
+        self.assertEqual((method, url), ("POST", f"{BASE}/api/file/image/ad/upload/?dry=1"))
+        self.assertIn(("upload_type", "UPLOAD_BY_FILE"), kwargs["data"])
+        self.assertEqual(kwargs["files"], [("image_file", ("image_file", b"x"))])
+
+    def test_bad_method_or_endpoint_fails_before_any_request(self):
+        from upload_post import UploadPostError
+        with self.assertRaisesRegex(UploadPostError, "GET' or 'POST"):
+            self.client.tiktok_ads_api("DELETE", "campaign/get")
+        for endpoint in ("/", "", "campaign/../oauth2"):
+            with self.assertRaisesRegex(UploadPostError, "endpoint is required"):
+                self.client.tiktok_ads_api("GET", endpoint)
+        with self.assertRaisesRegex(UploadPostError, "takes params"):
+            self.client.tiktok_ads_api("GET", "campaign/get", body={"a": 1})
+        self.request.assert_not_called()
+
+    def test_list_operations_and_capabilities(self):
+        self.client.list_tiktok_ads_operations(area="reporting", q="report")
+        method, url, kwargs = self.sent()
+        self.assertEqual((method, url, kwargs["params"]), ("GET", f"{BASE}/api", {"area": "reporting", "q": "report"}))
+        self.client.get_tiktok_ads_capabilities(advertiser_id="7300", profile_username="p")
+        method, url, kwargs = self.sent()
+        self.assertEqual((method, url, kwargs["params"]), ("GET", f"{BASE}/capabilities", {"profile_username": "p"}))
+        self.assertEqual(kwargs["headers"]["X-Ads-Account-Id"], "7300")

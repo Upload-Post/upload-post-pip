@@ -7,7 +7,7 @@ Facebook, Pinterest, Threads, Reddit, Bluesky, Discord, Telegram, and X (Twitter
 
 from pathlib import Path
 from typing import Dict, List, Union, Optional, Any
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 import json
 import mimetypes
 import os
@@ -5878,6 +5878,158 @@ class UploadPostClient:
         return self._request(
             "/uploadposts/tiktok/settings", "GET", params={"profile": profile}
         )
+
+    # ---- TikTok Ads: any TikTok Marketing API endpoint ----
+
+    def tiktok_ads_api(
+        self,
+        method: str,
+        endpoint: str,
+        params: Optional[Dict[str, Any]] = None,
+        body: Optional[Dict[str, Any]] = None,
+        files: Optional[Dict[str, Any]] = None,
+        advertiser_id: Optional[str] = None,
+        profile_username: Optional[str] = None,
+        confirm: Optional[bool] = None,
+        idempotency_key: Optional[str] = None,
+    ) -> Dict:
+        """
+        Call any operation of TikTok's Marketing API (v1.3) with the connected ad account.
+
+        ``endpoint`` is TikTok's path without ``/open_api/v1.3/`` (for example
+        ``campaign/get`` or ``/report/integrated/get/``); parameter names,
+        nesting and enums are TikTok's, unchanged. Upload-Post fills in the ad
+        account (``advertiser_id``, or the account linked to
+        ``profile_username``, or the default one), checks the operation and its
+        required parameters before calling TikTok, and answers
+        ``{"success", "data", "request_id", "warnings"?}`` with TikTok's
+        ``data`` as is. List the operations with ``list_tiktok_ads_operations()``.
+
+        Campaigns, ad groups and ads created here are **created paused** unless
+        you send a status. Deletes and irreversible changes need
+        ``confirm=True``. Operations that move or commit money also need
+        ``confirm=True`` and may not be available for your account
+        (``tiktok_ads_spend_ops_disabled``). Writes are sent once and never
+        retried; send ``idempotency_key`` to make a retry safe. Operations the
+        ad account has not authorized answer ``tiktok_ads_permission_denied``:
+        reconnect it (see ``get_tiktok_ads_capabilities()``).
+
+        Args:
+            method: ``"GET"`` or ``"POST"`` (the TikTok operation's method).
+            endpoint: TikTok path, e.g. ``"campaign/get"``.
+            params: Query parameters (GET). Dicts and lists are sent
+                JSON-encoded, as TikTok expects.
+            body: JSON body (POST), TikTok's fields as is.
+            files: Upload operations (POST multipart): field name -> local
+                path, bytes or open binary file.
+            advertiser_id: Connected ad account (sent as ``X-Ads-Account-Id``).
+            profile_username: Use only the ad account linked to this profile.
+            confirm: Required for deletes, irreversible changes and money operations.
+            idempotency_key: Writes: the same key within 10 minutes answers
+                409 ``duplicate_request`` instead of acting twice.
+
+        Returns:
+            ``{"success", "data", "request_id", "warnings"?}``.
+        """
+        verb = str(method or "").upper()
+        if verb not in ("GET", "POST"):
+            raise UploadPostError("method must be 'GET' or 'POST'")
+        url = f"/uploadposts/ads/tiktok/api/{self._tiktok_ads_endpoint(endpoint)}"
+        headers = {"X-Ads-Account-Id": str(advertiser_id)} if advertiser_id else None
+        own: Dict[str, Any] = {"profile_username": profile_username} if profile_username else {}
+
+        if verb == "GET":
+            if body or files:
+                raise UploadPostError("a GET operation takes params, not body or files")
+            query = dict(own)
+            for key, value in (params or {}).items():
+                if value is None:
+                    continue
+                query[key] = json.dumps(value) if isinstance(value, (dict, list, tuple)) else value
+            if confirm is not None:
+                query["confirm"] = "true" if confirm else "false"
+            return self._request(url, "GET", params=query, headers=headers)
+
+        if params:
+            url += "?" + urlencode(params, doseq=True)
+        fields: Dict[str, Any] = {**(body or {}), **own}
+        if confirm is not None:
+            fields["confirm"] = bool(confirm)
+        if idempotency_key:
+            fields["idempotency_key"] = str(idempotency_key)
+        if not files:
+            return self._request(url, "POST", json_data=fields, headers=headers)
+
+        data = [(k, json.dumps(v) if isinstance(v, (dict, list, tuple, bool)) else str(v))
+                for k, v in fields.items() if v is not None]
+        opened = []
+        try:
+            parts = []
+            for name, value in files.items():
+                if isinstance(value, (str, os.PathLike)):
+                    fh = open(value, "rb")
+                    opened.append(fh)
+                    parts.append((name, (os.path.basename(str(value)), fh)))
+                elif isinstance(value, (bytes, bytearray)):
+                    parts.append((name, (name, bytes(value))))
+                else:
+                    parts.append((name, value))
+            return self._request(url, "POST", data=data, files=parts, headers=headers)
+        finally:
+            for fh in opened:
+                fh.close()
+
+    @staticmethod
+    def _tiktok_ads_endpoint(endpoint: str) -> str:
+        """TikTok path of a gateway call, without the host or ``/open_api/v1.3/``."""
+        path = re.sub(r"^https?://[^/]+", "", str(endpoint or "").strip(), flags=re.I)
+        path = re.sub(r"^open_api/v1\.3/", "", path.lstrip("/")).rstrip("/")
+        parts = path.split("/")
+        if not path or any(p in ("", ".", "..") for p in parts):
+            raise UploadPostError("endpoint is required (TikTok path such as campaign/get)")
+        return "/".join(quote(p, safe="") for p in parts) + "/"
+
+    def list_tiktok_ads_operations(self, area: Optional[str] = None, q: Optional[str] = None) -> Dict:
+        """
+        List the TikTok Marketing API operations ``tiktok_ads_api()`` accepts.
+
+        Each one has its method, endpoint, area, permission group, flags
+        (created paused, needs confirm, money operation, deprecated), required
+        parameters and a link to TikTok's documentation. No TikTok call.
+
+        Args:
+            area: Only this area (e.g. ``reporting``, ``audiences``, ``creative``).
+            q: Text search in the endpoint and title.
+
+        Returns:
+            ``{"success", "spec_version", "generated_at", "operations"}``.
+        """
+        query = {k: v for k, v in (("area", area), ("q", q)) if v}
+        return self._request("/uploadposts/ads/tiktok/api", "GET", params=query)
+
+    def get_tiktok_ads_capabilities(
+        self, advertiser_id: Optional[str] = None, profile_username: Optional[str] = None
+    ) -> Dict:
+        """
+        What the connected TikTok ad account has authorized, per area.
+
+        An area with ``granted: false`` is listed in ``reconnect_required_for``:
+        reconnect the ad account (``start_tiktok_ads_connection()``) to enable
+        it. ``granted: None`` means Upload-Post cannot tell; just try the call.
+        ``spend_ops_enabled`` says whether operations that move or commit money
+        are available.
+
+        Args:
+            advertiser_id: Connected ad account (sent as ``X-Ads-Account-Id``).
+            profile_username: Use only the ad account linked to this profile.
+
+        Returns:
+            ``{"success", "advertiser_id", "scope_known", "areas",
+            "reconnect_required_for", "spend_ops_enabled"}``.
+        """
+        headers = {"X-Ads-Account-Id": str(advertiser_id)} if advertiser_id else None
+        query = {"profile_username": profile_username} if profile_username else {}
+        return self._request("/uploadposts/ads/tiktok/capabilities", "GET", params=query, headers=headers)
 
     def get_tiktok_locations(self, profile: str, query: str) -> Dict:
         """

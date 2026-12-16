@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `tiktok_ads_api(method, endpoint, ...)`: any TikTok Marketing API (v1.3)
+  operation with the connected ad account (`params`, `body`, `files`,
+  `advertiser_id`, `profile_username`, `confirm`, `idempotency_key`); answers
+  TikTok's `data` as is. Created campaigns, ad groups and ads are paused;
+  deletes and money operations need `confirm=True`.
+- `list_tiktok_ads_operations(area=None, q=None)`: the operations
+  `tiktok_ads_api` accepts.
+- `get_tiktok_ads_capabilities()`: what the ad account has authorized per area
+  and which areas need it to be reconnected.
+
 ## 2.27.2
 
 ### Added
