@@ -118,11 +118,13 @@ class UploadPostClient:
         params: Optional[Dict] = None,
         raw: bool = False,
         headers: Optional[Dict] = None,
+        mixed: bool = False,
     ) -> Dict:
-        """Make an API request. ``raw=True`` returns the body as text (file downloads)."""
+        """Make an API request. ``raw=True`` returns the body as text (file downloads);
+        ``mixed=True`` returns the JSON, or the file when the answer is one."""
         url = f"{self.BASE_URL}{endpoint}"
         # Without a timeout requests waits for ever on a connection that stalls.
-        extra: Dict[str, Any] = {"timeout": self._timeout_for(data is not None or files is not None or raw)}
+        extra: Dict[str, Any] = {"timeout": self._timeout_for(data is not None or files is not None or raw or mixed)}
         if headers:
             extra["headers"] = headers
 
@@ -157,10 +159,26 @@ class UploadPostClient:
             response.raise_for_status()
             if raw:
                 return response.text
+            if mixed:
+                answer = self._file_answer(response)
+                if answer is not None:
+                    return answer
             return response.json()
             
         except requests.exceptions.RequestException as e:
             raise self._api_error(e) from e
+
+    @staticmethod
+    def _file_answer(response) -> Optional[Union[bytes, str]]:
+        """The file of an answer that may be JSON or a file (by its Content-Type):
+        bytes, or the text of a text file; None when the answer is JSON."""
+        content_type = response.headers.get("Content-Type")
+        if not isinstance(content_type, str):
+            return None
+        content_type = content_type.split(";")[0].strip().lower()
+        if not content_type or content_type == "application/json" or content_type.endswith("+json"):
+            return None
+        return response.text if content_type.startswith("text/") else response.content
 
     def _timeout_for(self, transfer: bool) -> Optional[float]:
         """The timeout of a request: the long one when it sends a form or a file, or downloads one."""
@@ -5892,7 +5910,7 @@ class UploadPostClient:
         profile_username: Optional[str] = None,
         confirm: Optional[bool] = None,
         idempotency_key: Optional[str] = None,
-    ) -> Dict:
+    ) -> Union[Dict, bytes, str]:
         """
         Call any operation of TikTok's Marketing API (v1.3) with the connected ad account.
 
@@ -5929,7 +5947,9 @@ class UploadPostClient:
                 409 ``duplicate_request`` instead of acting twice.
 
         Returns:
-            ``{"success", "data", "request_id", "warnings"?}``.
+            ``{"success", "data", "request_id", "warnings"?}``; a GET download
+            operation that answers a file gives the file (bytes, or str for a
+            text file).
         """
         verb = str(method or "").upper()
         if verb not in ("GET", "POST"):
@@ -5948,7 +5968,8 @@ class UploadPostClient:
                 query[key] = json.dumps(value) if isinstance(value, (dict, list, tuple)) else value
             if confirm is not None:
                 query["confirm"] = "true" if confirm else "false"
-            return self._request(url, "GET", params=query, headers=headers)
+            # TikTok's JSON, or the file of a download operation.
+            return self._request(url, "GET", params=query, headers=headers, mixed=True)
 
         if params:
             url += "?" + urlencode(params, doseq=True)
@@ -6171,6 +6192,11 @@ class UploadPostClient:
         finally:
             for fh in opened:
                 fh.close()
+        if meta.get("raw") == "mixed":
+            # JSON or a file (a task's status, then its file): told apart by the Content-Type.
+            answer = self._file_answer(response)
+            if answer is not None:
+                return answer
         if meta.get("raw") == "binary":
             return response.content
         if meta.get("raw") == "text":
@@ -6458,7 +6484,7 @@ class UploadPostClient:
         "copyTiktokAdsCampaign": ("POST", "/uploadposts/ads/tiktok/campaigns/{campaign_id}/copy", {"q": ["advertiser_id", "profile_username"], "b": ["request_id", "operation_status", "virtual_objective_type", "sales_destination", "campaign_name", "is_advanced_dedicated_campaign", "budget", "rta_id", "po_number", "schedule_type", "schedule_start_time", "schedule_end_time", "deep_copy_mode", "adgroup_list", "advertiser_id", "profile_username", "idempotency_key"]}),
         "createTiktokAdsChangeLogTask": ("POST", "/uploadposts/ads/tiktok/change-log/tasks", {"q": ["advertiser_id", "profile_username"], "b": ["start_time", "end_time", "timezone", "module", "object_ids", "object_type", "operation_types", "order_fields", "advertiser_id", "profile_username", "idempotency_key"]}),
         "getTiktokAdsChangeLogTask": ("GET", "/uploadposts/ads/tiktok/change-log/tasks/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
-        "downloadTiktokAdsChangeLogTask": ("GET", "/uploadposts/ads/tiktok/change-log/tasks/{task_id}/download", {"q": ["advertiser_id", "profile_username", "format"]}),
+        "downloadTiktokAdsChangeLogTask": ("GET", "/uploadposts/ads/tiktok/change-log/tasks/{task_id}/download", {"q": ["advertiser_id", "profile_username", "format"], "raw": 'mixed'}),
         "listTiktokAdsCrmEventSets": ("GET", "/uploadposts/ads/tiktok/crm-event-sets", {"q": ["name", "event_set_ids", "advertiser_id", "profile_username"]}),
         "createTiktokAdsCrmEventSet": ("POST", "/uploadposts/ads/tiktok/crm-event-sets", {"b": ["advertiser_id", "profile_username", "name", "idempotency_key"]}),
         "listTiktokAdsCustomConversions": ("GET", "/uploadposts/ads/tiktok/custom-conversions", {"q": ["event_source_type", "event_source_id", "search_keyword", "sort_field", "sort_type", "page", "page_size", "advertiser_id", "profile_username"]}),
@@ -6477,7 +6503,7 @@ class UploadPostClient:
         "listTiktokAdsMmmRequests": ("GET", "/uploadposts/ads/tiktok/mmm/requests", {"q": ["advertiser_id", "profile_username", "from_date", "end_date"]}),
         "createTiktokAdsMmmRequest": ("POST", "/uploadposts/ads/tiktok/mmm/requests", {"q": ["advertiser_id", "profile_username"], "b": ["request_info", "email", "advertiser_ids", "advertiser_id", "profile_username", "idempotency_key"]}),
         "getTiktokAdsMmmRequest": ("GET", "/uploadposts/ads/tiktok/mmm/requests/{mmm_request_id}", {"q": ["advertiser_id", "profile_username"]}),
-        "downloadTiktokAdsMmmRequest": ("GET", "/uploadposts/ads/tiktok/mmm/requests/{mmm_request_id}/download", {"q": ["advertiser_id", "profile_username", "stream"]}),
+        "downloadTiktokAdsMmmRequest": ("GET", "/uploadposts/ads/tiktok/mmm/requests/{mmm_request_id}/download", {"q": ["advertiser_id", "profile_username", "stream"], "raw": 'mixed'}),
         "listTiktokAdsNegativeKeywords": ("GET", "/uploadposts/ads/tiktok/negative-keywords", {"q": ["advertiser_id", "profile_username", "object_type", "object_id", "page", "page_size"]}),
         "addTiktokAdsNegativeKeywords": ("POST", "/uploadposts/ads/tiktok/negative-keywords", {"q": ["advertiser_id", "profile_username"], "b": ["object_type", "object_ids", "replace", "keywords", "advertiser_id", "profile_username", "idempotency_key"]}),
         "updateTiktokAdsNegativeKeyword": ("PATCH", "/uploadposts/ads/tiktok/negative-keywords", {"q": ["advertiser_id", "profile_username"], "b": ["object_type", "object_id", "old_keyword_id", "keyword", "advertiser_id", "profile_username", "idempotency_key"]}),
@@ -6511,7 +6537,7 @@ class UploadPostClient:
         "createTiktokAdsReportTask": ("POST", "/uploadposts/ads/tiktok/reports/tasks", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_ids", "service_type", "report_type", "data_level", "dimensions", "metrics", "start_date", "end_date", "query_lifetime", "order_field", "order_type", "enable_report_title_translation", "output_format", "file_name", "filtering", "advertiser_id", "profile_username", "idempotency_key"]}),
         "getTiktokAdsReportTask": ("GET", "/uploadposts/ads/tiktok/reports/tasks/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
         "cancelTiktokAdsReportTask": ("POST", "/uploadposts/ads/tiktok/reports/tasks/{task_id}/cancel", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "idempotency_key"]}),
-        "downloadTiktokAdsReportTask": ("GET", "/uploadposts/ads/tiktok/reports/tasks/{task_id}/download", {"q": ["advertiser_id", "profile_username", "stream"]}),
+        "downloadTiktokAdsReportTask": ("GET", "/uploadposts/ads/tiktok/reports/tasks/{task_id}/download", {"q": ["advertiser_id", "profile_username", "stream"], "raw": 'mixed'}),
         "getTiktokAdsVideoPerformance": ("GET", "/uploadposts/ads/tiktok/reports/video-performance", {"q": ["advertiser_id", "profile_username", "report_type", "metrics_fields", "filtering", "sort_field", "sort_type", "page", "page_size"], "qj": ["metrics_fields", "filtering"]}),
         "getTiktokAdsReviews": ("GET", "/uploadposts/ads/tiktok/reviews", {"q": ["advertiser_id", "profile_username", "level", "adgroup_ids", "lang", "ad_ids", "smart_plus_ad_ids", "extra_info_setting", "ad_material_ids"], "qj": ["adgroup_ids", "ad_ids", "smart_plus_ad_ids", "extra_info_setting", "ad_material_ids"]}),
         "appealTiktokAdsReview": ("POST", "/uploadposts/ads/tiktok/reviews/appeal", {"q": ["advertiser_id", "profile_username"], "b": ["adgroup_id", "ad_id", "appeal_reason", "attachment_list", "smart_plus_ad_id", "level", "advertiser_id", "profile_username", "idempotency_key"]}),
@@ -6739,7 +6765,7 @@ class UploadPostClient:
         "listTiktokAdsBusinessCenterIndustries": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/industries", {"q": ["advertiser_id", "profile_username", "lang"]}),
         "listTiktokAdsBusinessCenterInvoiceTasks": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoice-tasks", {"q": ["advertiser_id", "profile_username", "page", "page_size"]}),
         "createTiktokAdsBusinessCenterInvoiceTask": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoice-tasks", {"q": ["advertiser_id", "profile_username"], "b": ["download_type", "invoice_id", "filtering", "profile_username"]}),
-        "getTiktokAdsBusinessCenterInvoiceTask": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoice-tasks/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "getTiktokAdsBusinessCenterInvoiceTask": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoice-tasks/{task_id}", {"q": ["advertiser_id", "profile_username"], "raw": 'mixed'}),
         "listTiktokAdsBusinessCenterInvoices": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoices", {"q": ["advertiser_id", "profile_username", "invoice_id", "invoice_title", "invoice_types", "pay_statuses", "start_time", "end_time", "page", "page_size"]}),
         "getTiktokAdsBusinessCenterUnpaidAmount": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoices/unpaid", {"q": ["advertiser_id", "profile_username", "invoice_type"]}),
         "downloadTiktokAdsBusinessCenterInvoice": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoices/{invoice_id}/download", {"q": ["advertiser_id", "profile_username"], "raw": 'binary'}),
@@ -12922,7 +12948,7 @@ class UploadPostClient:
         """
         return self._op("getTiktokAdsChangeLogTask", params, task_id=task_id)
 
-    def download_tiktok_ads_change_log_task(self, task_id: str, **params) -> Dict:
+    def download_tiktok_ads_change_log_task(self, task_id: str, **params) -> Union[Dict, bytes, str]:
         """Download a TikTok Ads change log.
 
         A finished task answers the CSV file (`Content-Disposition: attachment`). With
@@ -12931,6 +12957,7 @@ class UploadPostClient:
         readable.
 
         ``GET /api/uploadposts/ads/tiktok/change-log/tasks/{task_id}/download``
+        Returns the JSON answer, or the file as bytes (text for a text file).
 
         Args:
             task_id: Id returned by `POST /change-log/tasks`.
@@ -13241,7 +13268,8 @@ class UploadPostClient:
         ``GET /api/uploadposts/ads/tiktok/identities/{identity_id}``
 
         Args:
-            identity_id: TikTok `identity_id`.
+            identity_id: TikTok `identity_id`: numeric for CUSTOMIZED_USER, a UUID
+                for TT_USER and BC_AUTH_TT (see GET /uploadposts/ads/tiktok/identities).
             advertiser_id (str, optional): Connected TikTok ad account. Without it:
                 the `X-Ads-Account-Id` header, then the account linked to
                 `profile_username`, the only one, or the default one (several and no
@@ -13265,7 +13293,8 @@ class UploadPostClient:
         ``POST /api/uploadposts/ads/tiktok/identities/{identity_id}/delete``
 
         Args:
-            identity_id: TikTok `identity_id`.
+            identity_id: TikTok `identity_id`: numeric for CUSTOMIZED_USER, a UUID
+                for TT_USER and BC_AUTH_TT (see GET /uploadposts/ads/tiktok/identities).
             advertiser_id (str, optional): Connected TikTok ad account. Without it:
                 the `X-Ads-Account-Id` header, then the account linked to
                 `profile_username`, the only one, or the default one (several and no
@@ -13292,7 +13321,8 @@ class UploadPostClient:
         ``GET /api/uploadposts/ads/tiktok/identities/{identity_id}/lives``
 
         Args:
-            identity_id: TikTok `identity_id`.
+            identity_id: TikTok `identity_id`: numeric for CUSTOMIZED_USER, a UUID
+                for TT_USER and BC_AUTH_TT (see GET /uploadposts/ads/tiktok/identities).
             advertiser_id (str, optional): Connected TikTok ad account. Without it:
                 the `X-Ads-Account-Id` header, then the account linked to
                 `profile_username`, the only one, or the default one (several and no
@@ -13401,7 +13431,7 @@ class UploadPostClient:
         """
         return self._op("getTiktokAdsMmmRequest", params, mmm_request_id=mmm_request_id)
 
-    def download_tiktok_ads_mmm_request(self, mmm_request_id: str, **params) -> Dict:
+    def download_tiktok_ads_mmm_request(self, mmm_request_id: str, **params) -> Union[Dict, bytes, str]:
         """Download TikTok MMM data.
 
         TikTok's `download_url` of the compressed CSV (valid for seven days; call again
@@ -13409,6 +13439,7 @@ class UploadPostClient:
         from its own hosts.
 
         ``GET /api/uploadposts/ads/tiktok/mmm/requests/{mmm_request_id}/download``
+        Returns the JSON answer, or the file as bytes (text for a text file).
 
         Args:
             mmm_request_id: Id returned by `POST /mmm/requests`.
@@ -14240,7 +14271,7 @@ class UploadPostClient:
         """
         return self._op("getTiktokAdsCreativeFatigue", params, adgroup_id=adgroup_id, ad_material_ids=ad_material_ids, filtering=filtering)
 
-    def get_tiktok_ads_gmv_max_report(self, **params) -> Dict:
+    def get_tiktok_ads_gmv_max_report(self, store_ids: Union[str, List[str]], dimensions: Union[str, List[str]], **params) -> Dict:
         """TikTok Ads GMV Max campaign report.
 
         Report of GMV Max (TikTok Shop) campaigns. `total_metrics` only with
@@ -14255,10 +14286,10 @@ class UploadPostClient:
                 one (several and no default = 400).
             profile_username (str, optional): Use the ad account linked to this
                 profile (404 if it has none linked; never falls back to the default).
-            store_ids (Union[str, List[str]], optional): A list of TikTok Shop IDs.
-                Max size: 1. To obtain TikTok Shops that are available for GMV Max
-                Campaigns, use /gmv_max/store/list/ and confirm that the returned
-                `is_gmv_max_available` is `true`. JSON-encoded (string[]).
+            store_ids: Required by TikTok. A list of TikTok Shop IDs. Max size: 1.
+                To obtain TikTok Shops that are available for GMV Max Campaigns, use
+                /gmv_max/store/list/ and confirm that the returned
+                `is_gmv_max_available` is `true`.
             start_date (str, optional): Query start date (closed interval) in the
                 format of `YYYY-MM-DD`. The date is based on the ad account time zone.
                 Example: `2025-01-01`.
@@ -14273,10 +14304,10 @@ class UploadPostClient:
                 added-up data for your requested metrics. When `enable_total_metrics` is
                 enabled, we will provide the aggregate data for all pages as you query
                 different pages.
-            dimensions (Union[str, List[str]], optional): Dimension groupings. Enum
-                values: - `advertiser_id`: Group by advertiser ID. - `campaign_id`:
-                Group by campaign ID. - `stat_time_day`: Group by day. -
-                `stat_time_hour`: Group by hour. - `item_group_id`: Group by SPU ID.
+            dimensions: Required by TikTok. Dimension groupings. Enum values: -
+                `advertiser_id`: Group by advertiser ID. - `campaign_id`: Group by
+                campaign ID. - `stat_time_day`: Group by day. - `stat_time_hour`: Group
+                by hour.
             filtering (Union[str, Dict[str, Any]], optional): Filtering conditions.
                 To learn about the available filters for your desired metrics type, see
                 Metrics in GMV Max Campaign reports. JSON-encoded (object).
@@ -14292,7 +14323,7 @@ class UploadPostClient:
                 value: 10.
             **params: Any other API field, by its API name.
         """
-        return self._op("getTiktokAdsGmvMaxReport", params)
+        return self._op("getTiktokAdsGmvMaxReport", params, store_ids=store_ids, dimensions=dimensions)
 
     def get_tiktok_ads_smart_plus_report(self, dimensions: Union[str, List[str]], **params) -> Dict:
         """TikTok Ads Upgraded Smart+ creative overview report.
@@ -14309,9 +14340,9 @@ class UploadPostClient:
                 one (several and no default = 400).
             profile_username (str, optional): Use the ad account linked to this
                 profile (404 if it has none linked; never falls back to the default).
-            dimensions: Dimension grouping conditions. For example,
-                `&#91;"campaign_id", "main_material_id"&#93;` indicates that both
-                `campaign_id` and `main_material_id` are grouped.
+            dimensions: At least two dimensions (TikTok refuses one alone), for
+                example `["campaign_id", "main_material_id"]`. Dimension grouping
+                conditions.
             metrics (Union[str, List[str]], optional): Metrics to query. Default
                 value: `&#91;"spend", "impressions"&#93;`. Note that the amount of
                 currency metrics is based on the currency of the ad account
@@ -14496,7 +14527,7 @@ class UploadPostClient:
         """
         return self._op("cancelTiktokAdsReportTask", params, task_id=task_id)
 
-    def download_tiktok_ads_report_task(self, task_id: str, **params) -> Dict:
+    def download_tiktok_ads_report_task(self, task_id: str, **params) -> Union[Dict, bytes, str]:
         """Download a TikTok Ads report task.
 
         Tasks created with `output_format` `CSV_STRING` (TikTok's default) answer the
@@ -14505,6 +14536,7 @@ class UploadPostClient:
         call again for a new one), or the file itself with `stream=true`.
 
         ``GET /api/uploadposts/ads/tiktok/reports/tasks/{task_id}/download``
+        Returns the JSON answer, or the file as bytes (text for a text file).
 
         Args:
             task_id: Id returned by `POST /reports/tasks`.
@@ -16355,8 +16387,10 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             custom_audience_id
             adgroup_ids
-            action_mode
-            usage_mode (str, optional)
+            action_mode: `Apply` adds the audience to the ad groups; `Disconnect`
+                removes it.
+            usage_mode (str, optional): Required when `action_mode` is `Apply`:
+                target (`Include`) or exclude the audience.
             idempotency_key (str, optional): Optional: a repeated write with the
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
@@ -16406,9 +16440,13 @@ class UploadPostClient:
                 default = 400).
             profile_username (str, optional): Use the ad account linked to this
                 profile (404 if it has none linked; never falls back to the default).
-            custom_audience_id (str, optional)
-            locations (List[Dict[str, Any]], optional)
-            dimensions
+            custom_audience_id (str, optional): A valid audience (`is_valid: true`
+                in `GET /audiences`); not together with `locations`.
+            locations (List[Dict[str, Any]], optional): Up to 5 objects like
+                `{"country_code": "ES"}`. Pass either `locations` or
+                `custom_audience_id` (a valid audience, `is_valid: true`), not both.
+            dimensions: One dimension per call (lowercase), for example
+                `["gender"]`.
             selected_audience (Dict[str, Any], optional)
             **params: Any other API field, by its API name.
         """
@@ -16431,7 +16469,8 @@ class UploadPostClient:
                 default = 400).
             profile_username (str, optional): Use the ad account linked to this
                 profile (404 if it has none linked; never falls back to the default).
-            benchmark_custom_audience_id: TikTok parameter.
+            benchmark_custom_audience_id: Audience to compare; it must be valid
+                (`is_valid: true` in `GET /audiences`), else TikTok answers 40002.
             comparison_custom_audience_ids (str, optional): TikTok parameter
                 (string[]), JSON-encoded.
             **params: Any other API field, by its API name.
@@ -16463,7 +16502,10 @@ class UploadPostClient:
             identity_id (str, optional)
             identity_type (str, optional)
             identity_authorized_bc_id (str, optional)
-            rule_spec
+            rule_spec: `{"inclusion_rule_set": {"operator": "OR", "rules":
+                [{"event_source_ids": [...], "retention_days": 30, "filter_set":
+                {"operator": "OR", "filters": [{"field": "EVENT", "operator": "EQ",
+                "value": "CLICK"}]}}]}}` plus an op...
             idempotency_key (str, optional): Optional: a repeated write with the
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
@@ -18078,7 +18120,8 @@ class UploadPostClient:
                 `X-Ads-Account-Id` header win over this field.
             profile_username (str, optional): Use the ad account linked to this
                 profile (404 if it has none linked; never falls back to the default).
-            file_name (str, optional)
+            file_name (str, optional): Must end in `.html` (TikTok: "Only HTML files
+                are supported."). Default: the uploaded file's name.
             idempotency_key (str, optional): Repeating it within 10 minutes answers
                 `409` (`code`: `duplicate_request`) instead of writing twice.
             html_file (Any, optional): The file (multipart). Up to 100 MB through
@@ -18674,7 +18717,8 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             adgroup_id
             generated_text_id
-            selected_titles (List[Dict[str, Any]], optional)
+            selected_titles (List[Dict[str, Any]], optional): Texts used in ads:
+                objects `{generated_title, final_title}`; may be empty.
             **params: Any other API field, by its API name.
         """
         return self._op("sendTiktokAdsSmartTextFeedback", params, adgroup_id=adgroup_id, generated_text_id=generated_text_id)
@@ -18743,7 +18787,8 @@ class UploadPostClient:
             discovery_type (str, optional): TikTok parameter.
             country_code (str, optional): TikTok parameter.
             category_name (str, optional): TikTok parameter.
-            date_range (str, optional): TikTok parameter.
+            date_range (str, optional): Time window: `1DAY`, `7DAY`, `30DAY` or
+                `120DAY`.
             advertiser_id (str, optional): Connected TikTok ad account. Without it:
                 the `X-Ads-Account-Id` header, then the account linked to
                 `profile_username`, the only one, or the default one (several and no
@@ -18770,7 +18815,8 @@ class UploadPostClient:
             hashtag_ids: TikTok parameter, as JSON (e.g. `["1","2"]` /
                 `{"key":"value"}`).
             country_code (str, optional): TikTok parameter.
-            date_range (str, optional): TikTok parameter.
+            date_range (str, optional): Time window: `1DAY`, `7DAY`, `30DAY` or
+                `120DAY`.
             advertiser_id (str, optional): Connected TikTok ad account. Without it:
                 the `X-Ads-Account-Id` header, then the account linked to
                 `profile_username`, the only one, or the default one (several and no
@@ -18797,7 +18843,7 @@ class UploadPostClient:
             hashtag_id: TikTok `hashtag_id` (from the popular hashtags list).
             discovery_type (str, optional): TikTok parameter.
             country_code: TikTok parameter.
-            date_range: TikTok parameter.
+            date_range: Time window: `1DAY`, `7DAY`, `30DAY` or `120DAY`.
             advertiser_id (str, optional): Connected TikTok ad account. Without it:
                 the `X-Ads-Account-Id` header, then the account linked to
                 `profile_username`, the only one, or the default one (several and no
@@ -18885,7 +18931,8 @@ class UploadPostClient:
                 `X-Ads-Account-Id` header win over this field.
             profile_username (str, optional): Use the ad account linked to this
                 profile (404 if it has none linked; never falls back to the default).
-            size
+            size: File size in bytes. TikTok's chunked upload takes files of at
+                least 20 MB (20971520 bytes); smaller ones go through `POST /files`.
             content_type
             name (str, optional)
             **params: Any other API field, by its API name.
@@ -21395,17 +21442,19 @@ class UploadPostClient:
         """
         return self._op("createTiktokAdsBusinessCenterInvoiceTask", params, bc_id=bc_id, download_type=download_type)
 
-    def get_tiktok_ads_business_center_invoice_task(self, bc_id: str, task_id: str, **params) -> Dict:
+    def get_tiktok_ads_business_center_invoice_task(self, bc_id: str, task_id: str, **params) -> Union[Dict, bytes, str]:
         """Invoice download task.
 
         Status of an invoice download task and its `download_url`
-        (`/bc/invoice/task/get/`). The Business Center (`bc_id`, required) must be
-        reachable with this TikTok connection (`403 tiktok_ads_permission_denied`
-        otherwise). TikTok's parameters go unchanged (same names and nesting); the
-        account parameters are checked by Upload-Post. TikTok reference:
-        https://business-api.tiktok.com/portal/docs?id=1754000480307265
+        (`/bc/invoice/task/get/`). Once a `BILLING_REPORT` task is done TikTok answers
+        the Excel file itself: it is returned as an attachment (`.xlsx`). The Business
+        Center (`bc_id`, required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1754000480307265
 
         ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/invoice-tasks/{task_id}``
+        Returns the JSON answer, or the file as bytes (text for a text file).
 
         Args:
             bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with

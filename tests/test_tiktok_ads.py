@@ -268,3 +268,40 @@ class TestTiktokAdsTypedMethods(unittest.TestCase):
             self.assertTrue(callable(getattr(UploadPostClient, name, None)), name)
         for name in ("tiktok_ads_update_account", "tiktok_ads_list_bc_asset_groups", "tiktok_ads_business_center_transfer"):
             self.assertFalse(hasattr(UploadPostClient, name), name)
+
+
+class TestTiktokAdsJsonOrFile(unittest.TestCase):
+    """Answers that are JSON or a file (a task's status, then its file)."""
+
+    def setUp(self):
+        self.client = UploadPostClient("k")
+        self.request = patch.object(self.client.session, "request").start()
+        self.addCleanup(patch.stopall)
+
+    def answer(self, content_type, content):
+        response = MagicMock()
+        response.headers = {"Content-Type": content_type}
+        response.content = content
+        response.text = content.decode("utf-8", "replace")
+        response.json.side_effect = lambda: __import__("json").loads(content)
+        response.raise_for_status.return_value = None
+        self.request.return_value = response
+
+    def test_a_task_status_is_json_the_finished_task_is_the_file(self):
+        self.answer("application/json; charset=utf-8", b'{"success": true, "data": {"status": "PROCESSING"}}')
+        status = self.client.get_tiktok_ads_business_center_invoice_task(bc_id="7300", task_id="9")
+        self.assertEqual(status, {"success": True, "data": {"status": "PROCESSING"}})
+
+        self.answer("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", b"PK\x03\x04xlsx")
+        self.assertEqual(self.client.get_tiktok_ads_business_center_invoice_task(bc_id="7300", task_id="9"),
+                         b"PK\x03\x04xlsx")
+
+        self.answer("text/csv", b"Budget changes,0\n")
+        self.assertEqual(self.client.download_tiktok_ads_change_log_task(task_id="5"), "Budget changes,0\n")
+
+    def test_the_gateway_gives_the_file_of_a_download_operation(self):
+        self.answer("application/octet-stream", b"\x00\x01bytes")
+        self.assertEqual(self.client.tiktok_ads_api("GET", "report/task/download", params={"task_id": "1"}),
+                         b"\x00\x01bytes")
+        self.answer("application/json", b'{"success": true, "data": {"list": []}}')
+        self.assertEqual(self.client.tiktok_ads_api("GET", "campaign/get"), {"success": True, "data": {"list": []}})
