@@ -6403,7 +6403,7 @@ class UploadPostClient:
         "connectTiktokAdsAccount": ("POST", "/uploadposts/ads/tiktok/accounts", {"b": ["grant_id", "advertiser_id", "profile_username", "default"]}),
         "disconnectTiktokAdsAccount": ("DELETE", "/uploadposts/ads/tiktok/accounts/{advertiser_id}", {"q": ["profile_username"]}),
         "getTiktokAdsAccount": ("GET", "/uploadposts/ads/tiktok/account", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsUpdateAccount": ("PATCH", "/uploadposts/ads/tiktok/account", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_name", "company", "contact_name", "contact_email", "contact_number", "promotion_link", "license_no", "license_image_id", "qualification_images", "address", "tax_map", "need_submit_certificate", "budget_update_type", "request_id", "advertiser_budgets", "bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "updateTiktokAdsAccount": ("PATCH", "/uploadposts/ads/tiktok/account", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_name", "company", "contact_name", "contact_email", "contact_number", "promotion_link", "license_no", "license_image_id", "qualification_images", "address", "tax_map", "need_submit_certificate", "budget_update_type", "request_id", "advertiser_budgets", "bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
         "boostTiktokPost": ("POST", "/uploadposts/ads/tiktok/boost", {"b": ["advertiser_id", "profile_username", "post_auth_code", "post_id", "identity_id", "identity_type", "identity_authorized_bc_id", "goal", "budget", "schedule", "targeting", "landing_page_url", "call_to_action", "name", "status", "idempotency_key", "frequency", "frequency_schedule", "pause_all_levels"]}),
         "listTiktokSparkPosts": ("GET", "/uploadposts/ads/tiktok/spark/posts", {"q": ["advertiser_id", "profile_username", "page", "page_size", "identity_id", "identity_type", "identity_authorized_bc_id", "item_type", "cursor", "count", "exclude_adsonly"]}),
         "pauseTiktokCampaign": ("POST", "/uploadposts/ads/tiktok/campaigns/{campaign_id}/pause", {"b": ["advertiser_id", "profile_username"]}),
@@ -6428,11 +6428,11 @@ class UploadPostClient:
         "getTiktokAdgroupInsights": ("GET", "/uploadposts/ads/tiktok/adgroups/{adgroup_id}/insights", {"q": ["advertiser_id", "profile_username", "start_date", "end_date", "breakdown"]}),
         "getTiktokAdInsights": ("GET", "/uploadposts/ads/tiktok/ads/{ad_id}/insights", {"q": ["advertiser_id", "profile_username", "start_date", "end_date", "breakdown"]}),
         "listTiktokAdsVideos": ("GET", "/uploadposts/ads/tiktok/creatives/videos", {"q": ["video_ids", "filtering", "sort_field", "page", "page_size", "advertiser_id", "profile_username"]}),
-        "uploadTiktokVideoCreative": ("POST", "/uploadposts/ads/tiktok/creatives/videos", {"b": ["advertiser_id", "profile_username", "video_url", "file_name"]}),
+        "uploadTiktokVideoCreative": ("POST", "/uploadposts/ads/tiktok/creatives/videos", {"b": ["advertiser_id", "profile_username", "video_url", "file_name", "file_id", "video_file"], "f": ["video_file"]}),
         "listTiktokAdsImages": ("GET", "/uploadposts/ads/tiktok/creatives/images", {"q": ["image_ids", "filtering", "page", "page_size", "advertiser_id", "profile_username"]}),
-        "uploadTiktokImageCreative": ("POST", "/uploadposts/ads/tiktok/creatives/images", {"b": ["advertiser_id", "profile_username", "image_url", "file_name"]}),
+        "uploadTiktokImageCreative": ("POST", "/uploadposts/ads/tiktok/creatives/images", {"b": ["advertiser_id", "profile_username", "image_url", "file_name", "file_id", "image_file"], "f": ["image_file"]}),
         "listTiktokAdsIdentities": ("GET", "/uploadposts/ads/tiktok/identities", {"q": ["advertiser_id", "profile_username", "identity_type", "identity_authorized_bc_id", "page", "page_size"]}),
-        "tiktokAdsCreateIdentity": ("POST", "/uploadposts/ads/tiktok/identities", {"q": ["advertiser_id", "profile_username"], "b": ["display_name", "image_uri", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "createTiktokAdsIdentity": ("POST", "/uploadposts/ads/tiktok/identities", {"q": ["advertiser_id", "profile_username"], "b": ["display_name", "image_uri", "advertiser_id", "profile_username", "idempotency_key"]}),
         "listTiktokAdsPixels": ("GET", "/uploadposts/ads/tiktok/pixels", {"q": ["advertiser_id", "profile_username", "pixel_id", "page", "page_size"]}),
         "createTiktokAdsPixel": ("POST", "/uploadposts/ads/tiktok/pixels", {"b": ["advertiser_id", "profile_username", "name", "idempotency_key"]}),
         "listTiktokAdsAudiences": ("GET", "/uploadposts/ads/tiktok/audiences", {"q": ["advertiser_id", "profile_username", "page", "page_size"]}),
@@ -6442,9 +6442,9 @@ class UploadPostClient:
         "updateTiktokAdGroup": ("PATCH", "/uploadposts/ads/tiktok/adgroups/{adgroup_id}", {"b": ["name", "budget", "advertiser_id", "profile_username"]}),
         "updateTiktokAd": ("PATCH", "/uploadposts/ads/tiktok/ads/{ad_id}", {"b": ["name", "ad_text", "adgroup_id", "advertiser_id", "profile_username"]}),
         "deleteTiktokAudience": ("POST", "/uploadposts/ads/tiktok/audiences/{audience_id}/delete", {"b": ["advertiser_id", "profile_username", "confirm"]}),
-        "tiktokAdsEstimateAudienceSize": ("POST", "/uploadposts/ads/tiktok/adgroups/audience-estimate", {"q": ["advertiser_id", "profile_username"], "b": ["placement_type", "placements", "app_id", "pixel_id", "ios14_targeting", "objective_type", "optimization_goal", "promotion_type", "product_source", "catalog_id", "product_set_id", "catalog_authorized_bc_id", "shopping_ads_retargeting_type", "shopping_ads_retargeting_actions_days", "included_custom_actions", "excluded_custom_actions", "audience_ids", "excluded_audience_ids", "audience_rule", "audience_type", "location_ids", "zipcode_ids", "isp_ids", "gender", "age_groups", "languages", "interest_category_ids", "interest_keyword_ids", "purchase_intention_keyword_ids", "actions", "operating_systems", "min_ios_version", "min_android_version", "device_model_ids", "network_types", "household_income", "spending_power", "device_price_ranges", "carrier_ids", "included_pangle_audience_package_ids", "excluded_pangle_audience_package_ids", "blocked_pangle_app_ids", "targeting_expansion", "auto_targeting_enabled", "contextual_tag_ids", "advertiser_id", "profile_username"]}),
-        "tiktokAdsUpdateAdgroupBudgets": ("POST", "/uploadposts/ads/tiktok/adgroups/budgets", {"q": ["advertiser_id", "profile_username"], "b": ["budget", "scheduled_budget", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsGetAdgroupQuota": ("GET", "/uploadposts/ads/tiktok/adgroups/quota", {"q": ["advertiser_id", "profile_username"]}),
+        "estimateTiktokAdsAudienceSize": ("POST", "/uploadposts/ads/tiktok/adgroups/audience-estimate", {"q": ["advertiser_id", "profile_username"], "b": ["placement_type", "placements", "app_id", "pixel_id", "ios14_targeting", "objective_type", "optimization_goal", "promotion_type", "product_source", "catalog_id", "product_set_id", "catalog_authorized_bc_id", "shopping_ads_retargeting_type", "shopping_ads_retargeting_actions_days", "included_custom_actions", "excluded_custom_actions", "audience_ids", "excluded_audience_ids", "audience_rule", "audience_type", "location_ids", "zipcode_ids", "isp_ids", "gender", "age_groups", "languages", "interest_category_ids", "interest_keyword_ids", "purchase_intention_keyword_ids", "actions", "operating_systems", "min_ios_version", "min_android_version", "device_model_ids", "network_types", "household_income", "spending_power", "device_price_ranges", "carrier_ids", "included_pangle_audience_package_ids", "excluded_pangle_audience_package_ids", "blocked_pangle_app_ids", "targeting_expansion", "auto_targeting_enabled", "contextual_tag_ids", "advertiser_id", "profile_username"]}),
+        "updateTiktokAdsAdgroupBudgets": ("POST", "/uploadposts/ads/tiktok/adgroups/budgets", {"q": ["advertiser_id", "profile_username"], "b": ["budget", "scheduled_budget", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "getTiktokAdsAdgroupQuota": ("GET", "/uploadposts/ads/tiktok/adgroups/quota", {"q": ["advertiser_id", "profile_username"]}),
         "listTiktokAdsApps": ("GET", "/uploadposts/ads/tiktok/apps", {"q": ["app_platform_ids", "advertiser_id", "profile_username"]}),
         "createTiktokAdsApp": ("POST", "/uploadposts/ads/tiktok/apps", {"b": ["advertiser_id", "profile_username", "download_url", "partner", "tracking_url", "idempotency_key"]}),
         "getTiktokAdsApp": ("GET", "/uploadposts/ads/tiktok/apps/{app_id}", {"q": ["advertiser_id", "profile_username"]}),
@@ -6452,10 +6452,10 @@ class UploadPostClient:
         "listTiktokAdsAppOptimizationEvents": ("GET", "/uploadposts/ads/tiktok/apps/{app_id}/optimization-events", {"q": ["retargeting", "placement_type", "placement", "optimization_goal", "objective", "app_promotion_type", "available_only", "is_skan", "advertiser_id", "profile_username"]}),
         "getTiktokAdsAttributionSources": ("GET", "/uploadposts/ads/tiktok/attribution/sources", {"q": ["app_id", "optimization_event", "campaign_type", "advertiser_id", "profile_username"]}),
         "getTiktokAdsAttributionWindows": ("GET", "/uploadposts/ads/tiktok/attribution/windows", {"q": ["objective_type", "app_promotion_type", "campaign_type", "promotion_type", "promotion_target_type", "optimization_goal", "optimization_event", "app_id", "self_attribution_enabled", "advertiser_id", "profile_username"]}),
-        "tiktokAdsListCampaignLabels": ("GET", "/uploadposts/ads/tiktok/campaign-labels", {"q": ["advertiser_id", "profile_username", "campaign_label_ids", "campaign_label_names", "campaign_label_types", "page", "page_size"]}),
-        "tiktokAdsGetCampaignCopyTask": ("GET", "/uploadposts/ads/tiktok/campaigns/copy-tasks/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsGetCampaignQuota": ("GET", "/uploadposts/ads/tiktok/campaigns/quota", {"q": ["advertiser_id", "profile_username", "app_id", "campaign_id", "adgroup_id", "has_advertiser_quota"]}),
-        "tiktokAdsCopyCampaign": ("POST", "/uploadposts/ads/tiktok/campaigns/{campaign_id}/copy", {"q": ["advertiser_id", "profile_username"], "b": ["request_id", "operation_status", "virtual_objective_type", "sales_destination", "campaign_name", "is_advanced_dedicated_campaign", "budget", "rta_id", "po_number", "schedule_type", "schedule_start_time", "schedule_end_time", "deep_copy_mode", "adgroup_list", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "listTiktokAdsCampaignLabels": ("GET", "/uploadposts/ads/tiktok/campaign-labels", {"q": ["advertiser_id", "profile_username", "campaign_label_ids", "campaign_label_names", "campaign_label_types", "page", "page_size"]}),
+        "getTiktokAdsCampaignCopyTask": ("GET", "/uploadposts/ads/tiktok/campaigns/copy-tasks/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "getTiktokAdsCampaignQuota": ("GET", "/uploadposts/ads/tiktok/campaigns/quota", {"q": ["advertiser_id", "profile_username", "app_id", "campaign_id", "adgroup_id", "has_advertiser_quota"]}),
+        "copyTiktokAdsCampaign": ("POST", "/uploadposts/ads/tiktok/campaigns/{campaign_id}/copy", {"q": ["advertiser_id", "profile_username"], "b": ["request_id", "operation_status", "virtual_objective_type", "sales_destination", "campaign_name", "is_advanced_dedicated_campaign", "budget", "rta_id", "po_number", "schedule_type", "schedule_start_time", "schedule_end_time", "deep_copy_mode", "adgroup_list", "advertiser_id", "profile_username", "idempotency_key"]}),
         "createTiktokAdsChangeLogTask": ("POST", "/uploadposts/ads/tiktok/change-log/tasks", {"q": ["advertiser_id", "profile_username"], "b": ["start_time", "end_time", "timezone", "module", "object_ids", "object_type", "operation_types", "order_fields", "advertiser_id", "profile_username", "idempotency_key"]}),
         "getTiktokAdsChangeLogTask": ("GET", "/uploadposts/ads/tiktok/change-log/tasks/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
         "downloadTiktokAdsChangeLogTask": ("GET", "/uploadposts/ads/tiktok/change-log/tasks/{task_id}/download", {"q": ["advertiser_id", "profile_username", "format"]}),
@@ -6469,20 +6469,20 @@ class UploadPostClient:
         "getTiktokAdsDiagnoses": ("GET", "/uploadposts/ads/tiktok/diagnoses", {"q": ["advertiser_id", "profile_username", "filtering"], "qj": ["filtering"]}),
         "getTiktokAdsSearchHealth": ("GET", "/uploadposts/ads/tiktok/diagnoses/search-health", {"q": ["advertiser_id", "profile_username", "adgroup_id", "ad_ids"], "qj": ["ad_ids"]}),
         "reportTiktokAdsEvents": ("POST", "/uploadposts/ads/tiktok/events", {"b": ["advertiser_id", "profile_username", "event_source", "event_source_id", "test_event_code", "data"]}),
-        "tiktokAdsGetMusicAuthorization": ("GET", "/uploadposts/ads/tiktok/identities/music-authorization", {"q": ["advertiser_id", "profile_username", "item_id", "identity_id", "identity_type", "identity_authorized_bc_id", "locations", "start_time", "end_time"]}),
-        "tiktokAdsGetIdentity": ("GET", "/uploadposts/ads/tiktok/identities/{identity_id}", {"q": ["advertiser_id", "profile_username", "identity_type", "identity_authorized_bc_id"]}),
-        "tiktokAdsDeleteIdentity": ("POST", "/uploadposts/ads/tiktok/identities/{identity_id}/delete", {"q": ["advertiser_id", "profile_username"], "b": ["identity_type", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsListIdentityLives": ("GET", "/uploadposts/ads/tiktok/identities/{identity_id}/lives", {"q": ["advertiser_id", "profile_username", "identity_type", "identity_authorized_bc_id", "cursor"]}),
+        "getTiktokAdsMusicAuthorization": ("GET", "/uploadposts/ads/tiktok/identities/music-authorization", {"q": ["advertiser_id", "profile_username", "item_id", "identity_id", "identity_type", "identity_authorized_bc_id", "locations", "start_time", "end_time"]}),
+        "getTiktokAdsIdentity": ("GET", "/uploadposts/ads/tiktok/identities/{identity_id}", {"q": ["advertiser_id", "profile_username", "identity_type", "identity_authorized_bc_id"]}),
+        "deleteTiktokAdsIdentity": ("POST", "/uploadposts/ads/tiktok/identities/{identity_id}/delete", {"q": ["advertiser_id", "profile_username"], "b": ["identity_type", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "listTiktokAdsIdentityLives": ("GET", "/uploadposts/ads/tiktok/identities/{identity_id}/lives", {"q": ["advertiser_id", "profile_username", "identity_type", "identity_authorized_bc_id", "cursor"]}),
         "listTiktokAdsMessageEventSets": ("GET", "/uploadposts/ads/tiktok/message-event-sets", {"q": ["messaging_app_type", "messaging_app_account_id", "message_event_name", "message_event_set_ids", "advertiser_id", "profile_username"]}),
         "listTiktokAdsMmmRequests": ("GET", "/uploadposts/ads/tiktok/mmm/requests", {"q": ["advertiser_id", "profile_username", "from_date", "end_date"]}),
         "createTiktokAdsMmmRequest": ("POST", "/uploadposts/ads/tiktok/mmm/requests", {"q": ["advertiser_id", "profile_username"], "b": ["request_info", "email", "advertiser_ids", "advertiser_id", "profile_username", "idempotency_key"]}),
         "getTiktokAdsMmmRequest": ("GET", "/uploadposts/ads/tiktok/mmm/requests/{mmm_request_id}", {"q": ["advertiser_id", "profile_username"]}),
         "downloadTiktokAdsMmmRequest": ("GET", "/uploadposts/ads/tiktok/mmm/requests/{mmm_request_id}/download", {"q": ["advertiser_id", "profile_username", "stream"]}),
-        "tiktokAdsListNegativeKeywords": ("GET", "/uploadposts/ads/tiktok/negative-keywords", {"q": ["advertiser_id", "profile_username", "object_type", "object_id", "page", "page_size"]}),
-        "tiktokAdsAddNegativeKeywords": ("POST", "/uploadposts/ads/tiktok/negative-keywords", {"q": ["advertiser_id", "profile_username"], "b": ["object_type", "object_ids", "replace", "keywords", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsUpdateNegativeKeyword": ("PATCH", "/uploadposts/ads/tiktok/negative-keywords", {"q": ["advertiser_id", "profile_username"], "b": ["object_type", "object_id", "old_keyword_id", "keyword", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsDeleteNegativeKeywords": ("POST", "/uploadposts/ads/tiktok/negative-keywords/delete", {"q": ["advertiser_id", "profile_username"], "b": ["object_type", "object_id", "keyword_ids", "keyword_info_to_delete", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsDownloadNegativeKeywords": ("GET", "/uploadposts/ads/tiktok/negative-keywords/download", {"q": ["advertiser_id", "profile_username", "object_type", "object_id"], "raw": 'binary'}),
+        "listTiktokAdsNegativeKeywords": ("GET", "/uploadposts/ads/tiktok/negative-keywords", {"q": ["advertiser_id", "profile_username", "object_type", "object_id", "page", "page_size"]}),
+        "addTiktokAdsNegativeKeywords": ("POST", "/uploadposts/ads/tiktok/negative-keywords", {"q": ["advertiser_id", "profile_username"], "b": ["object_type", "object_ids", "replace", "keywords", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "updateTiktokAdsNegativeKeyword": ("PATCH", "/uploadposts/ads/tiktok/negative-keywords", {"q": ["advertiser_id", "profile_username"], "b": ["object_type", "object_id", "old_keyword_id", "keyword", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "deleteTiktokAdsNegativeKeywords": ("POST", "/uploadposts/ads/tiktok/negative-keywords/delete", {"q": ["advertiser_id", "profile_username"], "b": ["object_type", "object_id", "keyword_ids", "keyword_info_to_delete", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "downloadTiktokAdsNegativeKeywords": ("GET", "/uploadposts/ads/tiktok/negative-keywords/download", {"q": ["advertiser_id", "profile_username", "object_type", "object_id"], "raw": 'binary'}),
         "listTiktokAdsOfflineEventSets": ("GET", "/uploadposts/ads/tiktok/offline-event-sets", {"q": ["event_set_ids", "name", "advertiser_id", "profile_username"]}),
         "createTiktokAdsOfflineEventSet": ("POST", "/uploadposts/ads/tiktok/offline-event-sets", {"b": ["advertiser_id", "profile_username", "name", "description", "auto_tracking", "idempotency_key"]}),
         "updateTiktokAdsOfflineEventSet": ("PATCH", "/uploadposts/ads/tiktok/offline-event-sets/{event_set_id}", {"b": ["advertiser_id", "profile_username", "name", "auto_tracking", "idempotency_key"]}),
@@ -6493,13 +6493,13 @@ class UploadPostClient:
         "updateTiktokAdsPixelEvent": ("PATCH", "/uploadposts/ads/tiktok/pixels/{pixel_id}/events", {"b": ["advertiser_id", "profile_username", "currency_value", "currency", "event_id", "event_name", "idempotency_key"]}),
         "deleteTiktokAdsPixelEvent": ("POST", "/uploadposts/ads/tiktok/pixels/{pixel_id}/events/delete", {"b": ["advertiser_id", "profile_username", "event_id", "confirm"]}),
         "getTiktokAdsPixelStats": ("GET", "/uploadposts/ads/tiktok/pixels/{pixel_id}/stats", {"q": ["date_range", "advertiser_id", "profile_username"]}),
-        "tiktokAdsCreateReachFrequencyAdgroup": ("POST", "/uploadposts/ads/tiktok/reach-frequency/adgroups", {"q": ["advertiser_id", "profile_username"], "b": ["request_id", "campaign_id", "share_disabled", "adgroup_name", "promotion_type", "optimization_event", "app_id", "comment_disabled", "audience_ids", "excluded_audience_ids", "age_groups", "gender", "languages", "location_ids", "is_hfss", "operating_systems", "network_types", "device_model_ids", "device_price_ranges", "carrier_ids", "interest_category_ids", "rf_purchased_type", "budget", "purchased_impression", "purchased_reach", "schedule_start_time", "schedule_end_time", "frequency", "frequency_schedule", "optimization_goal", "cpv_video_duration", "brand_safety_type", "brand_safety_partner", "category_exclusion_ids", "video_download_disabled", "feed_type", "delivery_mode", "schedule_infos", "contextual_tag_ids", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsGetReachFrequencyEstimates": ("GET", "/uploadposts/ads/tiktok/reach-frequency/adgroups/estimates", {"q": ["advertiser_id", "profile_username", "adgroup_ids"]}),
-        "tiktokAdsUpdateReachFrequencyAdgroup": ("PATCH", "/uploadposts/ads/tiktok/reach-frequency/adgroups/{adgroup_id}", {"q": ["advertiser_id", "profile_username"], "b": ["share_disabled", "adgroup_name", "comment_disabled", "audience_ids", "excluded_audience_ids", "age_groups", "gender", "languages", "location_ids", "is_hfss", "operating_systems", "network_types", "device_model_ids", "device_price_ranges", "carrier_ids", "interest_category_ids", "rf_purchased_type", "budget", "purchased_impression", "purchased_reach", "schedule_start_time", "schedule_end_time", "frequency", "frequency_schedule", "feed_type", "delivery_mode", "schedule_infos", "contextual_tag_ids", "brand_safety_type", "category_exclusion_ids", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsGetReachFrequencyContract": ("GET", "/uploadposts/ads/tiktok/reach-frequency/contracts", {"q": ["advertiser_id", "profile_username", "included_date", "rf_campaign_type"]}),
-        "tiktokAdsEstimateReachFrequency": ("GET", "/uploadposts/ads/tiktok/reach-frequency/estimate", {"q": ["advertiser_id", "profile_username", "audience_info", "schedule_start_time", "schedule_end_time", "frequency", "frequency_schedule", "objective_type", "cpv_video_duration", "feed_type", "rf_purchased_type", "budget", "purchased_impression", "purchased_reach", "rf_campaign_type"]}),
-        "tiktokAdsCancelReachFrequencyOrders": ("POST", "/uploadposts/ads/tiktok/reach-frequency/orders/cancel", {"q": ["advertiser_id", "profile_username"], "b": ["adgroup_ids", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsGetReachFrequencyTimezones": ("GET", "/uploadposts/ads/tiktok/reach-frequency/timezones", {"q": ["advertiser_id", "profile_username", "region_codes"]}),
+        "createTiktokAdsReachFrequencyAdgroup": ("POST", "/uploadposts/ads/tiktok/reach-frequency/adgroups", {"q": ["advertiser_id", "profile_username"], "b": ["request_id", "campaign_id", "share_disabled", "adgroup_name", "promotion_type", "optimization_event", "app_id", "comment_disabled", "audience_ids", "excluded_audience_ids", "age_groups", "gender", "languages", "location_ids", "is_hfss", "operating_systems", "network_types", "device_model_ids", "device_price_ranges", "carrier_ids", "interest_category_ids", "rf_purchased_type", "budget", "purchased_impression", "purchased_reach", "schedule_start_time", "schedule_end_time", "frequency", "frequency_schedule", "optimization_goal", "cpv_video_duration", "brand_safety_type", "brand_safety_partner", "category_exclusion_ids", "video_download_disabled", "feed_type", "delivery_mode", "schedule_infos", "contextual_tag_ids", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "getTiktokAdsReachFrequencyEstimates": ("GET", "/uploadposts/ads/tiktok/reach-frequency/adgroups/estimates", {"q": ["advertiser_id", "profile_username", "adgroup_ids"]}),
+        "updateTiktokAdsReachFrequencyAdgroup": ("PATCH", "/uploadposts/ads/tiktok/reach-frequency/adgroups/{adgroup_id}", {"q": ["advertiser_id", "profile_username"], "b": ["share_disabled", "adgroup_name", "comment_disabled", "audience_ids", "excluded_audience_ids", "age_groups", "gender", "languages", "location_ids", "is_hfss", "operating_systems", "network_types", "device_model_ids", "device_price_ranges", "carrier_ids", "interest_category_ids", "rf_purchased_type", "budget", "purchased_impression", "purchased_reach", "schedule_start_time", "schedule_end_time", "frequency", "frequency_schedule", "feed_type", "delivery_mode", "schedule_infos", "contextual_tag_ids", "brand_safety_type", "category_exclusion_ids", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "getTiktokAdsReachFrequencyContract": ("GET", "/uploadposts/ads/tiktok/reach-frequency/contracts", {"q": ["advertiser_id", "profile_username", "included_date", "rf_campaign_type"]}),
+        "estimateTiktokAdsReachFrequency": ("GET", "/uploadposts/ads/tiktok/reach-frequency/estimate", {"q": ["advertiser_id", "profile_username", "audience_info", "schedule_start_time", "schedule_end_time", "frequency", "frequency_schedule", "objective_type", "cpv_video_duration", "feed_type", "rf_purchased_type", "budget", "purchased_impression", "purchased_reach", "rf_campaign_type"]}),
+        "cancelTiktokAdsReachFrequencyOrders": ("POST", "/uploadposts/ads/tiktok/reach-frequency/orders/cancel", {"q": ["advertiser_id", "profile_username"], "b": ["adgroup_ids", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "getTiktokAdsReachFrequencyTimezones": ("GET", "/uploadposts/ads/tiktok/reach-frequency/timezones", {"q": ["advertiser_id", "profile_username", "region_codes"]}),
         "getTiktokAdsAdBenchmarks": ("GET", "/uploadposts/ads/tiktok/reports/ad-benchmarks", {"q": ["advertiser_id", "profile_username", "compare_time_window", "dimensions", "metrics_fields", "filtering", "sort_field", "sort_type", "page", "page_size"], "qj": ["dimensions", "metrics_fields", "filtering"]}),
         "getTiktokAdsBidProtection": ("GET", "/uploadposts/ads/tiktok/reports/bid-protection", {"q": ["advertiser_id", "profile_username", "data_level", "query_ids"], "qj": ["query_ids"]}),
         "getTiktokAdsBidProtectionHistory": ("GET", "/uploadposts/ads/tiktok/reports/bid-protection/history", {"q": ["advertiser_id", "profile_username", "data_level", "query_ids", "start_date", "end_date"], "qj": ["query_ids"]}),
@@ -6515,106 +6515,106 @@ class UploadPostClient:
         "getTiktokAdsVideoPerformance": ("GET", "/uploadposts/ads/tiktok/reports/video-performance", {"q": ["advertiser_id", "profile_username", "report_type", "metrics_fields", "filtering", "sort_field", "sort_type", "page", "page_size"], "qj": ["metrics_fields", "filtering"]}),
         "getTiktokAdsReviews": ("GET", "/uploadposts/ads/tiktok/reviews", {"q": ["advertiser_id", "profile_username", "level", "adgroup_ids", "lang", "ad_ids", "smart_plus_ad_ids", "extra_info_setting", "ad_material_ids"], "qj": ["adgroup_ids", "ad_ids", "smart_plus_ad_ids", "extra_info_setting", "ad_material_ids"]}),
         "appealTiktokAdsReview": ("POST", "/uploadposts/ads/tiktok/reviews/appeal", {"q": ["advertiser_id", "profile_username"], "b": ["adgroup_id", "ad_id", "appeal_reason", "attachment_list", "smart_plus_ad_id", "level", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsGetSearchKeywordIdeas": ("GET", "/uploadposts/ads/tiktok/search-keywords/ideas", {"q": ["advertiser_id", "profile_username", "keywords", "order_field", "order_type", "brand_type", "country_codes"]}),
-        "tiktokAdsRecommendSearchKeywords": ("GET", "/uploadposts/ads/tiktok/search-keywords/recommendations", {"q": ["advertiser_id", "profile_username", "search_queries", "ad_ids", "landing_page_urls", "regions", "order_field", "order_type", "total_size", "page", "page_size"]}),
-        "tiktokAdsListSeries": ("GET", "/uploadposts/ads/tiktok/series", {"q": ["advertiser_id", "profile_username", "identity_id", "identity_type", "identity_authorized_bc_id", "cursor", "count"]}),
-        "tiktokAdsListSmartCreative": ("GET", "/uploadposts/ads/tiktok/smart-creative", {"q": ["adgroup_ids", "exclude_field_types_in_response", "advertiser_id", "profile_username"]}),
-        "tiktokAdsCreateSmartCreative": ("POST", "/uploadposts/ads/tiktok/smart-creative", {"b": ["advertiser_id", "profile_username", "adgroup_id", "media_info_list", "title_list", "call_to_action_list", "deeplink_list", "display_name_list", "page_list", "card_list", "landing_page_urls", "common_material", "idempotency_key"]}),
-        "tiktokAdsUpdateSmartCreative": ("PATCH", "/uploadposts/ads/tiktok/smart-creative", {"b": ["advertiser_id", "profile_username", "adgroup_id", "patch_update", "media_info_list", "title_list", "call_to_action_list", "deeplink_list", "display_name_list", "avatar_icon_list", "page_list", "card_list", "common_material", "idempotency_key"]}),
-        "tiktokAdsUpdateSmartCreativeMaterialStatus": ("POST", "/uploadposts/ads/tiktok/smart-creative/materials/status", {"b": ["advertiser_id", "profile_username", "ad_group_id", "material_ids", "material_status", "idempotency_key"]}),
-        "tiktokAdsListSmartPlusAdgroups": ("GET", "/uploadposts/ads/tiktok/smart-plus/adgroups", {"q": ["fields", "include_effective_status", "filtering", "page", "page_size", "advertiser_id", "profile_username"]}),
-        "tiktokAdsCreateSmartPlusAdgroup": ("POST", "/uploadposts/ads/tiktok/smart-plus/adgroups", {"b": ["advertiser_id", "profile_username", "request_id", "campaign_id", "operation_status", "adgroup_name", "catalog_id", "catalog_authorized_bc_id", "product_source", "promotion_type", "promotion_target_type", "optimization_goal", "optimization_locations", "app_id", "gaming_ad_compliance_agreement", "pixel_id", "app_config", "minis_id", "optimization_event", "custom_conversion_id", "deep_funnel_optimization_status", "deep_funnel_event_source", "deep_funnel_event_source_id", "deep_funnel_optimization_event", "app_attribution_source", "app_data_source", "identity_id", "identity_type", "identity_authorized_bc_id", "native_series_id", "drama_selling_setting", "messaging_app_type", "zalo_id_type", "messaging_app_account_id", "message_event_set_id", "phone_info", "bid_type", "bid_price", "conversion_bid_price", "deep_bid_type", "roas_bid", "value_rule_set_id", "vbo_window", "click_attribution_window", "engaged_view_attribution_window", "view_attribution_window", "attribution_event_count", "billing_event", "automated_keywords_enabled", "search_keywords", "targeting_optimization_mode", "suggestion_audience_enabled", "targeting_spec", "budget_mode", "budget_auto_adjust_strategy", "budget", "scale_budget_setting", "min_budget", "schedule_type", "schedule_start_time", "schedule_end_time", "movie_premiere_date", "dayparting", "is_hfss", "is_lhf_compliance", "placement_type", "placements", "tiktok_subplacements", "organic_comment_disabled", "comment_disabled", "share_disabled", "video_download_disabled", "compensation_activity", "smb_compensation_conversion", "idempotency_key"]}),
-        "tiktokAdsUpdateSmartPlusAdgroupBudgets": ("POST", "/uploadposts/ads/tiktok/smart-plus/adgroups/budgets", {"b": ["advertiser_id", "profile_username", "budget", "scheduled_budget", "idempotency_key"]}),
-        "tiktokAdsUpdateSmartPlusAdgroup": ("PATCH", "/uploadposts/ads/tiktok/smart-plus/adgroups/{adgroup_id}", {"b": ["advertiser_id", "profile_username", "adgroup_name", "bid_price", "conversion_bid_price", "roas_bid", "value_rule_set_id", "automated_keywords_enabled", "search_keywords", "organic_comment_disabled", "comment_disabled", "share_disabled", "schedule_type", "schedule_start_time", "schedule_end_time", "dayparting", "is_hfss", "is_lhf_compliance", "targeting_optimization_mode", "suggestion_audience_enabled", "targeting_spec", "budget_auto_adjust_strategy", "budget_mode", "budget", "scale_budget_setting", "idempotency_key"]}),
-        "tiktokAdsDeleteSmartPlusAdgroup": ("POST", "/uploadposts/ads/tiktok/smart-plus/adgroups/{adgroup_id}/delete", {"b": ["advertiser_id", "profile_username", "confirm"]}),
-        "tiktokAdsPauseSmartPlusAdgroup": ("POST", "/uploadposts/ads/tiktok/smart-plus/adgroups/{adgroup_id}/pause", {"b": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsResumeSmartPlusAdgroup": ("POST", "/uploadposts/ads/tiktok/smart-plus/adgroups/{adgroup_id}/resume", {"b": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsListSmartPlusAds": ("GET", "/uploadposts/ads/tiktok/smart-plus/ads", {"q": ["fields", "include_effective_status", "filtering", "page", "page_size", "advertiser_id", "profile_username"]}),
-        "tiktokAdsCreateSmartPlusAd": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads", {"b": ["advertiser_id", "profile_username", "adgroup_id", "ad_name", "operation_status", "creative_list", "playable_list", "ad_text_list", "auto_message_list", "call_to_action_list", "interactive_add_on_list", "end_card_list", "page_list", "landing_page_url_list", "custom_product_page_list", "deeplink_list", "multi_dest_list", "disclaimer", "ad_configuration", "idempotency_key"]}),
-        "tiktokAdsPreviewSmartPlusAd": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads/preview", {"b": ["advertiser_id", "profile_username", "preview_type", "catalog_enabled", "catalog_id", "catalog_authorized_bc_id", "creative_list", "ad_text_list", "call_to_action_list", "interactive_add_on_list", "disclaimer", "ad_configuration", "smart_plus_ad_id"]}),
-        "tiktokAdsUpdateSmartPlusAd": ("PATCH", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}", {"b": ["advertiser_id", "profile_username", "ad_name", "creative_list", "playable_list", "ad_text_list", "call_to_action_list", "interactive_add_on_list", "end_card_list", "page_list", "landing_page_url_list", "custom_product_page_list", "deeplink_list", "multi_dest_list", "disclaimer", "ad_configuration", "idempotency_key"]}),
-        "tiktokAdsListSmartPlusAdCreatives": ("GET", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/creatives", {"q": ["cursor", "count", "advertiser_id", "profile_username"]}),
-        "tiktokAdsUpdateSmartPlusAdCreativesStatus": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/creatives/status", {"b": ["advertiser_id", "profile_username", "ad_material_ids", "operation_status", "idempotency_key"]}),
-        "tiktokAdsDeleteSmartPlusAd": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/delete", {"b": ["advertiser_id", "profile_username", "confirm"]}),
-        "tiktokAdsPauseSmartPlusAd": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/pause", {"b": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsResumeSmartPlusAd": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/resume", {"b": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsListSmartPlusCampaigns": ("GET", "/uploadposts/ads/tiktok/smart-plus/campaigns", {"q": ["fields", "page", "page_size", "include_effective_status", "filtering", "advertiser_id", "profile_username"]}),
-        "tiktokAdsCreateSmartPlusCampaign": ("POST", "/uploadposts/ads/tiktok/smart-plus/campaigns", {"b": ["advertiser_id", "profile_username", "request_id", "operation_status", "objective_type", "app_promotion_type", "sales_destination", "is_search_campaign", "catalog_enabled", "catalog_type", "customer_lifecycle_strategy", "excluded_audience_ids", "campaign_type", "is_promotional_campaign", "app_id", "gaming_ad_compliance_agreement", "campaign_app_profile_page_state", "disable_skan_campaign", "campaign_name", "special_industries", "budget_optimize_on", "budget_mode", "budget_auto_adjust_strategy", "budget", "scale_budget_setting", "postback_window_mode", "po_number", "rta_id", "rta_bid_enabled", "rta_product_selection_enabled", "idempotency_key"]}),
-        "tiktokAdsUpdateSmartPlusCampaign": ("PATCH", "/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}", {"b": ["advertiser_id", "profile_username", "campaign_name", "is_promotional_campaign", "budget_auto_adjust_strategy", "budget_mode", "budget", "scale_budget_setting", "excluded_audience_ids", "po_number", "idempotency_key"]}),
-        "tiktokAdsCopySmartPlusCampaign": ("POST", "/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}/copy", {"b": ["advertiser_id", "profile_username", "request_id", "operation_status", "campaign_name", "budget", "schedule_type", "schedule_start_time", "schedule_end_time", "dayparting", "deep_copy_mode", "adgroup_list", "idempotency_key"]}),
-        "tiktokAdsDeleteSmartPlusCampaign": ("POST", "/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}/delete", {"b": ["advertiser_id", "profile_username", "confirm"]}),
-        "tiktokAdsPauseSmartPlusCampaign": ("POST", "/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}/pause", {"b": ["advertiser_id", "profile_username", "postback_window_mode"]}),
-        "tiktokAdsResumeSmartPlusCampaign": ("POST", "/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}/resume", {"b": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsGetSmartPlusCopyTask": ("GET", "/uploadposts/ads/tiktok/smart-plus/copy-tasks/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsGetSmartPlusQuota": ("GET", "/uploadposts/ads/tiktok/smart-plus/quota", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsListSmartPlusRecommendedCreatives": ("GET", "/uploadposts/ads/tiktok/smart-plus/recommended-creatives", {"q": ["adgroup_id", "channel_type", "ad_configuration", "landing_page_url_list", "page_id_list", "need_preview_info", "cursor", "count", "advertiser_id", "profile_username"]}),
-        "tiktokAdsListSmartPlusValueRuleSets": ("GET", "/uploadposts/ads/tiktok/smart-plus/value-rules", {"q": ["with_rules", "value_rule_set_ids", "advertiser_id", "profile_username"]}),
-        "tiktokAdsSaveSmartPlusValueRuleSet": ("POST", "/uploadposts/ads/tiktok/smart-plus/value-rules", {"b": ["advertiser_id", "profile_username", "operation_type", "value_rule_set", "idempotency_key", "confirm"]}),
-        "tiktokAdsUnbindSparkPost": ("POST", "/uploadposts/ads/tiktok/spark/posts/unbind", {"q": ["advertiser_id", "profile_username"], "b": ["item_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsCreateSplitTest": ("POST", "/uploadposts/ads/tiktok/split-tests", {"q": ["advertiser_id", "profile_username"], "b": ["split_test_level", "object_ids", "cells", "test_variable", "key_metric", "budget", "start_time", "end_time", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsUpdateSplitTest": ("PATCH", "/uploadposts/ads/tiktok/split-tests/{split_test_id}", {"q": ["advertiser_id", "profile_username"], "b": ["start_time", "end_time", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsEndSplitTest": ("POST", "/uploadposts/ads/tiktok/split-tests/{split_test_id}/end", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsPromoteSplitTest": ("POST", "/uploadposts/ads/tiktok/split-tests/{split_test_id}/promote", {"q": ["advertiser_id", "profile_username"], "b": ["winning_object_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsGetSplitTestResults": ("GET", "/uploadposts/ads/tiktok/split-tests/{split_test_id}/results", {"q": ["advertiser_id", "profile_username"]}),
+        "getTiktokAdsSearchKeywordIdeas": ("GET", "/uploadposts/ads/tiktok/search-keywords/ideas", {"q": ["advertiser_id", "profile_username", "keywords", "order_field", "order_type", "brand_type", "country_codes"]}),
+        "recommendTiktokAdsSearchKeywords": ("GET", "/uploadposts/ads/tiktok/search-keywords/recommendations", {"q": ["advertiser_id", "profile_username", "search_queries", "ad_ids", "landing_page_urls", "regions", "order_field", "order_type", "total_size", "page", "page_size"]}),
+        "listTiktokAdsSeries": ("GET", "/uploadposts/ads/tiktok/series", {"q": ["advertiser_id", "profile_username", "identity_id", "identity_type", "identity_authorized_bc_id", "cursor", "count"]}),
+        "listTiktokAdsSmartCreative": ("GET", "/uploadposts/ads/tiktok/smart-creative", {"q": ["adgroup_ids", "exclude_field_types_in_response", "advertiser_id", "profile_username"]}),
+        "createTiktokAdsSmartCreative": ("POST", "/uploadposts/ads/tiktok/smart-creative", {"b": ["advertiser_id", "profile_username", "adgroup_id", "media_info_list", "title_list", "call_to_action_list", "deeplink_list", "display_name_list", "page_list", "card_list", "landing_page_urls", "common_material", "idempotency_key"]}),
+        "updateTiktokAdsSmartCreative": ("PATCH", "/uploadposts/ads/tiktok/smart-creative", {"b": ["advertiser_id", "profile_username", "adgroup_id", "patch_update", "media_info_list", "title_list", "call_to_action_list", "deeplink_list", "display_name_list", "avatar_icon_list", "page_list", "card_list", "common_material", "idempotency_key"]}),
+        "updateTiktokAdsSmartCreativeMaterialStatus": ("POST", "/uploadposts/ads/tiktok/smart-creative/materials/status", {"b": ["advertiser_id", "profile_username", "ad_group_id", "material_ids", "material_status", "idempotency_key"]}),
+        "listTiktokAdsSmartPlusAdgroups": ("GET", "/uploadposts/ads/tiktok/smart-plus/adgroups", {"q": ["fields", "include_effective_status", "filtering", "page", "page_size", "advertiser_id", "profile_username"]}),
+        "createTiktokAdsSmartPlusAdgroup": ("POST", "/uploadposts/ads/tiktok/smart-plus/adgroups", {"b": ["advertiser_id", "profile_username", "request_id", "campaign_id", "operation_status", "adgroup_name", "catalog_id", "catalog_authorized_bc_id", "product_source", "promotion_type", "promotion_target_type", "optimization_goal", "optimization_locations", "app_id", "gaming_ad_compliance_agreement", "pixel_id", "app_config", "minis_id", "optimization_event", "custom_conversion_id", "deep_funnel_optimization_status", "deep_funnel_event_source", "deep_funnel_event_source_id", "deep_funnel_optimization_event", "app_attribution_source", "app_data_source", "identity_id", "identity_type", "identity_authorized_bc_id", "native_series_id", "drama_selling_setting", "messaging_app_type", "zalo_id_type", "messaging_app_account_id", "message_event_set_id", "phone_info", "bid_type", "bid_price", "conversion_bid_price", "deep_bid_type", "roas_bid", "value_rule_set_id", "vbo_window", "click_attribution_window", "engaged_view_attribution_window", "view_attribution_window", "attribution_event_count", "billing_event", "automated_keywords_enabled", "search_keywords", "targeting_optimization_mode", "suggestion_audience_enabled", "targeting_spec", "budget_mode", "budget_auto_adjust_strategy", "budget", "scale_budget_setting", "min_budget", "schedule_type", "schedule_start_time", "schedule_end_time", "movie_premiere_date", "dayparting", "is_hfss", "is_lhf_compliance", "placement_type", "placements", "tiktok_subplacements", "organic_comment_disabled", "comment_disabled", "share_disabled", "video_download_disabled", "compensation_activity", "smb_compensation_conversion", "idempotency_key"]}),
+        "updateTiktokAdsSmartPlusAdgroupBudgets": ("POST", "/uploadposts/ads/tiktok/smart-plus/adgroups/budgets", {"b": ["advertiser_id", "profile_username", "budget", "scheduled_budget", "idempotency_key"]}),
+        "updateTiktokAdsSmartPlusAdgroup": ("PATCH", "/uploadposts/ads/tiktok/smart-plus/adgroups/{adgroup_id}", {"b": ["advertiser_id", "profile_username", "adgroup_name", "bid_price", "conversion_bid_price", "roas_bid", "value_rule_set_id", "automated_keywords_enabled", "search_keywords", "organic_comment_disabled", "comment_disabled", "share_disabled", "schedule_type", "schedule_start_time", "schedule_end_time", "dayparting", "is_hfss", "is_lhf_compliance", "targeting_optimization_mode", "suggestion_audience_enabled", "targeting_spec", "budget_auto_adjust_strategy", "budget_mode", "budget", "scale_budget_setting", "idempotency_key"]}),
+        "deleteTiktokAdsSmartPlusAdgroup": ("POST", "/uploadposts/ads/tiktok/smart-plus/adgroups/{adgroup_id}/delete", {"b": ["advertiser_id", "profile_username", "confirm"]}),
+        "pauseTiktokAdsSmartPlusAdgroup": ("POST", "/uploadposts/ads/tiktok/smart-plus/adgroups/{adgroup_id}/pause", {"b": ["advertiser_id", "profile_username"]}),
+        "resumeTiktokAdsSmartPlusAdgroup": ("POST", "/uploadposts/ads/tiktok/smart-plus/adgroups/{adgroup_id}/resume", {"b": ["advertiser_id", "profile_username"]}),
+        "listTiktokAdsSmartPlusAds": ("GET", "/uploadposts/ads/tiktok/smart-plus/ads", {"q": ["fields", "include_effective_status", "filtering", "page", "page_size", "advertiser_id", "profile_username"]}),
+        "createTiktokAdsSmartPlusAd": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads", {"b": ["advertiser_id", "profile_username", "adgroup_id", "ad_name", "operation_status", "creative_list", "playable_list", "ad_text_list", "auto_message_list", "call_to_action_list", "interactive_add_on_list", "end_card_list", "page_list", "landing_page_url_list", "custom_product_page_list", "deeplink_list", "multi_dest_list", "disclaimer", "ad_configuration", "idempotency_key"]}),
+        "previewTiktokAdsSmartPlusAd": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads/preview", {"b": ["advertiser_id", "profile_username", "preview_type", "catalog_enabled", "catalog_id", "catalog_authorized_bc_id", "creative_list", "ad_text_list", "call_to_action_list", "interactive_add_on_list", "disclaimer", "ad_configuration", "smart_plus_ad_id"]}),
+        "updateTiktokAdsSmartPlusAd": ("PATCH", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}", {"b": ["advertiser_id", "profile_username", "ad_name", "creative_list", "playable_list", "ad_text_list", "call_to_action_list", "interactive_add_on_list", "end_card_list", "page_list", "landing_page_url_list", "custom_product_page_list", "deeplink_list", "multi_dest_list", "disclaimer", "ad_configuration", "idempotency_key"]}),
+        "listTiktokAdsSmartPlusAdCreatives": ("GET", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/creatives", {"q": ["cursor", "count", "advertiser_id", "profile_username"]}),
+        "updateTiktokAdsSmartPlusAdCreativesStatus": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/creatives/status", {"b": ["advertiser_id", "profile_username", "ad_material_ids", "operation_status", "idempotency_key"]}),
+        "deleteTiktokAdsSmartPlusAd": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/delete", {"b": ["advertiser_id", "profile_username", "confirm"]}),
+        "pauseTiktokAdsSmartPlusAd": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/pause", {"b": ["advertiser_id", "profile_username"]}),
+        "resumeTiktokAdsSmartPlusAd": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/resume", {"b": ["advertiser_id", "profile_username"]}),
+        "listTiktokAdsSmartPlusCampaigns": ("GET", "/uploadposts/ads/tiktok/smart-plus/campaigns", {"q": ["fields", "page", "page_size", "include_effective_status", "filtering", "advertiser_id", "profile_username"]}),
+        "createTiktokAdsSmartPlusCampaign": ("POST", "/uploadposts/ads/tiktok/smart-plus/campaigns", {"b": ["advertiser_id", "profile_username", "request_id", "operation_status", "objective_type", "app_promotion_type", "sales_destination", "is_search_campaign", "catalog_enabled", "catalog_type", "customer_lifecycle_strategy", "excluded_audience_ids", "campaign_type", "is_promotional_campaign", "app_id", "gaming_ad_compliance_agreement", "campaign_app_profile_page_state", "disable_skan_campaign", "campaign_name", "special_industries", "budget_optimize_on", "budget_mode", "budget_auto_adjust_strategy", "budget", "scale_budget_setting", "postback_window_mode", "po_number", "rta_id", "rta_bid_enabled", "rta_product_selection_enabled", "idempotency_key"]}),
+        "updateTiktokAdsSmartPlusCampaign": ("PATCH", "/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}", {"b": ["advertiser_id", "profile_username", "campaign_name", "is_promotional_campaign", "budget_auto_adjust_strategy", "budget_mode", "budget", "scale_budget_setting", "excluded_audience_ids", "po_number", "idempotency_key"]}),
+        "copyTiktokAdsSmartPlusCampaign": ("POST", "/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}/copy", {"b": ["advertiser_id", "profile_username", "request_id", "operation_status", "campaign_name", "budget", "schedule_type", "schedule_start_time", "schedule_end_time", "dayparting", "deep_copy_mode", "adgroup_list", "idempotency_key"]}),
+        "deleteTiktokAdsSmartPlusCampaign": ("POST", "/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}/delete", {"b": ["advertiser_id", "profile_username", "confirm"]}),
+        "pauseTiktokAdsSmartPlusCampaign": ("POST", "/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}/pause", {"b": ["advertiser_id", "profile_username", "postback_window_mode"]}),
+        "resumeTiktokAdsSmartPlusCampaign": ("POST", "/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}/resume", {"b": ["advertiser_id", "profile_username"]}),
+        "getTiktokAdsSmartPlusCopyTask": ("GET", "/uploadposts/ads/tiktok/smart-plus/copy-tasks/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "getTiktokAdsSmartPlusQuota": ("GET", "/uploadposts/ads/tiktok/smart-plus/quota", {"q": ["advertiser_id", "profile_username"]}),
+        "listTiktokAdsSmartPlusRecommendedCreatives": ("GET", "/uploadposts/ads/tiktok/smart-plus/recommended-creatives", {"q": ["adgroup_id", "channel_type", "ad_configuration", "landing_page_url_list", "page_id_list", "need_preview_info", "cursor", "count", "advertiser_id", "profile_username"]}),
+        "listTiktokAdsSmartPlusValueRuleSets": ("GET", "/uploadposts/ads/tiktok/smart-plus/value-rules", {"q": ["with_rules", "value_rule_set_ids", "advertiser_id", "profile_username"]}),
+        "saveTiktokAdsSmartPlusValueRuleSet": ("POST", "/uploadposts/ads/tiktok/smart-plus/value-rules", {"b": ["advertiser_id", "profile_username", "operation_type", "value_rule_set", "idempotency_key", "confirm"]}),
+        "unbindTiktokAdsSparkPost": ("POST", "/uploadposts/ads/tiktok/spark/posts/unbind", {"q": ["advertiser_id", "profile_username"], "b": ["item_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "createTiktokAdsSplitTest": ("POST", "/uploadposts/ads/tiktok/split-tests", {"q": ["advertiser_id", "profile_username"], "b": ["split_test_level", "object_ids", "cells", "test_variable", "key_metric", "budget", "start_time", "end_time", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "updateTiktokAdsSplitTest": ("PATCH", "/uploadposts/ads/tiktok/split-tests/{split_test_id}", {"q": ["advertiser_id", "profile_username"], "b": ["start_time", "end_time", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "endTiktokAdsSplitTest": ("POST", "/uploadposts/ads/tiktok/split-tests/{split_test_id}/end", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "promoteTiktokAdsSplitTest": ("POST", "/uploadposts/ads/tiktok/split-tests/{split_test_id}/promote", {"q": ["advertiser_id", "profile_username"], "b": ["winning_object_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "getTiktokAdsSplitTestResults": ("GET", "/uploadposts/ads/tiktok/split-tests/{split_test_id}/results", {"q": ["advertiser_id", "profile_username"]}),
         "getTiktokAdsUrlValidation": ("GET", "/uploadposts/ads/tiktok/url-validation", {"q": ["url", "advertiser_id", "profile_username"]}),
         "getTiktokAdsVboStatus": ("GET", "/uploadposts/ads/tiktok/vbo-status", {"q": ["objective_type", "app_promotion_type", "campaign_type", "is_advanced_dedicated_campaign", "disable_skan_campaign", "bid_align_type", "promotion_type", "placements", "ios14_quota_type", "campaign_app_profile_page_state", "pixel_id", "app_id", "optimization_event", "store_id", "is_smart_performance_campaign", "campaign_automation_type", "budget_optimize_on", "advertiser_id", "profile_username"]}),
-        "tiktokAdsApplyAudience": ("POST", "/uploadposts/ads/tiktok/audiences/apply", {"q": ["advertiser_id", "profile_username"], "b": ["custom_audience_id", "adgroup_ids", "action_mode", "usage_mode", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsGetAudienceApplyLog": ("GET", "/uploadposts/ads/tiktok/audiences/apply-log", {"q": ["advertiser_id", "profile_username", "custom_audience_ids", "page", "page_size", "timezone"]}),
-        "tiktokAdsGetAudienceInsights": ("POST", "/uploadposts/ads/tiktok/audiences/insights", {"q": ["advertiser_id", "profile_username"], "b": ["custom_audience_id", "locations", "dimensions", "selected_audience", "advertiser_id", "profile_username"]}),
-        "tiktokAdsGetAudienceOverlap": ("GET", "/uploadposts/ads/tiktok/audiences/overlap", {"q": ["advertiser_id", "profile_username", "benchmark_custom_audience_id", "comparison_custom_audience_ids"]}),
-        "tiktokAdsCreateRuleAudience": ("POST", "/uploadposts/ads/tiktok/audiences/rule", {"q": ["advertiser_id", "profile_username"], "b": ["custom_audience_name", "audience_type", "audience_sub_type", "retention_in_days", "is_auto_refresh", "identity_id", "identity_type", "identity_authorized_bc_id", "rule_spec", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsSegmentAudience": ("POST", "/uploadposts/ads/tiktok/audiences/segments", {"q": ["advertiser_id", "profile_username"], "b": ["action", "custom_audience_name", "delete_audience_id", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
-        "tiktokAdsMapAudienceSegments": ("POST", "/uploadposts/ads/tiktok/audiences/segments/mappings", {"q": ["advertiser_id", "profile_username"], "b": ["action", "id_schema", "batch_data", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsGetAudience": ("GET", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}", {"q": ["advertiser_id", "profile_username", "history_size"]}),
-        "tiktokAdsUpdateAudience": ("PATCH", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}", {"q": ["advertiser_id", "profile_username"], "b": ["custom_audience_name", "audience_sub_type", "file_paths", "action", "identifiers", "identifier_type", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsRefreshLookalikeAudience": ("POST", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}/refresh", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsShareAudience": ("POST", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}/share", {"q": ["advertiser_id", "profile_username"], "b": ["shared_advertiser_ids", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsGetAudienceShareLog": ("GET", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}/share-log", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsCancelAudienceSharing": ("POST", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}/share/cancel", {"q": ["advertiser_id", "profile_username"], "b": ["shared_advertiser_id", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
-        "tiktokAdsSuggestBid": ("POST", "/uploadposts/ads/tiktok/bids/suggestion", {"q": ["advertiser_id", "profile_username"], "b": ["campaign_id", "objective_type", "location_ids", "external_action", "advertiser_id", "profile_username"]}),
-        "tiktokAdsListCatalogs": ("GET", "/uploadposts/ads/tiktok/catalogs", {"q": ["advertiser_id", "profile_username", "bc_id", "catalog_id", "page", "page_size"]}),
-        "tiktokAdsCreateCatalog": ("POST", "/uploadposts/ads/tiktok/catalogs", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "name", "catalog_type", "catalog_conf", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsGetCatalogAvailableRegions": ("GET", "/uploadposts/ads/tiktok/catalogs/available-regions", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
-        "tiktokAdsGetCatalogLocationsCurrencies": ("GET", "/uploadposts/ads/tiktok/catalogs/locations-currencies", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsGetCatalog": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}", {"q": ["advertiser_id", "profile_username", "bc_id", "page", "page_size"]}),
-        "tiktokAdsUpdateCatalog": ("PATCH", "/uploadposts/ads/tiktok/catalogs/{catalog_id}", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "name", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsDeleteCatalog": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/delete", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsGetCatalogDiagnostics": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/diagnostics", {"q": ["advertiser_id", "profile_username", "bc_id", "feed_id", "filtering", "lang", "page", "page_size"]}),
-        "tiktokAdsCreateCatalogDiagnosticTask": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/diagnostics/tasks", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "feed_id", "lang", "issue_id", "advertiser_id", "profile_username"]}),
-        "tiktokAdsGetCatalogDiagnosticTask": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/diagnostics/tasks/{task_id}", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
-        "tiktokAdsListCatalogEventSources": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
-        "tiktokAdsBindCatalogEventSource": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources/bind", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "app_id", "pixel_code", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsGetCatalogEventSourceIssues": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources/issues", {"q": ["advertiser_id", "profile_username", "bc_id", "event_source_type", "app_id", "pixel_code", "event_type", "time_range"]}),
-        "tiktokAdsGetCatalogEventSourceMetrics": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources/metrics", {"q": ["advertiser_id", "profile_username", "bc_id", "event_source_type", "app_id", "pixel_code", "event_type", "time_range"]}),
-        "tiktokAdsUnbindCatalogEventSource": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources/unbind", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "app_id", "pixel_code", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsListCatalogFeeds": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds", {"q": ["advertiser_id", "profile_username", "bc_id", "feed_id"]}),
-        "tiktokAdsCreateCatalogFeed": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "feed_name", "update_mode", "feed_type", "schedule_param", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsGetCatalogFeed": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
-        "tiktokAdsUpdateCatalogFeed": ("PATCH", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "update_mode", "schedule_param", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsDeleteCatalogFeed": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}/delete", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsGetCatalogFeedLog": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}/log", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
-        "tiktokAdsSwitchCatalogFeedSchedule": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}/schedule", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "status", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsGetCatalogTrendingCategories": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/insights/categories", {"q": ["advertiser_id", "profile_username", "bc_id", "filtering"]}),
-        "tiktokAdsGetCatalogInsightFilters": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/insights/filters", {"q": ["advertiser_id", "profile_username", "bc_id", "filter_type", "page", "page_size"]}),
-        "tiktokAdsGetCatalogTrendingProducts": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/insights/products", {"q": ["advertiser_id", "profile_username", "bc_id", "filtering"]}),
-        "tiktokAdsGetCatalogLexicon": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/lexicon", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
-        "tiktokAdsMigrateCatalog": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/migrate", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsGetCatalogOverview": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/overview", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
-        "tiktokAdsListCatalogProducts": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/products", {"q": ["advertiser_id", "profile_username", "bc_id", "page", "page_size", "product_ids", "sku_ids", "series_ids", "product_set_ids", "product_available_type", "order", "conditions"]}),
-        "tiktokAdsUploadCatalogProducts": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/products", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "feed_id", "products", "file_url", "update_mode", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsUpdateCatalogProducts": ("PATCH", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/products", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "feed_id", "products", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsDeleteCatalogProducts": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/products/delete", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "sku_ids", "hotel_ids", "flight_ids", "destination_ids", "vehicle_ids", "series_ids", "item_ids", "listing_ids", "feed_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsGetCatalogProductLog": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/products/log", {"q": ["advertiser_id", "profile_username", "bc_id", "feed_log_id", "language"]}),
-        "tiktokAdsListCatalogSets": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets", {"q": ["advertiser_id", "profile_username", "bc_id", "product_set_id", "return_product_count"]}),
-        "tiktokAdsCreateCatalogSet": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "product_set_name", "conditions", "file_signature", "advertiser_id", "profile_username", "idempotency_key", "file"], "f": ["file"]}),
-        "tiktokAdsDeleteCatalogSets": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets/delete", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "product_set_ids", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsUpdateCatalogSet": ("PATCH", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets/{set_id}", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "product_set_name", "conditions", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsListCatalogSetProducts": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets/{set_id}/products", {"q": ["advertiser_id", "profile_username", "bc_id", "page", "page_size"]}),
-        "tiktokAdsListCatalogVideoPackages": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/video-packages", {"q": ["advertiser_id", "profile_username", "bc_id", "shopping_ads_video_package_id"]}),
-        "tiktokAdsListCatalogVideos": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/videos", {"q": ["advertiser_id", "profile_username", "bc_id", "catalog_video_ids", "page", "page_size"]}),
-        "tiktokAdsUploadCatalogVideos": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/videos", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "file_url", "advertiser_ids", "video_name", "video_link", "sku_id_list", "category", "brand", "creator", "video_type", "description", "landing_page_url", "custom_label_0", "custom_label_1", "custom_label_2", "custom_label_3", "custom_label_4", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsDeleteCatalogVideos": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/videos/delete", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "catalog_video_ids", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsGetCatalogVideoLog": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/videos/log", {"q": ["advertiser_id", "profile_username", "bc_id", "feed_log_id", "language"]}),
+        "applyTiktokAdsAudience": ("POST", "/uploadposts/ads/tiktok/audiences/apply", {"q": ["advertiser_id", "profile_username"], "b": ["custom_audience_id", "adgroup_ids", "action_mode", "usage_mode", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "getTiktokAdsAudienceApplyLog": ("GET", "/uploadposts/ads/tiktok/audiences/apply-log", {"q": ["advertiser_id", "profile_username", "custom_audience_ids", "page", "page_size", "timezone"]}),
+        "getTiktokAdsAudienceInsights": ("POST", "/uploadposts/ads/tiktok/audiences/insights", {"q": ["advertiser_id", "profile_username"], "b": ["custom_audience_id", "locations", "dimensions", "selected_audience", "advertiser_id", "profile_username"]}),
+        "getTiktokAdsAudienceOverlap": ("GET", "/uploadposts/ads/tiktok/audiences/overlap", {"q": ["advertiser_id", "profile_username", "benchmark_custom_audience_id", "comparison_custom_audience_ids"]}),
+        "createTiktokAdsRuleAudience": ("POST", "/uploadposts/ads/tiktok/audiences/rule", {"q": ["advertiser_id", "profile_username"], "b": ["custom_audience_name", "audience_type", "audience_sub_type", "retention_in_days", "is_auto_refresh", "identity_id", "identity_type", "identity_authorized_bc_id", "rule_spec", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "segmentTiktokAdsAudience": ("POST", "/uploadposts/ads/tiktok/audiences/segments", {"q": ["advertiser_id", "profile_username"], "b": ["action", "custom_audience_name", "delete_audience_id", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "mapTiktokAdsAudienceSegments": ("POST", "/uploadposts/ads/tiktok/audiences/segments/mappings", {"q": ["advertiser_id", "profile_username"], "b": ["action", "id_schema", "batch_data", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "getTiktokAdsAudience": ("GET", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}", {"q": ["advertiser_id", "profile_username", "history_size"]}),
+        "updateTiktokAdsAudience": ("PATCH", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}", {"q": ["advertiser_id", "profile_username"], "b": ["custom_audience_name", "audience_sub_type", "file_paths", "action", "identifiers", "identifier_type", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "refreshTiktokAdsLookalikeAudience": ("POST", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}/refresh", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "idempotency_key"]}),
+        "shareTiktokAdsAudience": ("POST", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}/share", {"q": ["advertiser_id", "profile_username"], "b": ["shared_advertiser_ids", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "getTiktokAdsAudienceShareLog": ("GET", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}/share-log", {"q": ["advertiser_id", "profile_username"]}),
+        "cancelTiktokAdsAudienceSharing": ("POST", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}/share/cancel", {"q": ["advertiser_id", "profile_username"], "b": ["shared_advertiser_id", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "suggestTiktokAdsBid": ("POST", "/uploadposts/ads/tiktok/bids/suggestion", {"q": ["advertiser_id", "profile_username"], "b": ["campaign_id", "objective_type", "location_ids", "external_action", "advertiser_id", "profile_username"]}),
+        "listTiktokAdsCatalogs": ("GET", "/uploadposts/ads/tiktok/catalogs", {"q": ["advertiser_id", "profile_username", "bc_id", "catalog_id", "page", "page_size"]}),
+        "createTiktokAdsCatalog": ("POST", "/uploadposts/ads/tiktok/catalogs", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "name", "catalog_type", "catalog_conf", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "getTiktokAdsCatalogAvailableRegions": ("GET", "/uploadposts/ads/tiktok/catalogs/available-regions", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
+        "getTiktokAdsCatalogLocationsCurrencies": ("GET", "/uploadposts/ads/tiktok/catalogs/locations-currencies", {"q": ["advertiser_id", "profile_username"]}),
+        "getTiktokAdsCatalog": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}", {"q": ["advertiser_id", "profile_username", "bc_id", "page", "page_size"]}),
+        "updateTiktokAdsCatalog": ("PATCH", "/uploadposts/ads/tiktok/catalogs/{catalog_id}", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "name", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "deleteTiktokAdsCatalog": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/delete", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "getTiktokAdsCatalogDiagnostics": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/diagnostics", {"q": ["advertiser_id", "profile_username", "bc_id", "feed_id", "filtering", "lang", "page", "page_size"]}),
+        "createTiktokAdsCatalogDiagnosticTask": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/diagnostics/tasks", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "feed_id", "lang", "issue_id", "advertiser_id", "profile_username"]}),
+        "getTiktokAdsCatalogDiagnosticTask": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/diagnostics/tasks/{task_id}", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
+        "listTiktokAdsCatalogEventSources": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
+        "bindTiktokAdsCatalogEventSource": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources/bind", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "app_id", "pixel_code", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "getTiktokAdsCatalogEventSourceIssues": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources/issues", {"q": ["advertiser_id", "profile_username", "bc_id", "event_source_type", "app_id", "pixel_code", "event_type", "time_range"]}),
+        "getTiktokAdsCatalogEventSourceMetrics": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources/metrics", {"q": ["advertiser_id", "profile_username", "bc_id", "event_source_type", "app_id", "pixel_code", "event_type", "time_range"]}),
+        "unbindTiktokAdsCatalogEventSource": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources/unbind", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "app_id", "pixel_code", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "listTiktokAdsCatalogFeeds": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds", {"q": ["advertiser_id", "profile_username", "bc_id", "feed_id"]}),
+        "createTiktokAdsCatalogFeed": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "feed_name", "update_mode", "feed_type", "schedule_param", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "getTiktokAdsCatalogFeed": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
+        "updateTiktokAdsCatalogFeed": ("PATCH", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "update_mode", "schedule_param", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "deleteTiktokAdsCatalogFeed": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}/delete", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "getTiktokAdsCatalogFeedLog": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}/log", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
+        "switchTiktokAdsCatalogFeedSchedule": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}/schedule", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "status", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "getTiktokAdsCatalogTrendingCategories": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/insights/categories", {"q": ["advertiser_id", "profile_username", "bc_id", "filtering"]}),
+        "getTiktokAdsCatalogInsightFilters": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/insights/filters", {"q": ["advertiser_id", "profile_username", "bc_id", "filter_type", "page", "page_size"]}),
+        "getTiktokAdsCatalogTrendingProducts": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/insights/products", {"q": ["advertiser_id", "profile_username", "bc_id", "filtering"]}),
+        "getTiktokAdsCatalogLexicon": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/lexicon", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
+        "migrateTiktokAdsCatalog": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/migrate", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "getTiktokAdsCatalogOverview": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/overview", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
+        "listTiktokAdsCatalogProducts": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/products", {"q": ["advertiser_id", "profile_username", "bc_id", "page", "page_size", "product_ids", "sku_ids", "series_ids", "product_set_ids", "product_available_type", "order", "conditions"]}),
+        "uploadTiktokAdsCatalogProducts": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/products", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "feed_id", "products", "file_url", "update_mode", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "updateTiktokAdsCatalogProducts": ("PATCH", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/products", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "feed_id", "products", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "deleteTiktokAdsCatalogProducts": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/products/delete", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "sku_ids", "hotel_ids", "flight_ids", "destination_ids", "vehicle_ids", "series_ids", "item_ids", "listing_ids", "feed_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "getTiktokAdsCatalogProductLog": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/products/log", {"q": ["advertiser_id", "profile_username", "bc_id", "feed_log_id", "language"]}),
+        "listTiktokAdsCatalogSets": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets", {"q": ["advertiser_id", "profile_username", "bc_id", "product_set_id", "return_product_count"]}),
+        "createTiktokAdsCatalogSet": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "product_set_name", "conditions", "file_signature", "advertiser_id", "profile_username", "idempotency_key", "file"], "f": ["file"]}),
+        "deleteTiktokAdsCatalogSets": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets/delete", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "product_set_ids", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "updateTiktokAdsCatalogSet": ("PATCH", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets/{set_id}", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "product_set_name", "conditions", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "listTiktokAdsCatalogSetProducts": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets/{set_id}/products", {"q": ["advertiser_id", "profile_username", "bc_id", "page", "page_size"]}),
+        "listTiktokAdsCatalogVideoPackages": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/video-packages", {"q": ["advertiser_id", "profile_username", "bc_id", "shopping_ads_video_package_id"]}),
+        "listTiktokAdsCatalogVideos": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/videos", {"q": ["advertiser_id", "profile_username", "bc_id", "catalog_video_ids", "page", "page_size"]}),
+        "uploadTiktokAdsCatalogVideos": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/videos", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "file_url", "advertiser_ids", "video_name", "video_link", "sku_id_list", "category", "brand", "creator", "video_type", "description", "landing_page_url", "custom_label_0", "custom_label_1", "custom_label_2", "custom_label_3", "custom_label_4", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "deleteTiktokAdsCatalogVideos": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/videos/delete", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "catalog_video_ids", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "getTiktokAdsCatalogVideoLog": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/videos/log", {"q": ["advertiser_id", "profile_username", "bc_id", "feed_log_id", "language"]}),
         "listTiktokAdsCtaRecommendations": ("GET", "/uploadposts/ads/tiktok/creatives/cta-recommendations", {"q": ["new_version", "asset_type", "content_type", "objective_type", "promotion_type", "language", "app_id", "placements", "region_codes", "optimization_goal", "ad_texts", "landing_page_url", "advertiser_id", "profile_username"]}),
         "deleteTiktokAdsCreatives": ("POST", "/uploadposts/ads/tiktok/creatives/delete", {"b": ["advertiser_id", "profile_username", "video_ids", "image_ids", "confirm"]}),
         "listTiktokAdsHtmlFiles": ("GET", "/uploadposts/ads/tiktok/creatives/html", {"q": ["html_ids", "advertiser_id", "profile_username"]}),
@@ -6650,163 +6650,163 @@ class UploadPostClient:
         "startTiktokAdsChunkedUpload": ("POST", "/uploadposts/ads/tiktok/files/chunked/start", {"b": ["advertiser_id", "profile_username", "size", "content_type", "name"]}),
         "transferTiktokAdsFileChunk": ("POST", "/uploadposts/ads/tiktok/files/chunked/transfer", {"b": ["advertiser_id", "profile_username", "upload_id", "signature", "start_offset", "file"], "f": ["file"], "mp": True}),
         "checkTiktokAdsFileNames": ("GET", "/uploadposts/ads/tiktok/files/name-check", {"q": ["files", "file_name", "file_type", "advertiser_id", "profile_username"]}),
-        "tiktokAdsListGmvMaxCampaigns": ("GET", "/uploadposts/ads/tiktok/gmv-max/campaigns", {"q": ["advertiser_id", "profile_username", "fields", "filtering", "page", "page_size"]}),
-        "tiktokAdsCreateGmvMaxCampaign": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns", {"q": ["advertiser_id", "profile_username"], "b": ["request_id", "store_id", "store_authorized_bc_id", "shopping_ads_type", "product_specific_type", "item_group_ids", "optimization_goal", "deep_bid_type", "roas_bid", "budget", "promotion_days", "auto_budget", "auto_budget_enabled", "schedule_type", "schedule_start_time", "schedule_end_time", "product_video_specific_type", "identity_list", "affiliate_posts_enabled", "item_list", "custom_anchor_video_list", "campaign_name", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsGetGmvMaxCampaign": ("GET", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsUpdateGmvMaxCampaign": ("PATCH", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}", {"q": ["advertiser_id", "profile_username"], "b": ["roas_bid", "budget", "promotion_days", "auto_budget", "auto_budget_enabled", "item_group_ids", "schedule_type", "schedule_end_time", "affiliate_posts_enabled", "item_list", "custom_anchor_video_list", "campaign_name", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsUpdateGmvMaxCreatives": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/creatives", {"q": ["advertiser_id", "profile_username"], "b": ["action", "item_list", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsDeleteGmvMaxCampaign": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/delete", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsPauseGmvMaxCampaign": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/pause", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsResumeGmvMaxCampaign": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/resume", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsListGmvMaxSessions": ("GET", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/sessions", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsCreateGmvMaxSession": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/sessions", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "session", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsCreateGmvMaxCustomPosts": ("POST", "/uploadposts/ads/tiktok/gmv-max/custom-posts", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "store_authorized_bc_id", "custom_anchor_video_list", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsGetGmvMaxPostAnchors": ("POST", "/uploadposts/ads/tiktok/gmv-max/custom-posts/anchors", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "store_authorized_bc_id", "item_ids", "campaign_id", "advertiser_id", "profile_username"]}),
-        "tiktokAdsDeleteGmvMaxCustomPosts": ("POST", "/uploadposts/ads/tiktok/gmv-max/custom-posts/delete", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "store_authorized_bc_id", "custom_anchor_video_list", "campaign_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsListGmvMaxCustomPosts": ("POST", "/uploadposts/ads/tiktok/gmv-max/custom-posts/list", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "store_authorized_bc_id", "creative_source", "spu_id_list", "sort_field", "sort_type", "keyword", "need_auth_code_video", "identity_list", "campaign_id", "page", "page_size", "advertiser_id", "profile_username"]}),
-        "tiktokAdsGetGmvMaxExclusiveAuthorization": ("GET", "/uploadposts/ads/tiktok/gmv-max/exclusive-authorization", {"q": ["advertiser_id", "profile_username", "store_id", "store_authorized_bc_id"]}),
-        "tiktokAdsGrantGmvMaxExclusiveAuthorization": ("POST", "/uploadposts/ads/tiktok/gmv-max/exclusive-authorization", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "store_authorized_bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsListGmvMaxIdentities": ("GET", "/uploadposts/ads/tiktok/gmv-max/identities", {"q": ["advertiser_id", "profile_username", "store_id", "store_authorized_bc_id"]}),
-        "tiktokAdsListGmvMaxOccupancy": ("GET", "/uploadposts/ads/tiktok/gmv-max/occupancy", {"q": ["advertiser_id", "profile_username", "store_id", "occupied_asset_type", "asset_ids"]}),
-        "tiktokAdsGetGmvMaxRecommendation": ("GET", "/uploadposts/ads/tiktok/gmv-max/recommendation", {"q": ["advertiser_id", "profile_username", "store_id", "shopping_ads_type", "optimization_goal", "item_group_ids", "identity_id"]}),
-        "tiktokAdsDeleteGmvMaxSession": ("POST", "/uploadposts/ads/tiktok/gmv-max/sessions/delete", {"q": ["advertiser_id", "profile_username"], "b": ["session_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsGetGmvMaxSession": ("GET", "/uploadposts/ads/tiktok/gmv-max/sessions/{session_id}", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsUpdateGmvMaxSession": ("PATCH", "/uploadposts/ads/tiktok/gmv-max/sessions/{session_id}", {"q": ["advertiser_id", "profile_username"], "b": ["campaign_id", "store_id", "session", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsListGmvMaxStores": ("GET", "/uploadposts/ads/tiktok/gmv-max/stores", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsCheckGmvMaxStore": ("GET", "/uploadposts/ads/tiktok/gmv-max/stores/availability", {"q": ["advertiser_id", "profile_username", "store_id"]}),
-        "tiktokAdsListGmvMaxVideos": ("GET", "/uploadposts/ads/tiktok/gmv-max/videos", {"q": ["advertiser_id", "profile_username", "store_id", "store_authorized_bc_id", "spu_id_list", "custom_posts_eligible", "sort_field", "sort_type", "keyword", "need_auth_code_video", "identity_list", "page", "page_size"]}),
+        "listTiktokAdsGmvMaxCampaigns": ("GET", "/uploadposts/ads/tiktok/gmv-max/campaigns", {"q": ["advertiser_id", "profile_username", "fields", "filtering", "page", "page_size"]}),
+        "createTiktokAdsGmvMaxCampaign": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns", {"q": ["advertiser_id", "profile_username"], "b": ["request_id", "store_id", "store_authorized_bc_id", "shopping_ads_type", "product_specific_type", "item_group_ids", "optimization_goal", "deep_bid_type", "roas_bid", "budget", "promotion_days", "auto_budget", "auto_budget_enabled", "schedule_type", "schedule_start_time", "schedule_end_time", "product_video_specific_type", "identity_list", "affiliate_posts_enabled", "item_list", "custom_anchor_video_list", "campaign_name", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "getTiktokAdsGmvMaxCampaign": ("GET", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "updateTiktokAdsGmvMaxCampaign": ("PATCH", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}", {"q": ["advertiser_id", "profile_username"], "b": ["roas_bid", "budget", "promotion_days", "auto_budget", "auto_budget_enabled", "item_group_ids", "schedule_type", "schedule_end_time", "affiliate_posts_enabled", "item_list", "custom_anchor_video_list", "campaign_name", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "updateTiktokAdsGmvMaxCreatives": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/creatives", {"q": ["advertiser_id", "profile_username"], "b": ["action", "item_list", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "deleteTiktokAdsGmvMaxCampaign": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/delete", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "pauseTiktokAdsGmvMaxCampaign": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/pause", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "idempotency_key"]}),
+        "resumeTiktokAdsGmvMaxCampaign": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/resume", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "idempotency_key"]}),
+        "listTiktokAdsGmvMaxSessions": ("GET", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/sessions", {"q": ["advertiser_id", "profile_username"]}),
+        "createTiktokAdsGmvMaxSession": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/sessions", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "session", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "createTiktokAdsGmvMaxCustomPosts": ("POST", "/uploadposts/ads/tiktok/gmv-max/custom-posts", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "store_authorized_bc_id", "custom_anchor_video_list", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "getTiktokAdsGmvMaxPostAnchors": ("POST", "/uploadposts/ads/tiktok/gmv-max/custom-posts/anchors", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "store_authorized_bc_id", "item_ids", "campaign_id", "advertiser_id", "profile_username"]}),
+        "deleteTiktokAdsGmvMaxCustomPosts": ("POST", "/uploadposts/ads/tiktok/gmv-max/custom-posts/delete", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "store_authorized_bc_id", "custom_anchor_video_list", "campaign_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "listTiktokAdsGmvMaxCustomPosts": ("POST", "/uploadposts/ads/tiktok/gmv-max/custom-posts/list", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "store_authorized_bc_id", "creative_source", "spu_id_list", "sort_field", "sort_type", "keyword", "need_auth_code_video", "identity_list", "campaign_id", "page", "page_size", "advertiser_id", "profile_username"]}),
+        "getTiktokAdsGmvMaxExclusiveAuthorization": ("GET", "/uploadposts/ads/tiktok/gmv-max/exclusive-authorization", {"q": ["advertiser_id", "profile_username", "store_id", "store_authorized_bc_id"]}),
+        "grantTiktokAdsGmvMaxExclusiveAuthorization": ("POST", "/uploadposts/ads/tiktok/gmv-max/exclusive-authorization", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "store_authorized_bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "listTiktokAdsGmvMaxIdentities": ("GET", "/uploadposts/ads/tiktok/gmv-max/identities", {"q": ["advertiser_id", "profile_username", "store_id", "store_authorized_bc_id"]}),
+        "listTiktokAdsGmvMaxOccupancy": ("GET", "/uploadposts/ads/tiktok/gmv-max/occupancy", {"q": ["advertiser_id", "profile_username", "store_id", "occupied_asset_type", "asset_ids"]}),
+        "getTiktokAdsGmvMaxRecommendation": ("GET", "/uploadposts/ads/tiktok/gmv-max/recommendation", {"q": ["advertiser_id", "profile_username", "store_id", "shopping_ads_type", "optimization_goal", "item_group_ids", "identity_id"]}),
+        "deleteTiktokAdsGmvMaxSession": ("POST", "/uploadposts/ads/tiktok/gmv-max/sessions/delete", {"q": ["advertiser_id", "profile_username"], "b": ["session_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "getTiktokAdsGmvMaxSession": ("GET", "/uploadposts/ads/tiktok/gmv-max/sessions/{session_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "updateTiktokAdsGmvMaxSession": ("PATCH", "/uploadposts/ads/tiktok/gmv-max/sessions/{session_id}", {"q": ["advertiser_id", "profile_username"], "b": ["campaign_id", "store_id", "session", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "listTiktokAdsGmvMaxStores": ("GET", "/uploadposts/ads/tiktok/gmv-max/stores", {"q": ["advertiser_id", "profile_username"]}),
+        "checkTiktokAdsGmvMaxStore": ("GET", "/uploadposts/ads/tiktok/gmv-max/stores/availability", {"q": ["advertiser_id", "profile_username", "store_id"]}),
+        "listTiktokAdsGmvMaxVideos": ("GET", "/uploadposts/ads/tiktok/gmv-max/videos", {"q": ["advertiser_id", "profile_username", "store_id", "store_authorized_bc_id", "spu_id_list", "custom_posts_eligible", "sort_field", "sort_type", "keyword", "need_auth_code_video", "identity_list", "page", "page_size"]}),
         "listTiktokAdsInstantPages": ("GET", "/uploadposts/ads/tiktok/instant-pages", {"q": ["library_id", "page", "page_size", "status", "title", "update_time_range", "business_type", "business_types", "advertiser_id", "profile_username"]}),
-        "tiktokAdsGetOpenUrl": ("GET", "/uploadposts/ads/tiktok/open-url", {"q": ["advertiser_id", "profile_username", "url", "url_type"]}),
-        "tiktokAdsListPhoneRegionCodes": ("GET", "/uploadposts/ads/tiktok/phone-region-codes", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsListSavedAudiences": ("GET", "/uploadposts/ads/tiktok/saved-audiences", {"q": ["advertiser_id", "profile_username", "saved_audience_ids"]}),
-        "tiktokAdsCreateSavedAudience": ("POST", "/uploadposts/ads/tiktok/saved-audiences", {"q": ["advertiser_id", "profile_username"], "b": ["saved_audience_name", "location_ids", "gender", "age_groups", "languages", "audience_ids", "excluded_audience_ids", "interest_category_ids", "interest_keyword_ids", "actions", "operating_systems", "min_android_version", "min_ios_version", "device_model_ids", "network_types", "carrier_ids", "device_price_ranges", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsDeleteSavedAudiences": ("POST", "/uploadposts/ads/tiktok/saved-audiences/delete", {"q": ["advertiser_id", "profile_username"], "b": ["saved_audience_ids", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
-        "tiktokAdsListShowcaseIdentities": ("GET", "/uploadposts/ads/tiktok/showcase/identities", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsListShowcaseProducts": ("GET", "/uploadposts/ads/tiktok/showcase/products", {"q": ["advertiser_id", "profile_username", "identity_id", "identity_type", "identity_authorized_bc_id", "region_codes", "filtering", "page", "page_size"]}),
-        "tiktokAdsListShowcaseRegions": ("GET", "/uploadposts/ads/tiktok/showcase/regions", {"q": ["advertiser_id", "profile_username", "identity_id", "identity_type", "identity_authorized_bc_id"]}),
-        "tiktokAdsListStores": ("GET", "/uploadposts/ads/tiktok/stores", {"q": ["advertiser_id", "profile_username", "store_id", "store_type"]}),
-        "tiktokAdsListStoreProducts": ("GET", "/uploadposts/ads/tiktok/stores/{store_id}/products", {"q": ["advertiser_id", "profile_username", "bc_id", "filtering", "sort_field", "sort_type", "page", "page_size"]}),
-        "tiktokAdsListActionCategories": ("GET", "/uploadposts/ads/tiktok/targeting/actions", {"q": ["advertiser_id", "profile_username", "special_industries", "language"]}),
-        "tiktokAdsListCarriers": ("GET", "/uploadposts/ads/tiktok/targeting/carriers", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsListContentExclusions": ("GET", "/uploadposts/ads/tiktok/targeting/content-exclusions", {"q": ["advertiser_id", "profile_username", "objective_type", "brand_safety_type"]}),
-        "tiktokAdsGetContentExclusions": ("GET", "/uploadposts/ads/tiktok/targeting/content-exclusions/info", {"q": ["advertiser_id", "profile_username", "category_ids"]}),
-        "tiktokAdsListContextualTags": ("GET", "/uploadposts/ads/tiktok/targeting/contextual-tags", {"q": ["advertiser_id", "profile_username", "objective_type", "region_codes", "brand_safety_type", "rf_campaign_type"]}),
-        "tiktokAdsGetContextualTags": ("GET", "/uploadposts/ads/tiktok/targeting/contextual-tags/info", {"q": ["advertiser_id", "profile_username", "contextual_tag_ids"]}),
-        "tiktokAdsListDeviceModels": ("GET", "/uploadposts/ads/tiktok/targeting/device-models", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsListTargetingHashtags": ("GET", "/uploadposts/ads/tiktok/targeting/hashtags", {"q": ["advertiser_id", "profile_username", "ids", "keywords", "operator", "keyword_ids"]}),
-        "tiktokAdsListInterestKeywords": ("GET", "/uploadposts/ads/tiktok/targeting/interest-keywords", {"q": ["advertiser_id", "profile_username", "ids", "keywords", "keyword", "mode", "language", "limit", "audience_type", "keyword_query", "filtering"]}),
-        "tiktokAdsListIsps": ("GET", "/uploadposts/ads/tiktok/targeting/isps", {"q": ["advertiser_id", "profile_username", "location_ids", "scene"]}),
-        "tiktokAdsListTargetingLanguages": ("GET", "/uploadposts/ads/tiktok/targeting/languages", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsGetLocationTargetingInfo": ("POST", "/uploadposts/ads/tiktok/targeting/locations/info", {"q": ["advertiser_id", "profile_username"], "b": ["scene", "targeting_ids", "objective_type", "promotion_type", "placements", "operating_system", "brand_safety_type", "brand_safety_partner", "advertiser_id", "profile_username"]}),
-        "tiktokAdsSearchLocationTargeting": ("POST", "/uploadposts/ads/tiktok/targeting/locations/search", {"q": ["advertiser_id", "profile_username"], "b": ["objective_type", "promotion_type", "placements", "search_type", "keywords", "geo_types", "region_codes", "operating_system", "brand_safety_type", "brand_safety_partner", "advertiser_id", "profile_username"]}),
-        "tiktokAdsListOsVersions": ("GET", "/uploadposts/ads/tiktok/targeting/os-versions", {"q": ["advertiser_id", "profile_username", "os_type"]}),
-        "tiktokAdsRecommendTargetingCategories": ("POST", "/uploadposts/ads/tiktok/targeting/recommendations", {"q": ["advertiser_id", "profile_username"], "b": ["region_codes", "app_id", "advertiser_id", "profile_username"]}),
-        "tiktokAdsListTargetingRegions": ("GET", "/uploadposts/ads/tiktok/targeting/regions", {"q": ["advertiser_id", "profile_username", "language"]}),
-        "tiktokAdsSearchTargeting": ("GET", "/uploadposts/ads/tiktok/targeting/search", {"q": ["advertiser_id", "profile_username", "targeting_type", "sub_targeting_types", "search_keywords", "language", "filtering"]}),
-        "tiktokAdsListTimezones": ("GET", "/uploadposts/ads/tiktok/timezones", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsGetAccountBalance": ("GET", "/uploadposts/ads/tiktok/account/balance", {"q": ["advertiser_id", "profile_username", "bc_id", "fields", "filtering", "page", "page_size"]}),
-        "tiktokAdsListAccountTransactions": ("GET", "/uploadposts/ads/tiktok/account/transactions", {"q": ["advertiser_id", "profile_username", "bc_id", "filtering", "page", "page_size"]}),
-        "tiktokAdsListAdNetworkAudiencePackages": ("GET", "/uploadposts/ads/tiktok/ad-network/audience-packages", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsGetAdNetworkBlockList": ("GET", "/uploadposts/ads/tiktok/ad-network/block-list", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsUpdateAdNetworkBlockList": ("PATCH", "/uploadposts/ads/tiktok/ad-network/block-list", {"q": ["advertiser_id", "profile_username"], "b": ["add_app_list", "delete_app_list", "clear_old_app", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsGetAssetBindingQuota": ("GET", "/uploadposts/ads/tiktok/assets/binding-quota", {"q": ["advertiser_id", "profile_username", "asset_id", "asset_type"]}),
-        "tiktokAdsListBusinessCenters": ("GET", "/uploadposts/ads/tiktok/business-centers", {"q": ["advertiser_id", "profile_username", "bc_id", "page", "page_size"]}),
-        "tiktokAdsCreateBcAccessRequest": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/access-requests", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_ids", "advertiser_role", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsGetBusinessCenterActivityLog": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/activity-log", {"q": ["advertiser_id", "profile_username", "filtering", "lang", "sort_field", "sort_type", "page", "page_size"]}),
-        "tiktokAdsGetBusinessCenterAdvertiserAttributes": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/advertiser-attributes", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsCreateBcAdvertiser": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/advertisers", {"q": ["advertiser_id", "profile_username"], "b": ["tied_to_billing_group", "advertiser_info", "customer_info", "qualification_info", "contact_info", "billing_info", "billing_group_info", "payment_info", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
-        "tiktokAdsDisableBcAdvertiser": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/advertisers/{target_advertiser_id}/disable", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
-        "tiktokAdsListBcAssetGroups": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size"]}),
-        "tiktokAdsCreateBcAssetGroup": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups", {"q": ["advertiser_id", "profile_username"], "b": ["asset_group_name", "assets", "members", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsDeleteBcAssetGroups": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups/delete", {"q": ["advertiser_id", "profile_username"], "b": ["asset_group_ids", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
-        "tiktokAdsGetBcAssetGroup": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups/{asset_group_id}", {"q": ["advertiser_id", "profile_username", "query_entity", "filtering", "page", "page_size"]}),
-        "tiktokAdsUpdateBcAssetGroup": ("PATCH", "/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups/{asset_group_id}", {"q": ["advertiser_id", "profile_username"], "b": ["update_entity", "asset_group_name", "action", "assets", "members", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsListBcAssets": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets", {"q": ["advertiser_id", "profile_username", "asset_type", "filtering", "page", "page_size"]}),
-        "tiktokAdsListBcAssetsAdmin": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/admin", {"q": ["advertiser_id", "profile_username", "asset_type", "filtering", "page", "page_size"]}),
-        "tiktokAdsAssignBcAsset": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/assign", {"q": ["advertiser_id", "profile_username"], "b": ["user_id", "asset_type", "asset_id", "advertiser_role", "catalog_role", "form_library_role", "tt_account_roles", "business_account_roles", "store_role", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsDeleteBcAssets": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/delete", {"q": ["advertiser_id", "profile_username"], "b": ["asset_ids", "asset_type", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
-        "tiktokAdsListBcAssetMembers": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/members", {"q": ["advertiser_id", "profile_username", "asset_type", "asset_id", "page", "page_size", "filtering"]}),
-        "tiktokAdsListBcAssetPartners": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/partners", {"q": ["advertiser_id", "profile_username", "asset_type", "asset_id", "filtering", "page", "page_size"]}),
-        "tiktokAdsUnassignBcAsset": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/unassign", {"q": ["advertiser_id", "profile_username"], "b": ["user_id", "asset_type", "asset_id", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
-        "tiktokAdsGetBusinessCenterBalance": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/balance", {"q": ["advertiser_id", "profile_username", "payment_portfolio_id"]}),
-        "tiktokAdsListBcBillingGroups": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/billing-groups", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size"]}),
-        "tiktokAdsCreateBcBillingGroup": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/billing-groups", {"q": ["advertiser_id", "profile_username"], "b": ["billing_group_name", "advertiser_ids", "billing_group_emails", "is_primary", "billing_group_type", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
-        "tiktokAdsUpdateBcBillingGroup": ("PATCH", "/uploadposts/ads/tiktok/business-centers/{bc_id}/billing-groups/{billing_group_id}", {"q": ["advertiser_id", "profile_username"], "b": ["new_billing_group_name", "new_billing_group_emails", "add_advertiser_ids", "delete_advertiser_ids", "is_primary", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
-        "tiktokAdsListBcBillingGroupAdvertisers": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/billing-groups/{billing_group_id}/advertisers", {"q": ["advertiser_id", "profile_username", "page", "page_size"]}),
-        "tiktokAdsListAdAccountBudgetChanges": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/budget-changes", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size"]}),
-        "tiktokAdsUploadBcCertificate": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/certificates", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "idempotency_key", "image_file"], "f": ["image_file"], "mp": True}),
-        "tiktokAdsListBusinessCenterCosts": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/costs", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size"]}),
-        "tiktokAdsListBcIndustries": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/industries", {"q": ["advertiser_id", "profile_username", "lang"]}),
-        "tiktokAdsListBusinessCenterInvoiceTasks": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoice-tasks", {"q": ["advertiser_id", "profile_username", "page", "page_size"]}),
-        "tiktokAdsCreateBusinessCenterInvoiceTask": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoice-tasks", {"q": ["advertiser_id", "profile_username"], "b": ["download_type", "invoice_id", "filtering", "profile_username"]}),
-        "tiktokAdsGetBusinessCenterInvoiceTask": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoice-tasks/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsListBusinessCenterInvoices": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoices", {"q": ["advertiser_id", "profile_username", "invoice_id", "invoice_title", "invoice_types", "pay_statuses", "start_time", "end_time", "page", "page_size"]}),
-        "tiktokAdsGetBusinessCenterUnpaidAmount": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoices/unpaid", {"q": ["advertiser_id", "profile_username", "invoice_type"]}),
-        "tiktokAdsDownloadBusinessCenterInvoice": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoices/{invoice_id}/download", {"q": ["advertiser_id", "profile_username"], "raw": 'binary'}),
-        "tiktokAdsListBcMembers": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/members", {"q": ["advertiser_id", "profile_username", "page", "page_size", "filtering"]}),
-        "tiktokAdsUpdateBcMember": ("PATCH", "/uploadposts/ads/tiktok/business-centers/{bc_id}/members", {"q": ["advertiser_id", "profile_username"], "b": ["user_id", "user_role", "user_name", "ext_user_role", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsDeleteBcMember": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/members/delete", {"q": ["advertiser_id", "profile_username"], "b": ["user_id", "user_email", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
-        "tiktokAdsInviteBcMembers": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/members/invite", {"q": ["advertiser_id", "profile_username"], "b": ["emails", "user_role", "asset_ids", "advertiser_role", "ext_user_role", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsCreateBcOrganizationAccount": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/organization-accounts", {"q": ["advertiser_id", "profile_username"], "b": ["display_name", "handle", "operating_region_code", "qualification_info", "advertiser_id", "profile_username", "idempotency_key", "profile_image"], "f": ["profile_image"]}),
-        "tiktokAdsListBcPartners": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/partners", {"q": ["advertiser_id", "profile_username", "page", "page_size", "filtering"]}),
-        "tiktokAdsAddBcPartner": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/partners", {"q": ["advertiser_id", "profile_username"], "b": ["partner_id", "asset_type", "asset_ids", "advertiser_role", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsDeleteBcPartnerAssets": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/partners/assets/delete", {"q": ["advertiser_id", "profile_username"], "b": ["partner_id", "asset_type", "asset_ids", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
-        "tiktokAdsDeleteBcPartner": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/partners/delete", {"q": ["advertiser_id", "profile_username"], "b": ["partner_id", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
-        "tiktokAdsListBcPartnerAssets": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/partners/{partner_id}/assets", {"q": ["advertiser_id", "profile_username", "asset_type", "share_type", "filtering", "page", "page_size"]}),
-        "tiktokAdsListBcPixelLinks": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/pixels/links", {"q": ["advertiser_id", "profile_username", "pixel_code"]}),
-        "tiktokAdsUpdateBcPixelLinks": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/pixels/links", {"q": ["advertiser_id", "profile_username"], "b": ["pixel_code", "advertiser_ids", "relation_status", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsTransferBcPixel": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/pixels/transfer", {"q": ["advertiser_id", "profile_username"], "b": ["pixel_code", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
-        "tiktokAdsListBcQualifications": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/qualifications", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size"]}),
-        "tiktokAdsListBcTiktokAccountAdvertisers": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/advertisers", {"q": ["advertiser_id", "profile_username", "asset_id", "asset_type", "page", "page_size"]}),
-        "tiktokAdsAssignBcTiktokAccountAdvertiser": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/advertisers/assign", {"q": ["advertiser_id", "profile_username"], "b": ["asset_type", "asset_id", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsUnassignBcTiktokAccountAdvertiser": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/advertisers/unassign", {"q": ["advertiser_id", "profile_username"], "b": ["asset_id", "asset_type", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
-        "tiktokAdsGetBcTiktokAccountAuthorizationUrl": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/authorization-url", {"q": ["advertiser_id", "profile_username"], "b": ["is_ads_only_mode", "advertiser_id", "profile_username"]}),
-        "tiktokAdsLinkBcTiktokAccount": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/link", {"q": ["advertiser_id", "profile_username"], "b": ["linking_method", "permission_level", "permission_detail", "tt_account_handle", "asset_id", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsUnlinkBcTiktokAccount": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/unlink", {"q": ["advertiser_id", "profile_username"], "b": ["asset_ids", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
-        "tiktokAdsListBusinessCenterTransactions": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/transactions", {"q": ["advertiser_id", "profile_username", "transaction_level", "filtering", "page", "page_size", "start_date", "end_date"]}),
-        "tiktokAdsBusinessCenterTransfer": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/transfer", {"q": ["advertiser_id", "profile_username"], "b": ["transfer_level", "advertiser_id", "payment_portfolio_id", "transfer_type", "amount_info", "cash_amount", "grant_amount", "request_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsCheckBcUnionpay": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/unionpay/check", {"q": ["advertiser_id", "profile_username", "license_no"]}),
-        "tiktokAdsSubmitBcUnionpay": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/unionpay/submit", {"q": ["advertiser_id", "profile_username"], "b": ["representative_name", "representative_document_type", "representative_id", "unionpay_account", "representative_phone_number", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsGetTerms": ("GET", "/uploadposts/ads/tiktok/terms", {"q": ["advertiser_id", "profile_username", "lang", "term_type"]}),
-        "tiktokAdsSignTerms": ("POST", "/uploadposts/ads/tiktok/terms/sign", {"q": ["advertiser_id", "profile_username"], "b": ["term_type", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsGetTermsStatus": ("GET", "/uploadposts/ads/tiktok/terms/status", {"q": ["advertiser_id", "profile_username", "term_type"]}),
-        "tiktokAdsGetUser": ("GET", "/uploadposts/ads/tiktok/user", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsListBlockedWords": ("GET", "/uploadposts/ads/tiktok/blocked-words", {"q": ["advertiser_id", "profile_username", "page_info"]}),
-        "tiktokAdsCreateBlockedWords": ("POST", "/uploadposts/ads/tiktok/blocked-words", {"q": ["advertiser_id", "profile_username"], "b": ["blocked_words", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsUpdateBlockedWord": ("PATCH", "/uploadposts/ads/tiktok/blocked-words", {"q": ["advertiser_id", "profile_username"], "b": ["old_word", "new_word", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsCheckBlockedWords": ("GET", "/uploadposts/ads/tiktok/blocked-words/check", {"q": ["advertiser_id", "profile_username", "blocked_words"]}),
-        "tiktokAdsDeleteBlockedWords": ("POST", "/uploadposts/ads/tiktok/blocked-words/delete", {"q": ["advertiser_id", "profile_username"], "b": ["blocked_words", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsCreateBlockedWordExport": ("POST", "/uploadposts/ads/tiktok/blocked-words/exports", {"q": ["advertiser_id", "profile_username"], "b": ["blocked_words", "lang", "advertiser_id", "profile_username"]}),
-        "tiktokAdsGetBlockedWordExport": ("GET", "/uploadposts/ads/tiktok/blocked-words/exports/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsDownloadBlockedWordExport": ("GET", "/uploadposts/ads/tiktok/blocked-words/exports/{task_id}/download", {"q": ["advertiser_id", "profile_username"], "raw": 'text'}),
-        "tiktokAdsListAdComments": ("GET", "/uploadposts/ads/tiktok/comments", {"q": ["advertiser_id", "profile_username", "comment_type", "search_field", "search_value", "sort_field", "sort_type", "start_time", "end_time", "page_size", "page"]}),
-        "tiktokAdsDeleteAdComment": ("POST", "/uploadposts/ads/tiktok/comments/delete", {"q": ["advertiser_id", "profile_username"], "b": ["ad_id", "tiktok_item_id", "comment_id", "identity_type", "identity_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsCreateAdCommentExport": ("POST", "/uploadposts/ads/tiktok/comments/exports", {"q": ["advertiser_id", "profile_username"], "b": ["comment_status", "comment_type", "search_field", "search_value", "comment_ids", "sort_field", "sort_type", "start_time", "end_time", "lang", "advertiser_id", "profile_username"]}),
-        "tiktokAdsGetAdCommentExport": ("GET", "/uploadposts/ads/tiktok/comments/exports/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsDownloadAdCommentExport": ("GET", "/uploadposts/ads/tiktok/comments/exports/{task_id}/download", {"q": ["advertiser_id", "profile_username"], "raw": 'text'}),
-        "tiktokAdsListRelatedAdComments": ("GET", "/uploadposts/ads/tiktok/comments/related", {"q": ["advertiser_id", "profile_username", "comment_id", "comment_type", "original_comment_id", "page_size", "page"]}),
-        "tiktokAdsReplyToAdComment": ("POST", "/uploadposts/ads/tiktok/comments/reply", {"q": ["advertiser_id", "profile_username"], "b": ["ad_id", "tiktok_item_id", "comment_id", "comment_type", "text", "identity_type", "identity_id", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsUpdateAdCommentStatus": ("POST", "/uploadposts/ads/tiktok/comments/status", {"q": ["advertiser_id", "profile_username"], "b": ["comment_ids", "operation", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsListLeadFormLibraries": ("GET", "/uploadposts/ads/tiktok/lead-forms/libraries", {"q": ["advertiser_id", "profile_username", "page", "page_size"]}),
-        "tiktokAdsTransferLeadsToBusinessCenter": ("POST", "/uploadposts/ads/tiktok/lead-forms/libraries/transfer", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsGetLeadFormFields": ("GET", "/uploadposts/ads/tiktok/lead-forms/{page_id}/fields", {"q": ["advertiser_id", "profile_username"]}),
-        "tiktokAdsGetLead": ("GET", "/uploadposts/ads/tiktok/leads", {"q": ["advertiser_id", "profile_username", "lead_source", "library_id", "page_id"]}),
-        "tiktokAdsGetLeadFields": ("GET", "/uploadposts/ads/tiktok/leads/fields", {"q": ["advertiser_id", "profile_username", "lead_source", "library_id", "page_id"]}),
-        "tiktokAdsCreateLeadDownloadTask": ("POST", "/uploadposts/ads/tiktok/leads/tasks", {"q": ["advertiser_id", "profile_username"], "b": ["library_id", "ad_id", "page_id", "task_id", "advertiser_id", "profile_username", "lead_region"]}),
-        "tiktokAdsGetLeadDownloadTask": ("GET", "/uploadposts/ads/tiktok/leads/tasks/{task_id}", {"q": ["advertiser_id", "profile_username", "library_id", "ad_id", "page_id", "lead_region"]}),
-        "tiktokAdsDownloadLeads": ("GET", "/uploadposts/ads/tiktok/leads/tasks/{task_id}/download", {"q": ["advertiser_id", "profile_username", "library_id", "lead_region"], "raw": 'binary'}),
-        "tiktokAdsGetTestLead": ("GET", "/uploadposts/ads/tiktok/leads/test", {"q": ["advertiser_id", "profile_username", "lead_source", "library_id", "page_id"]}),
-        "tiktokAdsCreateTestLead": ("POST", "/uploadposts/ads/tiktok/leads/test", {"q": ["advertiser_id", "profile_username"], "b": ["lead_source", "library_id", "page_id", "advertiser_id", "profile_username"]}),
-        "tiktokAdsDeleteTestLead": ("POST", "/uploadposts/ads/tiktok/leads/test/delete", {"q": ["advertiser_id", "profile_username"], "b": ["library_id", "lead_id", "advertiser_id", "profile_username", "confirm"]}),
-        "tiktokAdsListRules": ("GET", "/uploadposts/ads/tiktok/rules", {"q": ["advertiser_id", "profile_username", "filtering", "tzone", "page", "page_size", "rule_ids"]}),
-        "tiktokAdsCreateRules": ("POST", "/uploadposts/ads/tiktok/rules", {"q": ["advertiser_id", "profile_username"], "b": ["rules", "lang", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsUpdateRules": ("PATCH", "/uploadposts/ads/tiktok/rules", {"q": ["advertiser_id", "profile_username"], "b": ["rules", "lang", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsBindRules": ("POST", "/uploadposts/ads/tiktok/rules/bind", {"q": ["advertiser_id", "profile_username"], "b": ["bind_info", "lang", "advertiser_id", "profile_username", "idempotency_key"]}),
-        "tiktokAdsListRuleResults": ("GET", "/uploadposts/ads/tiktok/rules/results", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size", "lang"]}),
-        "tiktokAdsGetRuleResult": ("GET", "/uploadposts/ads/tiktok/rules/results/{result_id}", {"q": ["advertiser_id", "profile_username", "lang", "rule_id", "result_detail"]}),
-        "tiktokAdsUpdateRuleStatus": ("POST", "/uploadposts/ads/tiktok/rules/status", {"q": ["advertiser_id", "profile_username"], "b": ["rule_ids", "operate_type", "lang", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
-        "tiktokAdsListWelcomeMessages": ("GET", "/uploadposts/ads/tiktok/welcome-messages", {"q": ["advertiser_id", "profile_username", "auto_message_type", "auto_message_id", "page", "page_size"]}),
-        "tiktokAdsCreateWelcomeMessage": ("POST", "/uploadposts/ads/tiktok/welcome-messages", {"q": ["advertiser_id", "profile_username"], "b": ["auto_message_type", "welcome_message", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "getTiktokAdsOpenUrl": ("GET", "/uploadposts/ads/tiktok/open-url", {"q": ["advertiser_id", "profile_username", "url", "url_type"]}),
+        "listTiktokAdsPhoneRegionCodes": ("GET", "/uploadposts/ads/tiktok/phone-region-codes", {"q": ["advertiser_id", "profile_username"]}),
+        "listTiktokAdsSavedAudiences": ("GET", "/uploadposts/ads/tiktok/saved-audiences", {"q": ["advertiser_id", "profile_username", "saved_audience_ids"]}),
+        "createTiktokAdsSavedAudience": ("POST", "/uploadposts/ads/tiktok/saved-audiences", {"q": ["advertiser_id", "profile_username"], "b": ["saved_audience_name", "location_ids", "gender", "age_groups", "languages", "audience_ids", "excluded_audience_ids", "interest_category_ids", "interest_keyword_ids", "actions", "operating_systems", "min_android_version", "min_ios_version", "device_model_ids", "network_types", "carrier_ids", "device_price_ranges", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "deleteTiktokAdsSavedAudiences": ("POST", "/uploadposts/ads/tiktok/saved-audiences/delete", {"q": ["advertiser_id", "profile_username"], "b": ["saved_audience_ids", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "listTiktokAdsShowcaseIdentities": ("GET", "/uploadposts/ads/tiktok/showcase/identities", {"q": ["advertiser_id", "profile_username"]}),
+        "listTiktokAdsShowcaseProducts": ("GET", "/uploadposts/ads/tiktok/showcase/products", {"q": ["advertiser_id", "profile_username", "identity_id", "identity_type", "identity_authorized_bc_id", "region_codes", "filtering", "page", "page_size"]}),
+        "listTiktokAdsShowcaseRegions": ("GET", "/uploadposts/ads/tiktok/showcase/regions", {"q": ["advertiser_id", "profile_username", "identity_id", "identity_type", "identity_authorized_bc_id"]}),
+        "listTiktokAdsStores": ("GET", "/uploadposts/ads/tiktok/stores", {"q": ["advertiser_id", "profile_username", "store_id", "store_type"]}),
+        "listTiktokAdsStoreProducts": ("GET", "/uploadposts/ads/tiktok/stores/{store_id}/products", {"q": ["advertiser_id", "profile_username", "bc_id", "filtering", "sort_field", "sort_type", "page", "page_size"]}),
+        "listTiktokAdsActionCategories": ("GET", "/uploadposts/ads/tiktok/targeting/actions", {"q": ["advertiser_id", "profile_username", "special_industries", "language"]}),
+        "listTiktokAdsCarriers": ("GET", "/uploadposts/ads/tiktok/targeting/carriers", {"q": ["advertiser_id", "profile_username"]}),
+        "listTiktokAdsContentExclusions": ("GET", "/uploadposts/ads/tiktok/targeting/content-exclusions", {"q": ["advertiser_id", "profile_username", "objective_type", "brand_safety_type"]}),
+        "getTiktokAdsContentExclusions": ("GET", "/uploadposts/ads/tiktok/targeting/content-exclusions/info", {"q": ["advertiser_id", "profile_username", "category_ids"]}),
+        "listTiktokAdsContextualTags": ("GET", "/uploadposts/ads/tiktok/targeting/contextual-tags", {"q": ["advertiser_id", "profile_username", "objective_type", "region_codes", "brand_safety_type", "rf_campaign_type"]}),
+        "getTiktokAdsContextualTags": ("GET", "/uploadposts/ads/tiktok/targeting/contextual-tags/info", {"q": ["advertiser_id", "profile_username", "contextual_tag_ids"]}),
+        "listTiktokAdsDeviceModels": ("GET", "/uploadposts/ads/tiktok/targeting/device-models", {"q": ["advertiser_id", "profile_username"]}),
+        "listTiktokAdsTargetingHashtags": ("GET", "/uploadposts/ads/tiktok/targeting/hashtags", {"q": ["advertiser_id", "profile_username", "ids", "keywords", "operator", "keyword_ids"]}),
+        "listTiktokAdsInterestKeywords": ("GET", "/uploadposts/ads/tiktok/targeting/interest-keywords", {"q": ["advertiser_id", "profile_username", "ids", "keywords", "keyword", "mode", "language", "limit", "audience_type", "keyword_query", "filtering"]}),
+        "listTiktokAdsIsps": ("GET", "/uploadposts/ads/tiktok/targeting/isps", {"q": ["advertiser_id", "profile_username", "location_ids", "scene"]}),
+        "listTiktokAdsTargetingLanguages": ("GET", "/uploadposts/ads/tiktok/targeting/languages", {"q": ["advertiser_id", "profile_username"]}),
+        "getTiktokAdsLocationTargetingInfo": ("POST", "/uploadposts/ads/tiktok/targeting/locations/info", {"q": ["advertiser_id", "profile_username"], "b": ["scene", "targeting_ids", "objective_type", "promotion_type", "placements", "operating_system", "brand_safety_type", "brand_safety_partner", "advertiser_id", "profile_username"]}),
+        "searchTiktokAdsLocationTargeting": ("POST", "/uploadposts/ads/tiktok/targeting/locations/search", {"q": ["advertiser_id", "profile_username"], "b": ["objective_type", "promotion_type", "placements", "search_type", "keywords", "geo_types", "region_codes", "operating_system", "brand_safety_type", "brand_safety_partner", "advertiser_id", "profile_username"]}),
+        "listTiktokAdsOsVersions": ("GET", "/uploadposts/ads/tiktok/targeting/os-versions", {"q": ["advertiser_id", "profile_username", "os_type"]}),
+        "recommendTiktokAdsTargetingCategories": ("POST", "/uploadposts/ads/tiktok/targeting/recommendations", {"q": ["advertiser_id", "profile_username"], "b": ["region_codes", "app_id", "advertiser_id", "profile_username"]}),
+        "listTiktokAdsTargetingRegions": ("GET", "/uploadposts/ads/tiktok/targeting/regions", {"q": ["advertiser_id", "profile_username", "language"]}),
+        "searchTiktokAdsTargeting": ("GET", "/uploadposts/ads/tiktok/targeting/search", {"q": ["advertiser_id", "profile_username", "targeting_type", "sub_targeting_types", "search_keywords", "language", "filtering"]}),
+        "listTiktokAdsTimezones": ("GET", "/uploadposts/ads/tiktok/timezones", {"q": ["advertiser_id", "profile_username"]}),
+        "getTiktokAdsAccountBalance": ("GET", "/uploadposts/ads/tiktok/account/balance", {"q": ["advertiser_id", "profile_username", "bc_id", "fields", "filtering", "page", "page_size"]}),
+        "listTiktokAdsAccountTransactions": ("GET", "/uploadposts/ads/tiktok/account/transactions", {"q": ["advertiser_id", "profile_username", "bc_id", "filtering", "page", "page_size"]}),
+        "listTiktokAdsAdNetworkAudiencePackages": ("GET", "/uploadposts/ads/tiktok/ad-network/audience-packages", {"q": ["advertiser_id", "profile_username"]}),
+        "getTiktokAdsAdNetworkBlockList": ("GET", "/uploadposts/ads/tiktok/ad-network/block-list", {"q": ["advertiser_id", "profile_username"]}),
+        "updateTiktokAdsAdNetworkBlockList": ("PATCH", "/uploadposts/ads/tiktok/ad-network/block-list", {"q": ["advertiser_id", "profile_username"], "b": ["add_app_list", "delete_app_list", "clear_old_app", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "getTiktokAdsAssetBindingQuota": ("GET", "/uploadposts/ads/tiktok/assets/binding-quota", {"q": ["advertiser_id", "profile_username", "asset_id", "asset_type"]}),
+        "listTiktokAdsBusinessCenters": ("GET", "/uploadposts/ads/tiktok/business-centers", {"q": ["advertiser_id", "profile_username", "bc_id", "page", "page_size"]}),
+        "createTiktokAdsBusinessCenterAccessRequest": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/access-requests", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_ids", "advertiser_role", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "getTiktokAdsBusinessCenterActivityLog": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/activity-log", {"q": ["advertiser_id", "profile_username", "filtering", "lang", "sort_field", "sort_type", "page", "page_size"]}),
+        "getTiktokAdsBusinessCenterAdvertiserAttributes": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/advertiser-attributes", {"q": ["advertiser_id", "profile_username"]}),
+        "createTiktokAdsBusinessCenterAdvertiser": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/advertisers", {"q": ["advertiser_id", "profile_username"], "b": ["tied_to_billing_group", "advertiser_info", "customer_info", "qualification_info", "contact_info", "billing_info", "billing_group_info", "payment_info", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "disableTiktokAdsBusinessCenterAdvertiser": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/advertisers/{target_advertiser_id}/disable", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "listTiktokAdsBusinessCenterAssetGroups": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size"]}),
+        "createTiktokAdsBusinessCenterAssetGroup": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups", {"q": ["advertiser_id", "profile_username"], "b": ["asset_group_name", "assets", "members", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "deleteTiktokAdsBusinessCenterAssetGroups": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups/delete", {"q": ["advertiser_id", "profile_username"], "b": ["asset_group_ids", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "getTiktokAdsBusinessCenterAssetGroup": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups/{asset_group_id}", {"q": ["advertiser_id", "profile_username", "query_entity", "filtering", "page", "page_size"]}),
+        "updateTiktokAdsBusinessCenterAssetGroup": ("PATCH", "/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups/{asset_group_id}", {"q": ["advertiser_id", "profile_username"], "b": ["update_entity", "asset_group_name", "action", "assets", "members", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "listTiktokAdsBusinessCenterAssets": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets", {"q": ["advertiser_id", "profile_username", "asset_type", "filtering", "page", "page_size"]}),
+        "listTiktokAdsBusinessCenterAdminAssets": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/admin", {"q": ["advertiser_id", "profile_username", "asset_type", "filtering", "page", "page_size"]}),
+        "assignTiktokAdsBusinessCenterAsset": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/assign", {"q": ["advertiser_id", "profile_username"], "b": ["user_id", "asset_type", "asset_id", "advertiser_role", "catalog_role", "form_library_role", "tt_account_roles", "business_account_roles", "store_role", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "deleteTiktokAdsBusinessCenterAssets": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/delete", {"q": ["advertiser_id", "profile_username"], "b": ["asset_ids", "asset_type", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "listTiktokAdsBusinessCenterAssetMembers": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/members", {"q": ["advertiser_id", "profile_username", "asset_type", "asset_id", "page", "page_size", "filtering"]}),
+        "listTiktokAdsBusinessCenterAssetPartners": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/partners", {"q": ["advertiser_id", "profile_username", "asset_type", "asset_id", "filtering", "page", "page_size"]}),
+        "unassignTiktokAdsBusinessCenterAsset": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/unassign", {"q": ["advertiser_id", "profile_username"], "b": ["user_id", "asset_type", "asset_id", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "getTiktokAdsBusinessCenterBalance": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/balance", {"q": ["advertiser_id", "profile_username", "payment_portfolio_id"]}),
+        "listTiktokAdsBusinessCenterBillingGroups": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/billing-groups", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size"]}),
+        "createTiktokAdsBusinessCenterBillingGroup": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/billing-groups", {"q": ["advertiser_id", "profile_username"], "b": ["billing_group_name", "advertiser_ids", "billing_group_emails", "is_primary", "billing_group_type", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "updateTiktokAdsBusinessCenterBillingGroup": ("PATCH", "/uploadposts/ads/tiktok/business-centers/{bc_id}/billing-groups/{billing_group_id}", {"q": ["advertiser_id", "profile_username"], "b": ["new_billing_group_name", "new_billing_group_emails", "add_advertiser_ids", "delete_advertiser_ids", "is_primary", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "listTiktokAdsBusinessCenterBillingGroupAdvertisers": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/billing-groups/{billing_group_id}/advertisers", {"q": ["advertiser_id", "profile_username", "page", "page_size"]}),
+        "listTiktokAdsAdAccountBudgetChanges": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/budget-changes", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size"]}),
+        "uploadTiktokAdsBusinessCenterCertificate": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/certificates", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "idempotency_key", "image_file"], "f": ["image_file"], "mp": True}),
+        "listTiktokAdsBusinessCenterCosts": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/costs", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size"]}),
+        "listTiktokAdsBusinessCenterIndustries": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/industries", {"q": ["advertiser_id", "profile_username", "lang"]}),
+        "listTiktokAdsBusinessCenterInvoiceTasks": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoice-tasks", {"q": ["advertiser_id", "profile_username", "page", "page_size"]}),
+        "createTiktokAdsBusinessCenterInvoiceTask": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoice-tasks", {"q": ["advertiser_id", "profile_username"], "b": ["download_type", "invoice_id", "filtering", "profile_username"]}),
+        "getTiktokAdsBusinessCenterInvoiceTask": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoice-tasks/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "listTiktokAdsBusinessCenterInvoices": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoices", {"q": ["advertiser_id", "profile_username", "invoice_id", "invoice_title", "invoice_types", "pay_statuses", "start_time", "end_time", "page", "page_size"]}),
+        "getTiktokAdsBusinessCenterUnpaidAmount": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoices/unpaid", {"q": ["advertiser_id", "profile_username", "invoice_type"]}),
+        "downloadTiktokAdsBusinessCenterInvoice": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoices/{invoice_id}/download", {"q": ["advertiser_id", "profile_username"], "raw": 'binary'}),
+        "listTiktokAdsBusinessCenterMembers": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/members", {"q": ["advertiser_id", "profile_username", "page", "page_size", "filtering"]}),
+        "updateTiktokAdsBusinessCenterMember": ("PATCH", "/uploadposts/ads/tiktok/business-centers/{bc_id}/members", {"q": ["advertiser_id", "profile_username"], "b": ["user_id", "user_role", "user_name", "ext_user_role", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "deleteTiktokAdsBusinessCenterMember": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/members/delete", {"q": ["advertiser_id", "profile_username"], "b": ["user_id", "user_email", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "inviteTiktokAdsBusinessCenterMembers": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/members/invite", {"q": ["advertiser_id", "profile_username"], "b": ["emails", "user_role", "asset_ids", "advertiser_role", "ext_user_role", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "createTiktokAdsBusinessCenterOrganizationAccount": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/organization-accounts", {"q": ["advertiser_id", "profile_username"], "b": ["display_name", "handle", "operating_region_code", "qualification_info", "advertiser_id", "profile_username", "idempotency_key", "profile_image"], "f": ["profile_image"]}),
+        "listTiktokAdsBusinessCenterPartners": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/partners", {"q": ["advertiser_id", "profile_username", "page", "page_size", "filtering"]}),
+        "addTiktokAdsBusinessCenterPartner": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/partners", {"q": ["advertiser_id", "profile_username"], "b": ["partner_id", "asset_type", "asset_ids", "advertiser_role", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "deleteTiktokAdsBusinessCenterPartnerAssets": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/partners/assets/delete", {"q": ["advertiser_id", "profile_username"], "b": ["partner_id", "asset_type", "asset_ids", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "deleteTiktokAdsBusinessCenterPartner": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/partners/delete", {"q": ["advertiser_id", "profile_username"], "b": ["partner_id", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "listTiktokAdsBusinessCenterPartnerAssets": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/partners/{partner_id}/assets", {"q": ["advertiser_id", "profile_username", "asset_type", "share_type", "filtering", "page", "page_size"]}),
+        "listTiktokAdsBusinessCenterPixelLinks": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/pixels/links", {"q": ["advertiser_id", "profile_username", "pixel_code"]}),
+        "updateTiktokAdsBusinessCenterPixelLinks": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/pixels/links", {"q": ["advertiser_id", "profile_username"], "b": ["pixel_code", "advertiser_ids", "relation_status", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "transferTiktokAdsBusinessCenterPixel": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/pixels/transfer", {"q": ["advertiser_id", "profile_username"], "b": ["pixel_code", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "listTiktokAdsBusinessCenterQualifications": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/qualifications", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size"]}),
+        "listTiktokAdsBusinessCenterTiktokAccountAdvertisers": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/advertisers", {"q": ["advertiser_id", "profile_username", "asset_id", "asset_type", "page", "page_size"]}),
+        "assignTiktokAdsBusinessCenterTiktokAccountAdvertiser": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/advertisers/assign", {"q": ["advertiser_id", "profile_username"], "b": ["asset_type", "asset_id", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "unassignTiktokAdsBusinessCenterTiktokAccountAdvertiser": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/advertisers/unassign", {"q": ["advertiser_id", "profile_username"], "b": ["asset_id", "asset_type", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "getTiktokAdsBusinessCenterTiktokAccountAuthorizationUrl": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/authorization-url", {"q": ["advertiser_id", "profile_username"], "b": ["is_ads_only_mode", "advertiser_id", "profile_username"]}),
+        "linkTiktokAdsBusinessCenterTiktokAccount": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/link", {"q": ["advertiser_id", "profile_username"], "b": ["linking_method", "permission_level", "permission_detail", "tt_account_handle", "asset_id", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "unlinkTiktokAdsBusinessCenterTiktokAccount": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/unlink", {"q": ["advertiser_id", "profile_username"], "b": ["asset_ids", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "listTiktokAdsBusinessCenterTransactions": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/transactions", {"q": ["advertiser_id", "profile_username", "transaction_level", "filtering", "page", "page_size", "start_date", "end_date"]}),
+        "transferTiktokAdsBusinessCenterFunds": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/transfer", {"q": ["advertiser_id", "profile_username"], "b": ["transfer_level", "advertiser_id", "payment_portfolio_id", "transfer_type", "amount_info", "cash_amount", "grant_amount", "request_id", "profile_username", "confirm", "idempotency_key"]}),
+        "checkTiktokAdsBusinessCenterUnionpay": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/unionpay/check", {"q": ["advertiser_id", "profile_username", "license_no"]}),
+        "submitTiktokAdsBusinessCenterUnionpay": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/unionpay/submit", {"q": ["advertiser_id", "profile_username"], "b": ["representative_name", "representative_document_type", "representative_id", "unionpay_account", "representative_phone_number", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "getTiktokAdsTerms": ("GET", "/uploadposts/ads/tiktok/terms", {"q": ["advertiser_id", "profile_username", "lang", "term_type"]}),
+        "signTiktokAdsTerms": ("POST", "/uploadposts/ads/tiktok/terms/sign", {"q": ["advertiser_id", "profile_username"], "b": ["term_type", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "getTiktokAdsTermsStatus": ("GET", "/uploadposts/ads/tiktok/terms/status", {"q": ["advertiser_id", "profile_username", "term_type"]}),
+        "getTiktokAdsUser": ("GET", "/uploadposts/ads/tiktok/user", {"q": ["advertiser_id", "profile_username"]}),
+        "listTiktokAdsBlockedWords": ("GET", "/uploadposts/ads/tiktok/blocked-words", {"q": ["advertiser_id", "profile_username", "page_info"]}),
+        "createTiktokAdsBlockedWords": ("POST", "/uploadposts/ads/tiktok/blocked-words", {"q": ["advertiser_id", "profile_username"], "b": ["blocked_words", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "updateTiktokAdsBlockedWord": ("PATCH", "/uploadposts/ads/tiktok/blocked-words", {"q": ["advertiser_id", "profile_username"], "b": ["old_word", "new_word", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "checkTiktokAdsBlockedWords": ("GET", "/uploadposts/ads/tiktok/blocked-words/check", {"q": ["advertiser_id", "profile_username", "blocked_words"]}),
+        "deleteTiktokAdsBlockedWords": ("POST", "/uploadposts/ads/tiktok/blocked-words/delete", {"q": ["advertiser_id", "profile_username"], "b": ["blocked_words", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "createTiktokAdsBlockedWordExport": ("POST", "/uploadposts/ads/tiktok/blocked-words/exports", {"q": ["advertiser_id", "profile_username"], "b": ["blocked_words", "lang", "advertiser_id", "profile_username"]}),
+        "getTiktokAdsBlockedWordExport": ("GET", "/uploadposts/ads/tiktok/blocked-words/exports/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "downloadTiktokAdsBlockedWordExport": ("GET", "/uploadposts/ads/tiktok/blocked-words/exports/{task_id}/download", {"q": ["advertiser_id", "profile_username"], "raw": 'text'}),
+        "listTiktokAdsAdComments": ("GET", "/uploadposts/ads/tiktok/comments", {"q": ["advertiser_id", "profile_username", "comment_type", "search_field", "search_value", "sort_field", "sort_type", "start_time", "end_time", "page_size", "page"]}),
+        "deleteTiktokAdsAdComment": ("POST", "/uploadposts/ads/tiktok/comments/delete", {"q": ["advertiser_id", "profile_username"], "b": ["ad_id", "tiktok_item_id", "comment_id", "identity_type", "identity_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "createTiktokAdsAdCommentExport": ("POST", "/uploadposts/ads/tiktok/comments/exports", {"q": ["advertiser_id", "profile_username"], "b": ["comment_status", "comment_type", "search_field", "search_value", "comment_ids", "sort_field", "sort_type", "start_time", "end_time", "lang", "advertiser_id", "profile_username"]}),
+        "getTiktokAdsAdCommentExport": ("GET", "/uploadposts/ads/tiktok/comments/exports/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "downloadTiktokAdsAdCommentExport": ("GET", "/uploadposts/ads/tiktok/comments/exports/{task_id}/download", {"q": ["advertiser_id", "profile_username"], "raw": 'text'}),
+        "listTiktokAdsRelatedAdComments": ("GET", "/uploadposts/ads/tiktok/comments/related", {"q": ["advertiser_id", "profile_username", "comment_id", "comment_type", "original_comment_id", "page_size", "page"]}),
+        "replyTiktokAdsToAdComment": ("POST", "/uploadposts/ads/tiktok/comments/reply", {"q": ["advertiser_id", "profile_username"], "b": ["ad_id", "tiktok_item_id", "comment_id", "comment_type", "text", "identity_type", "identity_id", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "updateTiktokAdsAdCommentStatus": ("POST", "/uploadposts/ads/tiktok/comments/status", {"q": ["advertiser_id", "profile_username"], "b": ["comment_ids", "operation", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "listTiktokAdsLeadFormLibraries": ("GET", "/uploadposts/ads/tiktok/lead-forms/libraries", {"q": ["advertiser_id", "profile_username", "page", "page_size"]}),
+        "transferTiktokAdsLeadsToBusinessCenter": ("POST", "/uploadposts/ads/tiktok/lead-forms/libraries/transfer", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "getTiktokAdsLeadFormFields": ("GET", "/uploadposts/ads/tiktok/lead-forms/{page_id}/fields", {"q": ["advertiser_id", "profile_username"]}),
+        "getTiktokAdsLead": ("GET", "/uploadposts/ads/tiktok/leads", {"q": ["advertiser_id", "profile_username", "lead_source", "library_id", "page_id"]}),
+        "getTiktokAdsLeadFields": ("GET", "/uploadposts/ads/tiktok/leads/fields", {"q": ["advertiser_id", "profile_username", "lead_source", "library_id", "page_id"]}),
+        "createTiktokAdsLeadDownloadTask": ("POST", "/uploadposts/ads/tiktok/leads/tasks", {"q": ["advertiser_id", "profile_username"], "b": ["library_id", "ad_id", "page_id", "task_id", "advertiser_id", "profile_username", "lead_region"]}),
+        "getTiktokAdsLeadDownloadTask": ("GET", "/uploadposts/ads/tiktok/leads/tasks/{task_id}", {"q": ["advertiser_id", "profile_username", "library_id", "ad_id", "page_id", "lead_region"]}),
+        "downloadTiktokAdsLeads": ("GET", "/uploadposts/ads/tiktok/leads/tasks/{task_id}/download", {"q": ["advertiser_id", "profile_username", "library_id", "lead_region"], "raw": 'binary'}),
+        "getTiktokAdsTestLead": ("GET", "/uploadposts/ads/tiktok/leads/test", {"q": ["advertiser_id", "profile_username", "lead_source", "library_id", "page_id"]}),
+        "createTiktokAdsTestLead": ("POST", "/uploadposts/ads/tiktok/leads/test", {"q": ["advertiser_id", "profile_username"], "b": ["lead_source", "library_id", "page_id", "advertiser_id", "profile_username"]}),
+        "deleteTiktokAdsTestLead": ("POST", "/uploadposts/ads/tiktok/leads/test/delete", {"q": ["advertiser_id", "profile_username"], "b": ["library_id", "lead_id", "advertiser_id", "profile_username", "confirm"]}),
+        "listTiktokAdsRules": ("GET", "/uploadposts/ads/tiktok/rules", {"q": ["advertiser_id", "profile_username", "filtering", "tzone", "page", "page_size", "rule_ids"]}),
+        "createTiktokAdsRules": ("POST", "/uploadposts/ads/tiktok/rules", {"q": ["advertiser_id", "profile_username"], "b": ["rules", "lang", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "updateTiktokAdsRules": ("PATCH", "/uploadposts/ads/tiktok/rules", {"q": ["advertiser_id", "profile_username"], "b": ["rules", "lang", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "bindTiktokAdsRules": ("POST", "/uploadposts/ads/tiktok/rules/bind", {"q": ["advertiser_id", "profile_username"], "b": ["bind_info", "lang", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "listTiktokAdsRuleResults": ("GET", "/uploadposts/ads/tiktok/rules/results", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size", "lang"]}),
+        "getTiktokAdsRuleResult": ("GET", "/uploadposts/ads/tiktok/rules/results/{result_id}", {"q": ["advertiser_id", "profile_username", "lang", "rule_id", "result_detail"]}),
+        "updateTiktokAdsRuleStatus": ("POST", "/uploadposts/ads/tiktok/rules/status", {"q": ["advertiser_id", "profile_username"], "b": ["rule_ids", "operate_type", "lang", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "listTiktokAdsWelcomeMessages": ("GET", "/uploadposts/ads/tiktok/welcome-messages", {"q": ["advertiser_id", "profile_username", "auto_message_type", "auto_message_id", "page", "page_size"]}),
+        "createTiktokAdsWelcomeMessage": ("POST", "/uploadposts/ads/tiktok/welcome-messages", {"q": ["advertiser_id", "profile_username"], "b": ["auto_message_type", "welcome_message", "advertiser_id", "profile_username", "idempotency_key"]}),
         "getPhoneNumbersConfig": ("GET", "/uploadposts/phone-numbers/config", {}),
         "listPhoneNumberCountries": ("GET", "/uploadposts/phone-numbers/countries", {}),
         "searchAvailablePhoneNumbers": ("GET", "/uploadposts/phone-numbers/available", {"q": ["country", "number_type", "area_code", "locality", "contains", "sms", "limit"]}),
@@ -11408,7 +11408,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateAccount", params)
+        return self._op("updateTiktokAdsAccount", params)
 
     def boost_tiktok_post(self, goal: str, budget: Dict[str, Any], targeting: Dict[str, Any], **params) -> Dict:
         """Promote an existing TikTok post (Spark Ads).
@@ -12074,10 +12074,11 @@ class UploadPostClient:
         """
         return self._op("listTiktokAdsVideos", params)
 
-    def upload_tiktok_video_creative(self, video_url: str, **params) -> Dict:
+    def upload_tiktok_video_creative(self, **params) -> Dict:
         """Upload a video to the ad account.
 
-        TikTok downloads `video_url` into the ad account's asset library and returns
+        Adds a video to the ad account's asset library: by URL (`video_url`, TikTok
+        downloads it), by `file_id`, or as a multipart `video_file`. It returns
         `video_id` for POST /uploadposts/ads/tiktok/ads.
 
         ``POST /api/uploadposts/ads/tiktok/creatives/videos``
@@ -12090,11 +12091,17 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
                 Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
                 header) is also sent.
-            video_url
+            video_url (str, optional): Public URL TikTok downloads.
             file_name (str, optional)
+            file_id (str, optional): `file_id` from POST
+                /uploadposts/ads/tiktok/files (for files uploaded in chunks or above the
+                direct upload size). Used when no URL is sent.
+            video_file (Any, optional): The file, up to 100 MB (413
+                `tiktok_ads_file_too_large` above: use a URL or `file_id`). Its MD5
+                signature is computed for you.
             **params: Any other API field, by its API name.
         """
-        return self._op("uploadTiktokVideoCreative", params, video_url=video_url)
+        return self._op("uploadTiktokVideoCreative", params)
 
     def list_tiktok_ads_images(self, **params) -> Dict:
         """List or search library images.
@@ -12128,10 +12135,11 @@ class UploadPostClient:
         """
         return self._op("listTiktokAdsImages", params)
 
-    def upload_tiktok_image_creative(self, image_url: str, **params) -> Dict:
+    def upload_tiktok_image_creative(self, **params) -> Dict:
         """Upload an image to the ad account.
 
-        TikTok downloads `image_url` into the ad account's asset library and returns
+        Adds a image to the ad account's asset library: by URL (`image_url`, TikTok
+        downloads it), by `file_id`, or as a multipart `image_file`. It returns
         `image_id` for POST /uploadposts/ads/tiktok/ads.
 
         ``POST /api/uploadposts/ads/tiktok/creatives/images``
@@ -12144,11 +12152,17 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
                 Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
                 header) is also sent.
-            image_url
+            image_url (str, optional): Public URL TikTok downloads.
             file_name (str, optional)
+            file_id (str, optional): `file_id` from POST
+                /uploadposts/ads/tiktok/files (for files uploaded in chunks or above the
+                direct upload size). Used when no URL is sent.
+            image_file (Any, optional): The file, up to 100 MB (413
+                `tiktok_ads_file_too_large` above: use a URL or `file_id`). Its MD5
+                signature is computed for you.
             **params: Any other API field, by its API name.
         """
-        return self._op("uploadTiktokImageCreative", params, image_url=image_url)
+        return self._op("uploadTiktokImageCreative", params)
 
     def list_tiktok_ads_identities(self, **params) -> Dict:
         """List TikTok identities of the ad account.
@@ -12196,7 +12210,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateIdentity", params, display_name=display_name)
+        return self._op("createTiktokAdsIdentity", params, display_name=display_name)
 
     def list_tiktok_ads_pixels(self, **params) -> Dict:
         """List the pixels of the ad account.
@@ -12489,7 +12503,7 @@ class UploadPostClient:
             contextual_tag_ids (List[str], optional)
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsEstimateAudienceSize", params, objective_type=objective_type, optimization_goal=optimization_goal)
+        return self._op("estimateTiktokAdsAudienceSize", params, objective_type=objective_type, optimization_goal=optimization_goal)
 
     def update_tiktok_ads_adgroup_budgets(self, **params) -> Dict:
         """Update the budgets of several TikTok ad groups.
@@ -12514,7 +12528,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateAdgroupBudgets", params)
+        return self._op("updateTiktokAdsAdgroupBudgets", params)
 
     def get_tiktok_ads_adgroup_quota(self, **params) -> Dict:
         """TikTok ad group quota.
@@ -12535,7 +12549,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetAdgroupQuota", params)
+        return self._op("getTiktokAdsAdgroupQuota", params)
 
     def list_tiktok_ads_apps(self, **params) -> Dict:
         """List apps.
@@ -12754,7 +12768,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListCampaignLabels", params)
+        return self._op("listTiktokAdsCampaignLabels", params)
 
     def get_tiktok_ads_campaign_copy_task(self, task_id: str, **params) -> Dict:
         """Status of a TikTok campaign copy task.
@@ -12778,7 +12792,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCampaignCopyTask", params, task_id=task_id)
+        return self._op("getTiktokAdsCampaignCopyTask", params, task_id=task_id)
 
     def get_tiktok_ads_campaign_quota(self, app_id: str, **params) -> Dict:
         """TikTok campaign, ad group, ad and split-test quotas.
@@ -12804,7 +12818,7 @@ class UploadPostClient:
             has_advertiser_quota (bool, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCampaignQuota", params, app_id=app_id)
+        return self._op("getTiktokAdsCampaignQuota", params, app_id=app_id)
 
     def copy_tiktok_ads_campaign(self, campaign_id: str, **params) -> Dict:
         """Copy a TikTok campaign.
@@ -12849,7 +12863,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCopyCampaign", params, campaign_id=campaign_id)
+        return self._op("copyTiktokAdsCampaign", params, campaign_id=campaign_id)
 
     def create_tiktok_ads_change_log_task(self, **params) -> Dict:
         """Create a TikTok Ads change log task.
@@ -13214,7 +13228,7 @@ class UploadPostClient:
             end_time: TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetMusicAuthorization", params, item_id=item_id, identity_id=identity_id, identity_type=identity_type, locations=locations, start_time=start_time, end_time=end_time)
+        return self._op("getTiktokAdsMusicAuthorization", params, item_id=item_id, identity_id=identity_id, identity_type=identity_type, locations=locations, start_time=start_time, end_time=end_time)
 
     def get_tiktok_ads_identity(self, identity_id: str, identity_type: str, **params) -> Dict:
         """Get a TikTok identity.
@@ -13238,7 +13252,7 @@ class UploadPostClient:
             identity_authorized_bc_id (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetIdentity", params, identity_id=identity_id, identity_type=identity_type)
+        return self._op("getTiktokAdsIdentity", params, identity_id=identity_id, identity_type=identity_type)
 
     def delete_tiktok_ads_identity(self, identity_id: str, identity_type: str, **params) -> Dict:
         """Delete a TikTok custom identity.
@@ -13265,7 +13279,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteIdentity", params, identity_id=identity_id, identity_type=identity_type)
+        return self._op("deleteTiktokAdsIdentity", params, identity_id=identity_id, identity_type=identity_type)
 
     def list_tiktok_ads_identity_lives(self, identity_id: str, identity_type: str, **params) -> Dict:
         """LIVE videos of a TikTok identity.
@@ -13290,7 +13304,7 @@ class UploadPostClient:
             cursor (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListIdentityLives", params, identity_id=identity_id, identity_type=identity_type)
+        return self._op("listTiktokAdsIdentityLives", params, identity_id=identity_id, identity_type=identity_type)
 
     def list_tiktok_ads_message_event_sets(self, messaging_app_type: str, messaging_app_account_id: str, **params) -> Dict:
         """List message event sets (click to message).
@@ -13433,7 +13447,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListNegativeKeywords", params, object_type=object_type, object_id=object_id)
+        return self._op("listTiktokAdsNegativeKeywords", params, object_type=object_type, object_id=object_id)
 
     def add_tiktok_ads_negative_keywords(self, object_type: str, object_ids: List[str], keywords: List[Dict[str, Any]], **params) -> Dict:
         """Add TikTok Search Ads negative keywords.
@@ -13460,7 +13474,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsAddNegativeKeywords", params, object_type=object_type, object_ids=object_ids, keywords=keywords)
+        return self._op("addTiktokAdsNegativeKeywords", params, object_type=object_type, object_ids=object_ids, keywords=keywords)
 
     def update_tiktok_ads_negative_keyword(self, object_type: str, object_id: str, old_keyword_id: str, keyword: Dict[str, Any], **params) -> Dict:
         """Update a TikTok Search Ads negative keyword.
@@ -13487,7 +13501,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateNegativeKeyword", params, object_type=object_type, object_id=object_id, old_keyword_id=old_keyword_id, keyword=keyword)
+        return self._op("updateTiktokAdsNegativeKeyword", params, object_type=object_type, object_id=object_id, old_keyword_id=old_keyword_id, keyword=keyword)
 
     def delete_tiktok_ads_negative_keywords(self, object_type: str, object_id: str, keyword_ids: List[str], **params) -> Dict:
         """Delete TikTok Search Ads negative keywords.
@@ -13517,7 +13531,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteNegativeKeywords", params, object_type=object_type, object_id=object_id, keyword_ids=keyword_ids)
+        return self._op("deleteTiktokAdsNegativeKeywords", params, object_type=object_type, object_id=object_id, keyword_ids=keyword_ids)
 
     def download_tiktok_ads_negative_keywords(self, object_type: str, object_id: str, **params) -> bytes:
         """Download TikTok Search Ads negative keywords.
@@ -13541,7 +13555,7 @@ class UploadPostClient:
             object_id: TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDownloadNegativeKeywords", params, object_type=object_type, object_id=object_id)
+        return self._op("downloadTiktokAdsNegativeKeywords", params, object_type=object_type, object_id=object_id)
 
     def list_tiktok_ads_offline_event_sets(self, **params) -> Dict:
         """List offline event sets.
@@ -13867,7 +13881,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateReachFrequencyAdgroup", params, campaign_id=campaign_id, adgroup_name=adgroup_name, promotion_type=promotion_type, location_ids=location_ids, rf_purchased_type=rf_purchased_type, budget=budget, purchased_impression=purchased_impression, purchased_reach=purchased_reach, schedule_start_time=schedule_start_time, schedule_end_time=schedule_end_time, frequency=frequency, frequency_schedule=frequency_schedule, optimization_goal=optimization_goal)
+        return self._op("createTiktokAdsReachFrequencyAdgroup", params, campaign_id=campaign_id, adgroup_name=adgroup_name, promotion_type=promotion_type, location_ids=location_ids, rf_purchased_type=rf_purchased_type, budget=budget, purchased_impression=purchased_impression, purchased_reach=purchased_reach, schedule_start_time=schedule_start_time, schedule_end_time=schedule_end_time, frequency=frequency, frequency_schedule=frequency_schedule, optimization_goal=optimization_goal)
 
     def get_tiktok_ads_reach_frequency_estimates(self, adgroup_ids: str, **params) -> Dict:
         """Estimates of TikTok Reach & Frequency ad groups.
@@ -13890,7 +13904,7 @@ class UploadPostClient:
             adgroup_ids: TikTok parameter (string[]), JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetReachFrequencyEstimates", params, adgroup_ids=adgroup_ids)
+        return self._op("getTiktokAdsReachFrequencyEstimates", params, adgroup_ids=adgroup_ids)
 
     def update_tiktok_ads_reach_frequency_adgroup(self, adgroup_id: str, **params) -> Dict:
         """Update a TikTok Reach & Frequency ad group.
@@ -13948,7 +13962,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateReachFrequencyAdgroup", params, adgroup_id=adgroup_id)
+        return self._op("updateTiktokAdsReachFrequencyAdgroup", params, adgroup_id=adgroup_id)
 
     def get_tiktok_ads_reach_frequency_contract(self, included_date: str, **params) -> Dict:
         """TikTok Reach & Frequency contract.
@@ -13971,7 +13985,7 @@ class UploadPostClient:
             rf_campaign_type (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetReachFrequencyContract", params, included_date=included_date)
+        return self._op("getTiktokAdsReachFrequencyContract", params, included_date=included_date)
 
     def estimate_tiktok_ads_reach_frequency(self, audience_info: str, schedule_start_time: str, schedule_end_time: str, frequency: float, frequency_schedule: float, objective_type: str, **params) -> Dict:
         """Estimate TikTok Reach & Frequency inventory.
@@ -14006,7 +14020,7 @@ class UploadPostClient:
             rf_campaign_type (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsEstimateReachFrequency", params, audience_info=audience_info, schedule_start_time=schedule_start_time, schedule_end_time=schedule_end_time, frequency=frequency, frequency_schedule=frequency_schedule, objective_type=objective_type)
+        return self._op("estimateTiktokAdsReachFrequency", params, audience_info=audience_info, schedule_start_time=schedule_start_time, schedule_end_time=schedule_end_time, frequency=frequency, frequency_schedule=frequency_schedule, objective_type=objective_type)
 
     def cancel_tiktok_ads_reach_frequency_orders(self, adgroup_ids: List[str], **params) -> Dict:
         """Cancel TikTok Reach & Frequency orders.
@@ -14034,7 +14048,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCancelReachFrequencyOrders", params, adgroup_ids=adgroup_ids)
+        return self._op("cancelTiktokAdsReachFrequencyOrders", params, adgroup_ids=adgroup_ids)
 
     def get_tiktok_ads_reach_frequency_timezones(self, region_codes: str, **params) -> Dict:
         """TikTok Reach & Frequency delivery time zones.
@@ -14056,7 +14070,7 @@ class UploadPostClient:
             region_codes: TikTok parameter (string[]), JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetReachFrequencyTimezones", params, region_codes=region_codes)
+        return self._op("getTiktokAdsReachFrequencyTimezones", params, region_codes=region_codes)
 
     def get_tiktok_ads_ad_benchmarks(self, dimensions: Union[str, List[str]], filtering: Union[str, Dict[str, Any]], **params) -> Dict:
         """TikTok Ads benchmarks of your ads.
@@ -14639,7 +14653,7 @@ class UploadPostClient:
                 JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetSearchKeywordIdeas", params, keywords=keywords)
+        return self._op("getTiktokAdsSearchKeywordIdeas", params, keywords=keywords)
 
     def recommend_tiktok_ads_search_keywords(self, regions: str, **params) -> Dict:
         """Recommended TikTok Search Ads keywords.
@@ -14671,7 +14685,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsRecommendSearchKeywords", params, regions=regions)
+        return self._op("recommendTiktokAdsSearchKeywords", params, regions=regions)
 
     def list_tiktok_ads_series(self, identity_id: str, identity_type: str, **params) -> Dict:
         """TikTok series of an identity.
@@ -14697,7 +14711,7 @@ class UploadPostClient:
             count (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListSeries", params, identity_id=identity_id, identity_type=identity_type)
+        return self._op("listTiktokAdsSeries", params, identity_id=identity_id, identity_type=identity_type)
 
     def list_tiktok_ads_smart_creative(self, adgroup_ids: str, **params) -> Dict:
         """Get Smart Creative materials.
@@ -14720,7 +14734,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListSmartCreative", params, adgroup_ids=adgroup_ids)
+        return self._op("listTiktokAdsSmartCreative", params, adgroup_ids=adgroup_ids)
 
     def create_tiktok_ads_smart_creative(self, adgroup_id: str, media_info_list: List[Dict[str, Any]], **params) -> Dict:
         """Create Smart Creative ads.
@@ -14766,7 +14780,7 @@ class UploadPostClient:
                 minutes answers 409 instead of applying it twice.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateSmartCreative", params, adgroup_id=adgroup_id, media_info_list=media_info_list)
+        return self._op("createTiktokAdsSmartCreative", params, adgroup_id=adgroup_id, media_info_list=media_info_list)
 
     def update_tiktok_ads_smart_creative(self, adgroup_id: str, **params) -> Dict:
         """Update Smart Creative materials.
@@ -14815,7 +14829,7 @@ class UploadPostClient:
                 minutes answers 409 instead of applying it twice.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateSmartCreative", params, adgroup_id=adgroup_id)
+        return self._op("updateTiktokAdsSmartCreative", params, adgroup_id=adgroup_id)
 
     def update_tiktok_ads_smart_creative_material_status(self, ad_group_id: str, material_ids: List[str], material_status: str, **params) -> Dict:
         """Enable or disable a Smart Creative material.
@@ -14840,7 +14854,7 @@ class UploadPostClient:
                 minutes answers 409 instead of applying it twice.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateSmartCreativeMaterialStatus", params, ad_group_id=ad_group_id, material_ids=material_ids, material_status=material_status)
+        return self._op("updateTiktokAdsSmartCreativeMaterialStatus", params, ad_group_id=ad_group_id, material_ids=material_ids, material_status=material_status)
 
     def list_tiktok_ads_smart_plus_adgroups(self, **params) -> Dict:
         """List Upgraded Smart+ ad groups.
@@ -14871,7 +14885,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListSmartPlusAdgroups", params)
+        return self._op("listTiktokAdsSmartPlusAdgroups", params)
 
     def create_tiktok_ads_smart_plus_adgroup(self, campaign_id: str, adgroup_name: str, promotion_type: str, optimization_goal: str, bid_type: str, billing_event: str, targeting_spec: Dict[str, Any], schedule_type: str, schedule_start_time: str, **params) -> Dict:
         """Create an Upgraded Smart+ ad group.
@@ -15151,7 +15165,7 @@ class UploadPostClient:
                 minutes answers 409 instead of applying it twice.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateSmartPlusAdgroup", params, campaign_id=campaign_id, adgroup_name=adgroup_name, promotion_type=promotion_type, optimization_goal=optimization_goal, bid_type=bid_type, billing_event=billing_event, targeting_spec=targeting_spec, schedule_type=schedule_type, schedule_start_time=schedule_start_time)
+        return self._op("createTiktokAdsSmartPlusAdgroup", params, campaign_id=campaign_id, adgroup_name=adgroup_name, promotion_type=promotion_type, optimization_goal=optimization_goal, bid_type=bid_type, billing_event=billing_event, targeting_spec=targeting_spec, schedule_type=schedule_type, schedule_start_time=schedule_start_time)
 
     def update_tiktok_ads_smart_plus_adgroup_budgets(self, **params) -> Dict:
         """Update the budgets of Upgraded Smart+ ad groups.
@@ -15179,7 +15193,7 @@ class UploadPostClient:
                 minutes answers 409 instead of applying it twice.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateSmartPlusAdgroupBudgets", params)
+        return self._op("updateTiktokAdsSmartPlusAdgroupBudgets", params)
 
     def update_tiktok_ads_smart_plus_adgroup(self, adgroup_id: str, **params) -> Dict:
         """Update an Upgraded Smart+ ad group.
@@ -15278,7 +15292,7 @@ class UploadPostClient:
                 minutes answers 409 instead of applying it twice.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateSmartPlusAdgroup", params, adgroup_id=adgroup_id)
+        return self._op("updateTiktokAdsSmartPlusAdgroup", params, adgroup_id=adgroup_id)
 
     def delete_tiktok_ads_smart_plus_adgroup(self, adgroup_id: str, confirm: bool, **params) -> Dict:
         """Delete an Upgraded Smart+ ad group.
@@ -15297,7 +15311,7 @@ class UploadPostClient:
             confirm: Must be `true`: this cannot be undone.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteSmartPlusAdgroup", params, adgroup_id=adgroup_id, confirm=confirm)
+        return self._op("deleteTiktokAdsSmartPlusAdgroup", params, adgroup_id=adgroup_id, confirm=confirm)
 
     def pause_tiktok_ads_smart_plus_adgroup(self, adgroup_id: str, **params) -> Dict:
         """Pause an Upgraded Smart+ ad group.
@@ -15315,7 +15329,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsPauseSmartPlusAdgroup", params, adgroup_id=adgroup_id)
+        return self._op("pauseTiktokAdsSmartPlusAdgroup", params, adgroup_id=adgroup_id)
 
     def resume_tiktok_ads_smart_plus_adgroup(self, adgroup_id: str, **params) -> Dict:
         """Resume an Upgraded Smart+ ad group.
@@ -15333,7 +15347,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsResumeSmartPlusAdgroup", params, adgroup_id=adgroup_id)
+        return self._op("resumeTiktokAdsSmartPlusAdgroup", params, adgroup_id=adgroup_id)
 
     def list_tiktok_ads_smart_plus_ads(self, **params) -> Dict:
         """List Upgraded Smart+ ads.
@@ -15362,7 +15376,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListSmartPlusAds", params)
+        return self._op("listTiktokAdsSmartPlusAds", params)
 
     def create_tiktok_ads_smart_plus_ad(self, adgroup_id: str, **params) -> Dict:
         """Create an Upgraded Smart+ ad.
@@ -15437,7 +15451,7 @@ class UploadPostClient:
                 minutes answers 409 instead of applying it twice.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateSmartPlusAd", params, adgroup_id=adgroup_id)
+        return self._op("createTiktokAdsSmartPlusAd", params, adgroup_id=adgroup_id)
 
     def preview_tiktok_ads_smart_plus_ad(self, preview_type: str, **params) -> Dict:
         """Preview an Upgraded Smart+ ad.
@@ -15484,7 +15498,7 @@ class UploadPostClient:
                 /smart_plus/ad/get/.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsPreviewSmartPlusAd", params, preview_type=preview_type)
+        return self._op("previewTiktokAdsSmartPlusAd", params, preview_type=preview_type)
 
     def update_tiktok_ads_smart_plus_ad(self, ad_id: str, **params) -> Dict:
         """Update an Upgraded Smart+ ad.
@@ -15547,7 +15561,7 @@ class UploadPostClient:
                 minutes answers 409 instead of applying it twice.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateSmartPlusAd", params, ad_id=ad_id)
+        return self._op("updateTiktokAdsSmartPlusAd", params, ad_id=ad_id)
 
     def list_tiktok_ads_smart_plus_ad_creatives(self, ad_id: str, **params) -> Dict:
         """List the creatives of an Upgraded Smart+ ad.
@@ -15570,7 +15584,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListSmartPlusAdCreatives", params, ad_id=ad_id)
+        return self._op("listTiktokAdsSmartPlusAdCreatives", params, ad_id=ad_id)
 
     def update_tiktok_ads_smart_plus_ad_creatives_status(self, ad_id: str, ad_material_ids: List[str], operation_status: str, **params) -> Dict:
         """Enable or disable creatives of an Upgraded Smart+ ad.
@@ -15596,7 +15610,7 @@ class UploadPostClient:
                 minutes answers 409 instead of applying it twice.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateSmartPlusAdCreativesStatus", params, ad_id=ad_id, ad_material_ids=ad_material_ids, operation_status=operation_status)
+        return self._op("updateTiktokAdsSmartPlusAdCreativesStatus", params, ad_id=ad_id, ad_material_ids=ad_material_ids, operation_status=operation_status)
 
     def delete_tiktok_ads_smart_plus_ad(self, ad_id: str, confirm: bool, **params) -> Dict:
         """Delete an Upgraded Smart+ ad.
@@ -15615,7 +15629,7 @@ class UploadPostClient:
             confirm: Must be `true`: this cannot be undone.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteSmartPlusAd", params, ad_id=ad_id, confirm=confirm)
+        return self._op("deleteTiktokAdsSmartPlusAd", params, ad_id=ad_id, confirm=confirm)
 
     def pause_tiktok_ads_smart_plus_ad(self, ad_id: str, **params) -> Dict:
         """Pause an Upgraded Smart+ ad.
@@ -15633,7 +15647,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsPauseSmartPlusAd", params, ad_id=ad_id)
+        return self._op("pauseTiktokAdsSmartPlusAd", params, ad_id=ad_id)
 
     def resume_tiktok_ads_smart_plus_ad(self, ad_id: str, **params) -> Dict:
         """Resume an Upgraded Smart+ ad.
@@ -15651,7 +15665,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsResumeSmartPlusAd", params, ad_id=ad_id)
+        return self._op("resumeTiktokAdsSmartPlusAd", params, ad_id=ad_id)
 
     def list_tiktok_ads_smart_plus_campaigns(self, **params) -> Dict:
         """List Upgraded Smart+ campaigns.
@@ -15683,7 +15697,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListSmartPlusCampaigns", params)
+        return self._op("listTiktokAdsSmartPlusCampaigns", params)
 
     def create_tiktok_ads_smart_plus_campaign(self, objective_type: str, campaign_name: str, **params) -> Dict:
         """Create an Upgraded Smart+ campaign.
@@ -15806,7 +15820,7 @@ class UploadPostClient:
                 minutes answers 409 instead of applying it twice.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateSmartPlusCampaign", params, objective_type=objective_type, campaign_name=campaign_name)
+        return self._op("createTiktokAdsSmartPlusCampaign", params, objective_type=objective_type, campaign_name=campaign_name)
 
     def update_tiktok_ads_smart_plus_campaign(self, campaign_id: str, **params) -> Dict:
         """Update an Upgraded Smart+ campaign.
@@ -15855,7 +15869,7 @@ class UploadPostClient:
                 minutes answers 409 instead of applying it twice.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateSmartPlusCampaign", params, campaign_id=campaign_id)
+        return self._op("updateTiktokAdsSmartPlusCampaign", params, campaign_id=campaign_id)
 
     def copy_tiktok_ads_smart_plus_campaign(self, campaign_id: str, **params) -> Dict:
         """Copy an Upgraded Smart+ campaign (asynchronous).
@@ -15919,7 +15933,7 @@ class UploadPostClient:
                 minutes answers 409 instead of applying it twice.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCopySmartPlusCampaign", params, campaign_id=campaign_id)
+        return self._op("copyTiktokAdsSmartPlusCampaign", params, campaign_id=campaign_id)
 
     def delete_tiktok_ads_smart_plus_campaign(self, campaign_id: str, confirm: bool, **params) -> Dict:
         """Delete an Upgraded Smart+ campaign.
@@ -15938,7 +15952,7 @@ class UploadPostClient:
             confirm: Must be `true`: this cannot be undone.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteSmartPlusCampaign", params, campaign_id=campaign_id, confirm=confirm)
+        return self._op("deleteTiktokAdsSmartPlusCampaign", params, campaign_id=campaign_id, confirm=confirm)
 
     def pause_tiktok_ads_smart_plus_campaign(self, campaign_id: str, **params) -> Dict:
         """Pause an Upgraded Smart+ campaign.
@@ -15958,7 +15972,7 @@ class UploadPostClient:
                 SKAN 4.0 postback to secure (`POSTBACK_WINDOW_MODE1` ...).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsPauseSmartPlusCampaign", params, campaign_id=campaign_id)
+        return self._op("pauseTiktokAdsSmartPlusCampaign", params, campaign_id=campaign_id)
 
     def resume_tiktok_ads_smart_plus_campaign(self, campaign_id: str, **params) -> Dict:
         """Resume an Upgraded Smart+ campaign.
@@ -15976,7 +15990,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsResumeSmartPlusCampaign", params, campaign_id=campaign_id)
+        return self._op("resumeTiktokAdsSmartPlusCampaign", params, campaign_id=campaign_id)
 
     def get_tiktok_ads_smart_plus_copy_task(self, task_id: str, **params) -> Dict:
         """Get an Upgraded Smart+ campaign copy task.
@@ -15994,7 +16008,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetSmartPlusCopyTask", params, task_id=task_id)
+        return self._op("getTiktokAdsSmartPlusCopyTask", params, task_id=task_id)
 
     def get_tiktok_ads_smart_plus_quota(self, **params) -> Dict:
         """Get the Upgraded Smart+ campaign quota.
@@ -16012,7 +16026,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetSmartPlusQuota", params)
+        return self._op("getTiktokAdsSmartPlusQuota", params)
 
     def list_tiktok_ads_smart_plus_recommended_creatives(self, adgroup_id: str, channel_type: str, **params) -> Dict:
         """Recommended creatives for an Upgraded Smart+ ad group.
@@ -16048,7 +16062,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListSmartPlusRecommendedCreatives", params, adgroup_id=adgroup_id, channel_type=channel_type)
+        return self._op("listTiktokAdsSmartPlusRecommendedCreatives", params, adgroup_id=adgroup_id, channel_type=channel_type)
 
     def list_tiktok_ads_smart_plus_value_rule_sets(self, **params) -> Dict:
         """List value rule sets.
@@ -16070,7 +16084,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListSmartPlusValueRuleSets", params)
+        return self._op("listTiktokAdsSmartPlusValueRuleSets", params)
 
     def save_tiktok_ads_smart_plus_value_rule_set(self, operation_type: str, value_rule_set: Dict[str, Any], **params) -> Dict:
         """Create, update or delete a value rule set.
@@ -16096,7 +16110,7 @@ class UploadPostClient:
                 deleting cannot be undone.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsSaveSmartPlusValueRuleSet", params, operation_type=operation_type, value_rule_set=value_rule_set)
+        return self._op("saveTiktokAdsSmartPlusValueRuleSet", params, operation_type=operation_type, value_rule_set=value_rule_set)
 
     def unbind_tiktok_ads_spark_post(self, item_id: str, **params) -> Dict:
         """Unbind a TikTok Spark Ads post.
@@ -16123,7 +16137,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUnbindSparkPost", params, item_id=item_id)
+        return self._op("unbindTiktokAdsSparkPost", params, item_id=item_id)
 
     def create_tiktok_ads_split_test(self, start_time: str, end_time: str, **params) -> Dict:
         """Create a TikTok split test.
@@ -16154,7 +16168,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateSplitTest", params, start_time=start_time, end_time=end_time)
+        return self._op("createTiktokAdsSplitTest", params, start_time=start_time, end_time=end_time)
 
     def update_tiktok_ads_split_test(self, split_test_id: str, start_time: str, end_time: str, **params) -> Dict:
         """Update the schedule of a TikTok split test.
@@ -16180,7 +16194,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateSplitTest", params, split_test_id=split_test_id, start_time=start_time, end_time=end_time)
+        return self._op("updateTiktokAdsSplitTest", params, split_test_id=split_test_id, start_time=start_time, end_time=end_time)
 
     def end_tiktok_ads_split_test(self, split_test_id: str, **params) -> Dict:
         """End a TikTok split test.
@@ -16206,7 +16220,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsEndSplitTest", params, split_test_id=split_test_id)
+        return self._op("endTiktokAdsSplitTest", params, split_test_id=split_test_id)
 
     def promote_tiktok_ads_split_test(self, split_test_id: str, winning_object_id: str, **params) -> Dict:
         """Promote the winner of a TikTok split test.
@@ -16235,7 +16249,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsPromoteSplitTest", params, split_test_id=split_test_id, winning_object_id=winning_object_id)
+        return self._op("promoteTiktokAdsSplitTest", params, split_test_id=split_test_id, winning_object_id=winning_object_id)
 
     def get_tiktok_ads_split_test_results(self, split_test_id: str, **params) -> Dict:
         """Results of a TikTok split test.
@@ -16257,7 +16271,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetSplitTestResults", params, split_test_id=split_test_id)
+        return self._op("getTiktokAdsSplitTestResults", params, split_test_id=split_test_id)
 
     def get_tiktok_ads_url_validation(self, url: str, **params) -> Dict:
         """Validate a URL.
@@ -16347,7 +16361,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsApplyAudience", params, custom_audience_id=custom_audience_id, adgroup_ids=adgroup_ids, action_mode=action_mode)
+        return self._op("applyTiktokAdsAudience", params, custom_audience_id=custom_audience_id, adgroup_ids=adgroup_ids, action_mode=action_mode)
 
     def get_tiktok_ads_audience_apply_log(self, custom_audience_ids: str, **params) -> Dict:
         """Get the application log of TikTok audiences.
@@ -16372,7 +16386,7 @@ class UploadPostClient:
             timezone (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetAudienceApplyLog", params, custom_audience_ids=custom_audience_ids)
+        return self._op("getTiktokAdsAudienceApplyLog", params, custom_audience_ids=custom_audience_ids)
 
     def get_tiktok_ads_audience_insights(self, dimensions: List[str], **params) -> Dict:
         """Get TikTok audience insights.
@@ -16398,7 +16412,7 @@ class UploadPostClient:
             selected_audience (Dict[str, Any], optional)
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetAudienceInsights", params, dimensions=dimensions)
+        return self._op("getTiktokAdsAudienceInsights", params, dimensions=dimensions)
 
     def get_tiktok_ads_audience_overlap(self, benchmark_custom_audience_id: str, **params) -> Dict:
         """Get the overlap of TikTok audiences.
@@ -16422,7 +16436,7 @@ class UploadPostClient:
                 (string[]), JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetAudienceOverlap", params, benchmark_custom_audience_id=benchmark_custom_audience_id)
+        return self._op("getTiktokAdsAudienceOverlap", params, benchmark_custom_audience_id=benchmark_custom_audience_id)
 
     def create_tiktok_ads_rule_audience(self, custom_audience_name: str, audience_type: str, rule_spec: Dict[str, Any], **params) -> Dict:
         """Create a TikTok audience by rule.
@@ -16454,7 +16468,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateRuleAudience", params, custom_audience_name=custom_audience_name, audience_type=audience_type, rule_spec=rule_spec)
+        return self._op("createTiktokAdsRuleAudience", params, custom_audience_name=custom_audience_name, audience_type=audience_type, rule_spec=rule_spec)
 
     def segment_tiktok_ads_audience(self, **params) -> Dict:
         """Create or delete a TikTok audience segment.
@@ -16484,7 +16498,7 @@ class UploadPostClient:
                 a segment cannot be undone).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsSegmentAudience", params)
+        return self._op("segmentTiktokAdsAudience", params)
 
     def map_tiktok_ads_audience_segments(self, id_schema: List[str], batch_data: List[List[Dict[str, Any]]], **params) -> Dict:
         """Add or remove TikTok audience segment mappings.
@@ -16515,7 +16529,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsMapAudienceSegments", params, id_schema=id_schema, batch_data=batch_data)
+        return self._op("mapTiktokAdsAudienceSegments", params, id_schema=id_schema, batch_data=batch_data)
 
     def get_tiktok_ads_audience(self, custom_audience_id: str, **params) -> Dict:
         """Get a TikTok audience.
@@ -16538,7 +16552,7 @@ class UploadPostClient:
             history_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetAudience", params, custom_audience_id=custom_audience_id)
+        return self._op("getTiktokAdsAudience", params, custom_audience_id=custom_audience_id)
 
     def update_tiktok_ads_audience(self, custom_audience_id: str, **params) -> Dict:
         """Update a TikTok audience.
@@ -16574,7 +16588,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateAudience", params, custom_audience_id=custom_audience_id)
+        return self._op("updateTiktokAdsAudience", params, custom_audience_id=custom_audience_id)
 
     def refresh_tiktok_ads_lookalike_audience(self, custom_audience_id: str, **params) -> Dict:
         """Refresh a TikTok lookalike audience.
@@ -16598,7 +16612,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsRefreshLookalikeAudience", params, custom_audience_id=custom_audience_id)
+        return self._op("refreshTiktokAdsLookalikeAudience", params, custom_audience_id=custom_audience_id)
 
     def share_tiktok_ads_audience(self, custom_audience_id: str, shared_advertiser_ids: List[str], **params) -> Dict:
         """Share a TikTok audience.
@@ -16623,7 +16637,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsShareAudience", params, custom_audience_id=custom_audience_id, shared_advertiser_ids=shared_advertiser_ids)
+        return self._op("shareTiktokAdsAudience", params, custom_audience_id=custom_audience_id, shared_advertiser_ids=shared_advertiser_ids)
 
     def get_tiktok_ads_audience_share_log(self, custom_audience_id: str, **params) -> Dict:
         """Get the sharing log of a TikTok audience.
@@ -16645,7 +16659,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetAudienceShareLog", params, custom_audience_id=custom_audience_id)
+        return self._op("getTiktokAdsAudienceShareLog", params, custom_audience_id=custom_audience_id)
 
     def cancel_tiktok_ads_audience_sharing(self, custom_audience_id: str, shared_advertiser_id: str, **params) -> Dict:
         """Stop sharing a TikTok audience.
@@ -16673,7 +16687,7 @@ class UploadPostClient:
                 undone.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCancelAudienceSharing", params, custom_audience_id=custom_audience_id, shared_advertiser_id=shared_advertiser_id)
+        return self._op("cancelTiktokAdsAudienceSharing", params, custom_audience_id=custom_audience_id, shared_advertiser_id=shared_advertiser_id)
 
     def suggest_tiktok_ads_bid(self, objective_type: str, location_ids: List[str], **params) -> Dict:
         """Get a suggested TikTok bid.
@@ -16698,7 +16712,7 @@ class UploadPostClient:
             external_action (str, optional)
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsSuggestBid", params, objective_type=objective_type, location_ids=location_ids)
+        return self._op("suggestTiktokAdsBid", params, objective_type=objective_type, location_ids=location_ids)
 
     def list_tiktok_ads_catalogs(self, bc_id: str, **params) -> Dict:
         """List TikTok catalogs.
@@ -16725,7 +16739,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListCatalogs", params, bc_id=bc_id)
+        return self._op("listTiktokAdsCatalogs", params, bc_id=bc_id)
 
     def create_tiktok_ads_catalog(self, bc_id: str, name: str, catalog_type: str, catalog_conf: Dict[str, Any], **params) -> Dict:
         """Create a TikTok catalog.
@@ -16753,7 +16767,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateCatalog", params, bc_id=bc_id, name=name, catalog_type=catalog_type, catalog_conf=catalog_conf)
+        return self._op("createTiktokAdsCatalog", params, bc_id=bc_id, name=name, catalog_type=catalog_type, catalog_conf=catalog_conf)
 
     def get_tiktok_ads_catalog_available_regions(self, bc_id: str, **params) -> Dict:
         """Regions available for TikTok catalogs.
@@ -16778,7 +16792,7 @@ class UploadPostClient:
                 this connection.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCatalogAvailableRegions", params, bc_id=bc_id)
+        return self._op("getTiktokAdsCatalogAvailableRegions", params, bc_id=bc_id)
 
     def get_tiktok_ads_catalog_locations_currencies(self, **params) -> Dict:
         """Locations and currencies of TikTok catalogs.
@@ -16800,7 +16814,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCatalogLocationsCurrencies", params)
+        return self._op("getTiktokAdsCatalogLocationsCurrencies", params)
 
     def get_tiktok_ads_catalog(self, catalog_id: str, bc_id: str, **params) -> Dict:
         """Get a TikTok catalog.
@@ -16828,7 +16842,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCatalog", params, catalog_id=catalog_id, bc_id=bc_id)
+        return self._op("getTiktokAdsCatalog", params, catalog_id=catalog_id, bc_id=bc_id)
 
     def update_tiktok_ads_catalog(self, catalog_id: str, bc_id: str, name: str, **params) -> Dict:
         """Rename a TikTok catalog.
@@ -16855,7 +16869,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateCatalog", params, catalog_id=catalog_id, bc_id=bc_id, name=name)
+        return self._op("updateTiktokAdsCatalog", params, catalog_id=catalog_id, bc_id=bc_id, name=name)
 
     def delete_tiktok_ads_catalog(self, catalog_id: str, bc_id: str, **params) -> Dict:
         """Delete a TikTok catalog.
@@ -16884,7 +16898,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteCatalog", params, catalog_id=catalog_id, bc_id=bc_id)
+        return self._op("deleteTiktokAdsCatalog", params, catalog_id=catalog_id, bc_id=bc_id)
 
     def get_tiktok_ads_catalog_diagnostics(self, catalog_id: str, bc_id: str, **params) -> Dict:
         """Product diagnostics of a TikTok catalog.
@@ -16915,7 +16929,7 @@ class UploadPostClient:
             page_size (int, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCatalogDiagnostics", params, catalog_id=catalog_id, bc_id=bc_id)
+        return self._op("getTiktokAdsCatalogDiagnostics", params, catalog_id=catalog_id, bc_id=bc_id)
 
     def create_tiktok_ads_catalog_diagnostic_task(self, catalog_id: str, bc_id: str, **params) -> Dict:
         """Create a TikTok catalog diagnostics download task.
@@ -16944,7 +16958,7 @@ class UploadPostClient:
             issue_id (str, optional)
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateCatalogDiagnosticTask", params, catalog_id=catalog_id, bc_id=bc_id)
+        return self._op("createTiktokAdsCatalogDiagnosticTask", params, catalog_id=catalog_id, bc_id=bc_id)
 
     def get_tiktok_ads_catalog_diagnostic_task(self, catalog_id: str, task_id: str, bc_id: str, **params) -> Dict:
         """Status of a TikTok catalog diagnostics task.
@@ -16971,7 +16985,7 @@ class UploadPostClient:
                 this connection.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCatalogDiagnosticTask", params, catalog_id=catalog_id, task_id=task_id, bc_id=bc_id)
+        return self._op("getTiktokAdsCatalogDiagnosticTask", params, catalog_id=catalog_id, task_id=task_id, bc_id=bc_id)
 
     def list_tiktok_ads_catalog_event_sources(self, catalog_id: str, bc_id: str, **params) -> Dict:
         """Event sources bound to a TikTok catalog.
@@ -16997,7 +17011,7 @@ class UploadPostClient:
                 this connection.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListCatalogEventSources", params, catalog_id=catalog_id, bc_id=bc_id)
+        return self._op("listTiktokAdsCatalogEventSources", params, catalog_id=catalog_id, bc_id=bc_id)
 
     def bind_tiktok_ads_catalog_event_source(self, catalog_id: str, bc_id: str, advertiser_id: str, **params) -> Dict:
         """Bind an event source to a TikTok catalog.
@@ -17026,7 +17040,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsBindCatalogEventSource", params, catalog_id=catalog_id, bc_id=bc_id, advertiser_id=advertiser_id)
+        return self._op("bindTiktokAdsCatalogEventSource", params, catalog_id=catalog_id, bc_id=bc_id, advertiser_id=advertiser_id)
 
     def get_tiktok_ads_catalog_event_source_issues(self, catalog_id: str, bc_id: str, event_source_type: str, **params) -> Dict:
         """Event source issues of a TikTok catalog.
@@ -17058,7 +17072,7 @@ class UploadPostClient:
             time_range (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCatalogEventSourceIssues", params, catalog_id=catalog_id, bc_id=bc_id, event_source_type=event_source_type)
+        return self._op("getTiktokAdsCatalogEventSourceIssues", params, catalog_id=catalog_id, bc_id=bc_id, event_source_type=event_source_type)
 
     def get_tiktok_ads_catalog_event_source_metrics(self, catalog_id: str, bc_id: str, event_source_type: str, **params) -> Dict:
         """Event trends and match rate of a TikTok catalog.
@@ -17090,7 +17104,7 @@ class UploadPostClient:
             time_range (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCatalogEventSourceMetrics", params, catalog_id=catalog_id, bc_id=bc_id, event_source_type=event_source_type)
+        return self._op("getTiktokAdsCatalogEventSourceMetrics", params, catalog_id=catalog_id, bc_id=bc_id, event_source_type=event_source_type)
 
     def unbind_tiktok_ads_catalog_event_source(self, catalog_id: str, bc_id: str, advertiser_id: str, **params) -> Dict:
         """Unbind an event source from a TikTok catalog.
@@ -17121,7 +17135,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUnbindCatalogEventSource", params, catalog_id=catalog_id, bc_id=bc_id, advertiser_id=advertiser_id)
+        return self._op("unbindTiktokAdsCatalogEventSource", params, catalog_id=catalog_id, bc_id=bc_id, advertiser_id=advertiser_id)
 
     def list_tiktok_ads_catalog_feeds(self, catalog_id: str, bc_id: str, **params) -> Dict:
         """List the feeds of a TikTok catalog.
@@ -17147,7 +17161,7 @@ class UploadPostClient:
             feed_id (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListCatalogFeeds", params, catalog_id=catalog_id, bc_id=bc_id)
+        return self._op("listTiktokAdsCatalogFeeds", params, catalog_id=catalog_id, bc_id=bc_id)
 
     def create_tiktok_ads_catalog_feed(self, catalog_id: str, bc_id: str, feed_name: str, update_mode: str, **params) -> Dict:
         """Create a TikTok catalog feed.
@@ -17178,7 +17192,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateCatalogFeed", params, catalog_id=catalog_id, bc_id=bc_id, feed_name=feed_name, update_mode=update_mode)
+        return self._op("createTiktokAdsCatalogFeed", params, catalog_id=catalog_id, bc_id=bc_id, feed_name=feed_name, update_mode=update_mode)
 
     def get_tiktok_ads_catalog_feed(self, catalog_id: str, feed_id: str, bc_id: str, **params) -> Dict:
         """Get a TikTok catalog feed.
@@ -17205,7 +17219,7 @@ class UploadPostClient:
                 this connection.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCatalogFeed", params, catalog_id=catalog_id, feed_id=feed_id, bc_id=bc_id)
+        return self._op("getTiktokAdsCatalogFeed", params, catalog_id=catalog_id, feed_id=feed_id, bc_id=bc_id)
 
     def update_tiktok_ads_catalog_feed(self, catalog_id: str, feed_id: str, bc_id: str, update_mode: str, **params) -> Dict:
         """Update a TikTok catalog feed.
@@ -17235,7 +17249,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateCatalogFeed", params, catalog_id=catalog_id, feed_id=feed_id, bc_id=bc_id, update_mode=update_mode)
+        return self._op("updateTiktokAdsCatalogFeed", params, catalog_id=catalog_id, feed_id=feed_id, bc_id=bc_id, update_mode=update_mode)
 
     def delete_tiktok_ads_catalog_feed(self, catalog_id: str, feed_id: str, bc_id: str, **params) -> Dict:
         """Delete a TikTok catalog feed.
@@ -17265,7 +17279,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteCatalogFeed", params, catalog_id=catalog_id, feed_id=feed_id, bc_id=bc_id)
+        return self._op("deleteTiktokAdsCatalogFeed", params, catalog_id=catalog_id, feed_id=feed_id, bc_id=bc_id)
 
     def get_tiktok_ads_catalog_feed_log(self, catalog_id: str, feed_id: str, bc_id: str, **params) -> Dict:
         """Log of a TikTok catalog feed.
@@ -17291,7 +17305,7 @@ class UploadPostClient:
                 this connection.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCatalogFeedLog", params, catalog_id=catalog_id, feed_id=feed_id, bc_id=bc_id)
+        return self._op("getTiktokAdsCatalogFeedLog", params, catalog_id=catalog_id, feed_id=feed_id, bc_id=bc_id)
 
     def switch_tiktok_ads_catalog_feed_schedule(self, catalog_id: str, feed_id: str, bc_id: str, status: str, **params) -> Dict:
         """Turn the schedule of a TikTok catalog feed on or off.
@@ -17320,7 +17334,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsSwitchCatalogFeedSchedule", params, catalog_id=catalog_id, feed_id=feed_id, bc_id=bc_id, status=status)
+        return self._op("switchTiktokAdsCatalogFeedSchedule", params, catalog_id=catalog_id, feed_id=feed_id, bc_id=bc_id, status=status)
 
     def get_tiktok_ads_catalog_trending_categories(self, catalog_id: str, bc_id: str, **params) -> Dict:
         """Trending TikTok catalog product categories.
@@ -17347,7 +17361,7 @@ class UploadPostClient:
             filtering (str, optional): TikTok parameter (object), JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCatalogTrendingCategories", params, catalog_id=catalog_id, bc_id=bc_id)
+        return self._op("getTiktokAdsCatalogTrendingCategories", params, catalog_id=catalog_id, bc_id=bc_id)
 
     def get_tiktok_ads_catalog_insight_filters(self, catalog_id: str, bc_id: str, filter_type: str, **params) -> Dict:
         """Filters for TikTok catalog product insights.
@@ -17376,7 +17390,7 @@ class UploadPostClient:
             page_size (int, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCatalogInsightFilters", params, catalog_id=catalog_id, bc_id=bc_id, filter_type=filter_type)
+        return self._op("getTiktokAdsCatalogInsightFilters", params, catalog_id=catalog_id, bc_id=bc_id, filter_type=filter_type)
 
     def get_tiktok_ads_catalog_trending_products(self, catalog_id: str, bc_id: str, **params) -> Dict:
         """Trending TikTok catalog products.
@@ -17403,7 +17417,7 @@ class UploadPostClient:
             filtering (str, optional): TikTok parameter (object), JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCatalogTrendingProducts", params, catalog_id=catalog_id, bc_id=bc_id)
+        return self._op("getTiktokAdsCatalogTrendingProducts", params, catalog_id=catalog_id, bc_id=bc_id)
 
     def get_tiktok_ads_catalog_lexicon(self, catalog_id: str, bc_id: str, **params) -> Dict:
         """Lexicon of a TikTok catalog.
@@ -17428,7 +17442,7 @@ class UploadPostClient:
                 this connection.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCatalogLexicon", params, catalog_id=catalog_id, bc_id=bc_id)
+        return self._op("getTiktokAdsCatalogLexicon", params, catalog_id=catalog_id, bc_id=bc_id)
 
     def migrate_tiktok_ads_catalog(self, catalog_id: str, bc_id: str, advertiser_id: str, **params) -> Dict:
         """Migrate a TikTok catalog to a Business Center.
@@ -17458,7 +17472,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsMigrateCatalog", params, catalog_id=catalog_id, bc_id=bc_id, advertiser_id=advertiser_id)
+        return self._op("migrateTiktokAdsCatalog", params, catalog_id=catalog_id, bc_id=bc_id, advertiser_id=advertiser_id)
 
     def get_tiktok_ads_catalog_overview(self, catalog_id: str, bc_id: str, **params) -> Dict:
         """Overview of a TikTok catalog.
@@ -17484,7 +17498,7 @@ class UploadPostClient:
                 this connection.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCatalogOverview", params, catalog_id=catalog_id, bc_id=bc_id)
+        return self._op("getTiktokAdsCatalogOverview", params, catalog_id=catalog_id, bc_id=bc_id)
 
     def list_tiktok_ads_catalog_products(self, catalog_id: str, bc_id: str, **params) -> Dict:
         """List the products of a TikTok catalog.
@@ -17520,7 +17534,7 @@ class UploadPostClient:
             conditions (str, optional): TikTok parameter (object), JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListCatalogProducts", params, catalog_id=catalog_id, bc_id=bc_id)
+        return self._op("listTiktokAdsCatalogProducts", params, catalog_id=catalog_id, bc_id=bc_id)
 
     def upload_tiktok_ads_catalog_products(self, catalog_id: str, bc_id: str, **params) -> Dict:
         """Upload products to a TikTok catalog.
@@ -17555,7 +17569,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUploadCatalogProducts", params, catalog_id=catalog_id, bc_id=bc_id)
+        return self._op("uploadTiktokAdsCatalogProducts", params, catalog_id=catalog_id, bc_id=bc_id)
 
     def update_tiktok_ads_catalog_products(self, catalog_id: str, bc_id: str, products: List[Dict[str, Any]], **params) -> Dict:
         """Update products of a TikTok catalog.
@@ -17583,7 +17597,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateCatalogProducts", params, catalog_id=catalog_id, bc_id=bc_id, products=products)
+        return self._op("updateTiktokAdsCatalogProducts", params, catalog_id=catalog_id, bc_id=bc_id, products=products)
 
     def delete_tiktok_ads_catalog_products(self, catalog_id: str, bc_id: str, **params) -> Dict:
         """Remove products from a TikTok catalog.
@@ -17621,7 +17635,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteCatalogProducts", params, catalog_id=catalog_id, bc_id=bc_id)
+        return self._op("deleteTiktokAdsCatalogProducts", params, catalog_id=catalog_id, bc_id=bc_id)
 
     def get_tiktok_ads_catalog_product_log(self, catalog_id: str, bc_id: str, feed_log_id: str, **params) -> Dict:
         """Product handling log of a TikTok catalog.
@@ -17649,7 +17663,7 @@ class UploadPostClient:
             language (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCatalogProductLog", params, catalog_id=catalog_id, bc_id=bc_id, feed_log_id=feed_log_id)
+        return self._op("getTiktokAdsCatalogProductLog", params, catalog_id=catalog_id, bc_id=bc_id, feed_log_id=feed_log_id)
 
     def list_tiktok_ads_catalog_sets(self, catalog_id: str, bc_id: str, **params) -> Dict:
         """List the product sets of a TikTok catalog.
@@ -17676,7 +17690,7 @@ class UploadPostClient:
             return_product_count (bool, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListCatalogSets", params, catalog_id=catalog_id, bc_id=bc_id)
+        return self._op("listTiktokAdsCatalogSets", params, catalog_id=catalog_id, bc_id=bc_id)
 
     def create_tiktok_ads_catalog_set(self, catalog_id: str, bc_id: str, product_set_name: str, **params) -> Dict:
         """Create a TikTok product set.
@@ -17710,7 +17724,7 @@ class UploadPostClient:
             file (Any, optional): CSV of SKU ids (max 5,000 rows).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateCatalogSet", params, catalog_id=catalog_id, bc_id=bc_id, product_set_name=product_set_name)
+        return self._op("createTiktokAdsCatalogSet", params, catalog_id=catalog_id, bc_id=bc_id, product_set_name=product_set_name)
 
     def delete_tiktok_ads_catalog_sets(self, catalog_id: str, bc_id: str, product_set_ids: List[str], **params) -> Dict:
         """Delete TikTok product sets.
@@ -17740,7 +17754,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteCatalogSets", params, catalog_id=catalog_id, bc_id=bc_id, product_set_ids=product_set_ids)
+        return self._op("deleteTiktokAdsCatalogSets", params, catalog_id=catalog_id, bc_id=bc_id, product_set_ids=product_set_ids)
 
     def update_tiktok_ads_catalog_set(self, catalog_id: str, set_id: str, bc_id: str, **params) -> Dict:
         """Update a TikTok product set.
@@ -17770,7 +17784,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateCatalogSet", params, catalog_id=catalog_id, set_id=set_id, bc_id=bc_id)
+        return self._op("updateTiktokAdsCatalogSet", params, catalog_id=catalog_id, set_id=set_id, bc_id=bc_id)
 
     def list_tiktok_ads_catalog_set_products(self, catalog_id: str, set_id: str, bc_id: str, **params) -> Dict:
         """Products in a TikTok product set.
@@ -17798,7 +17812,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListCatalogSetProducts", params, catalog_id=catalog_id, set_id=set_id, bc_id=bc_id)
+        return self._op("listTiktokAdsCatalogSetProducts", params, catalog_id=catalog_id, set_id=set_id, bc_id=bc_id)
 
     def list_tiktok_ads_catalog_video_packages(self, catalog_id: str, bc_id: str, **params) -> Dict:
         """Video packages of a TikTok catalog.
@@ -17826,7 +17840,7 @@ class UploadPostClient:
             shopping_ads_video_package_id (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListCatalogVideoPackages", params, catalog_id=catalog_id, bc_id=bc_id)
+        return self._op("listTiktokAdsCatalogVideoPackages", params, catalog_id=catalog_id, bc_id=bc_id)
 
     def list_tiktok_ads_catalog_videos(self, catalog_id: str, bc_id: str, **params) -> Dict:
         """List the videos of a TikTok catalog.
@@ -17855,7 +17869,7 @@ class UploadPostClient:
             page_size (int, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListCatalogVideos", params, catalog_id=catalog_id, bc_id=bc_id)
+        return self._op("listTiktokAdsCatalogVideos", params, catalog_id=catalog_id, bc_id=bc_id)
 
     def upload_tiktok_ads_catalog_videos(self, catalog_id: str, bc_id: str, **params) -> Dict:
         """Upload videos to a TikTok catalog.
@@ -17899,7 +17913,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUploadCatalogVideos", params, catalog_id=catalog_id, bc_id=bc_id)
+        return self._op("uploadTiktokAdsCatalogVideos", params, catalog_id=catalog_id, bc_id=bc_id)
 
     def delete_tiktok_ads_catalog_videos(self, catalog_id: str, bc_id: str, catalog_video_ids: List[str], **params) -> Dict:
         """Delete videos of a TikTok catalog.
@@ -17929,7 +17943,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteCatalogVideos", params, catalog_id=catalog_id, bc_id=bc_id, catalog_video_ids=catalog_video_ids)
+        return self._op("deleteTiktokAdsCatalogVideos", params, catalog_id=catalog_id, bc_id=bc_id, catalog_video_ids=catalog_video_ids)
 
     def get_tiktok_ads_catalog_video_log(self, catalog_id: str, bc_id: str, feed_log_id: str, **params) -> Dict:
         """Video handling log of a TikTok catalog.
@@ -17957,7 +17971,7 @@ class UploadPostClient:
             language (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetCatalogVideoLog", params, catalog_id=catalog_id, bc_id=bc_id, feed_log_id=feed_log_id)
+        return self._op("getTiktokAdsCatalogVideoLog", params, catalog_id=catalog_id, bc_id=bc_id, feed_log_id=feed_log_id)
 
     def list_tiktok_ads_cta_recommendations(self, **params) -> Dict:
         """Recommended CTAs.
@@ -18954,7 +18968,7 @@ class UploadPostClient:
             page_size (int, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListGmvMaxCampaigns", params, filtering=filtering)
+        return self._op("listTiktokAdsGmvMaxCampaigns", params, filtering=filtering)
 
     def create_tiktok_ads_gmv_max_campaign(self, store_id: str, store_authorized_bc_id: str, shopping_ads_type: str, optimization_goal: str, deep_bid_type: str, budget: float, schedule_type: str, schedule_start_time: str, campaign_name: str, **params) -> Dict:
         """Create a TikTok GMV Max campaign.
@@ -19006,7 +19020,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateGmvMaxCampaign", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id, shopping_ads_type=shopping_ads_type, optimization_goal=optimization_goal, deep_bid_type=deep_bid_type, budget=budget, schedule_type=schedule_type, schedule_start_time=schedule_start_time, campaign_name=campaign_name)
+        return self._op("createTiktokAdsGmvMaxCampaign", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id, shopping_ads_type=shopping_ads_type, optimization_goal=optimization_goal, deep_bid_type=deep_bid_type, budget=budget, schedule_type=schedule_type, schedule_start_time=schedule_start_time, campaign_name=campaign_name)
 
     def get_tiktok_ads_gmv_max_campaign(self, campaign_id: str, **params) -> Dict:
         """Get a TikTok GMV Max campaign.
@@ -19028,7 +19042,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetGmvMaxCampaign", params, campaign_id=campaign_id)
+        return self._op("getTiktokAdsGmvMaxCampaign", params, campaign_id=campaign_id)
 
     def update_tiktok_ads_gmv_max_campaign(self, campaign_id: str, **params) -> Dict:
         """Update a TikTok GMV Max campaign.
@@ -19064,7 +19078,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateGmvMaxCampaign", params, campaign_id=campaign_id)
+        return self._op("updateTiktokAdsGmvMaxCampaign", params, campaign_id=campaign_id)
 
     def update_tiktok_ads_gmv_max_creatives(self, campaign_id: str, action: str, item_list: List[Dict[str, Any]], **params) -> Dict:
         """Remove or add back creatives of a TikTok GMV Max campaign.
@@ -19091,7 +19105,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateGmvMaxCreatives", params, campaign_id=campaign_id, action=action, item_list=item_list)
+        return self._op("updateTiktokAdsGmvMaxCreatives", params, campaign_id=campaign_id, action=action, item_list=item_list)
 
     def delete_tiktok_ads_gmv_max_campaign(self, campaign_id: str, **params) -> Dict:
         """Delete a TikTok GMV Max campaign.
@@ -19118,7 +19132,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteGmvMaxCampaign", params, campaign_id=campaign_id)
+        return self._op("deleteTiktokAdsGmvMaxCampaign", params, campaign_id=campaign_id)
 
     def pause_tiktok_ads_gmv_max_campaign(self, campaign_id: str, **params) -> Dict:
         """Pause a TikTok GMV Max campaign.
@@ -19142,7 +19156,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsPauseGmvMaxCampaign", params, campaign_id=campaign_id)
+        return self._op("pauseTiktokAdsGmvMaxCampaign", params, campaign_id=campaign_id)
 
     def resume_tiktok_ads_gmv_max_campaign(self, campaign_id: str, **params) -> Dict:
         """Resume a TikTok GMV Max campaign.
@@ -19167,7 +19181,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsResumeGmvMaxCampaign", params, campaign_id=campaign_id)
+        return self._op("resumeTiktokAdsGmvMaxCampaign", params, campaign_id=campaign_id)
 
     def list_tiktok_ads_gmv_max_sessions(self, campaign_id: str, **params) -> Dict:
         """List the sessions of a TikTok GMV Max campaign.
@@ -19189,7 +19203,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListGmvMaxSessions", params, campaign_id=campaign_id)
+        return self._op("listTiktokAdsGmvMaxSessions", params, campaign_id=campaign_id)
 
     def create_tiktok_ads_gmv_max_session(self, campaign_id: str, store_id: str, session: Dict[str, Any], **params) -> Dict:
         """Create a TikTok GMV Max session.
@@ -19220,7 +19234,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateGmvMaxSession", params, campaign_id=campaign_id, store_id=store_id, session=session)
+        return self._op("createTiktokAdsGmvMaxSession", params, campaign_id=campaign_id, store_id=store_id, session=session)
 
     def create_tiktok_ads_gmv_max_custom_posts(self, store_id: str, store_authorized_bc_id: str, custom_anchor_video_list: List[Dict[str, Any]], **params) -> Dict:
         """Create shop-level customized TikTok posts.
@@ -19247,7 +19261,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateGmvMaxCustomPosts", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id, custom_anchor_video_list=custom_anchor_video_list)
+        return self._op("createTiktokAdsGmvMaxCustomPosts", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id, custom_anchor_video_list=custom_anchor_video_list)
 
     def get_tiktok_ads_gmv_max_post_anchors(self, store_id: str, store_authorized_bc_id: str, item_ids: List[str], **params) -> Dict:
         """Get product links of customized TikTok posts.
@@ -19273,7 +19287,7 @@ class UploadPostClient:
             campaign_id (str, optional)
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetGmvMaxPostAnchors", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id, item_ids=item_ids)
+        return self._op("getTiktokAdsGmvMaxPostAnchors", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id, item_ids=item_ids)
 
     def delete_tiktok_ads_gmv_max_custom_posts(self, store_id: str, store_authorized_bc_id: str, custom_anchor_video_list: List[Dict[str, Any]], **params) -> Dict:
         """Delete customized TikTok posts.
@@ -19303,7 +19317,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteGmvMaxCustomPosts", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id, custom_anchor_video_list=custom_anchor_video_list)
+        return self._op("deleteTiktokAdsGmvMaxCustomPosts", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id, custom_anchor_video_list=custom_anchor_video_list)
 
     def list_tiktok_ads_gmv_max_custom_posts(self, store_id: str, store_authorized_bc_id: str, creative_source: str, **params) -> Dict:
         """List customized TikTok posts.
@@ -19337,7 +19351,7 @@ class UploadPostClient:
             page_size (float, optional)
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListGmvMaxCustomPosts", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id, creative_source=creative_source)
+        return self._op("listTiktokAdsGmvMaxCustomPosts", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id, creative_source=creative_source)
 
     def get_tiktok_ads_gmv_max_exclusive_authorization(self, store_id: str, store_authorized_bc_id: str, **params) -> Dict:
         """Get the TikTok Shop exclusive authorization of the ad account.
@@ -19360,7 +19374,7 @@ class UploadPostClient:
             store_authorized_bc_id: TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetGmvMaxExclusiveAuthorization", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id)
+        return self._op("getTiktokAdsGmvMaxExclusiveAuthorization", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id)
 
     def grant_tiktok_ads_gmv_max_exclusive_authorization(self, store_id: str, store_authorized_bc_id: str, **params) -> Dict:
         """Grant the ad account exclusive GMV Max authorization for a TikTok Shop.
@@ -19389,7 +19403,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGrantGmvMaxExclusiveAuthorization", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id)
+        return self._op("grantTiktokAdsGmvMaxExclusiveAuthorization", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id)
 
     def list_tiktok_ads_gmv_max_identities(self, store_id: str, store_authorized_bc_id: str, **params) -> Dict:
         """List identities for TikTok GMV Max.
@@ -19412,7 +19426,7 @@ class UploadPostClient:
             store_authorized_bc_id: TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListGmvMaxIdentities", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id)
+        return self._op("listTiktokAdsGmvMaxIdentities", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id)
 
     def list_tiktok_ads_gmv_max_occupancy(self, store_id: str, occupied_asset_type: str, asset_ids: str, **params) -> Dict:
         """Check TikTok Shopping Ads using identities or products.
@@ -19436,7 +19450,7 @@ class UploadPostClient:
             asset_ids: TikTok parameter (string[]), JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListGmvMaxOccupancy", params, store_id=store_id, occupied_asset_type=occupied_asset_type, asset_ids=asset_ids)
+        return self._op("listTiktokAdsGmvMaxOccupancy", params, store_id=store_id, occupied_asset_type=occupied_asset_type, asset_ids=asset_ids)
 
     def get_tiktok_ads_gmv_max_recommendation(self, store_id: str, shopping_ads_type: str, optimization_goal: str, **params) -> Dict:
         """Get the recommended TikTok GMV Max ROI target and budget.
@@ -19463,7 +19477,7 @@ class UploadPostClient:
             identity_id (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetGmvMaxRecommendation", params, store_id=store_id, shopping_ads_type=shopping_ads_type, optimization_goal=optimization_goal)
+        return self._op("getTiktokAdsGmvMaxRecommendation", params, store_id=store_id, shopping_ads_type=shopping_ads_type, optimization_goal=optimization_goal)
 
     def delete_tiktok_ads_gmv_max_session(self, session_id: str, **params) -> Dict:
         """Delete a TikTok GMV Max session.
@@ -19490,7 +19504,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteGmvMaxSession", params, session_id=session_id)
+        return self._op("deleteTiktokAdsGmvMaxSession", params, session_id=session_id)
 
     def get_tiktok_ads_gmv_max_session(self, session_id: str, **params) -> Dict:
         """Get a TikTok GMV Max session.
@@ -19513,7 +19527,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetGmvMaxSession", params, session_id=session_id)
+        return self._op("getTiktokAdsGmvMaxSession", params, session_id=session_id)
 
     def update_tiktok_ads_gmv_max_session(self, session_id: str, campaign_id: str, store_id: str, session: Dict[str, Any], **params) -> Dict:
         """Update a TikTok GMV Max session.
@@ -19540,7 +19554,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateGmvMaxSession", params, session_id=session_id, campaign_id=campaign_id, store_id=store_id, session=session)
+        return self._op("updateTiktokAdsGmvMaxSession", params, session_id=session_id, campaign_id=campaign_id, store_id=store_id, session=session)
 
     def list_tiktok_ads_gmv_max_stores(self, **params) -> Dict:
         """List TikTok Shops for GMV Max.
@@ -19561,7 +19575,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListGmvMaxStores", params)
+        return self._op("listTiktokAdsGmvMaxStores", params)
 
     def check_tiktok_ads_gmv_max_store(self, store_id: str, **params) -> Dict:
         """Check a TikTok Shop for Product GMV Max.
@@ -19583,7 +19597,7 @@ class UploadPostClient:
             store_id: TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCheckGmvMaxStore", params, store_id=store_id)
+        return self._op("checkTiktokAdsGmvMaxStore", params, store_id=store_id)
 
     def list_tiktok_ads_gmv_max_videos(self, store_id: str, store_authorized_bc_id: str, **params) -> Dict:
         """List posts for a TikTok Product GMV Max campaign.
@@ -19616,7 +19630,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListGmvMaxVideos", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id)
+        return self._op("listTiktokAdsGmvMaxVideos", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id)
 
     def list_tiktok_ads_instant_pages(self, **params) -> Dict:
         """List Instant Pages.
@@ -19672,7 +19686,7 @@ class UploadPostClient:
             url_type: TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetOpenUrl", params, url=url, url_type=url_type)
+        return self._op("getTiktokAdsOpenUrl", params, url=url, url_type=url_type)
 
     def list_tiktok_ads_phone_region_codes(self, **params) -> Dict:
         """List TikTok phone region codes.
@@ -19693,7 +19707,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListPhoneRegionCodes", params)
+        return self._op("listTiktokAdsPhoneRegionCodes", params)
 
     def list_tiktok_ads_saved_audiences(self, **params) -> Dict:
         """List TikTok Saved Audiences.
@@ -19716,7 +19730,7 @@ class UploadPostClient:
                 JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListSavedAudiences", params)
+        return self._op("listTiktokAdsSavedAudiences", params)
 
     def create_tiktok_ads_saved_audience(self, saved_audience_name: str, location_ids: List[str], **params) -> Dict:
         """Create a TikTok Saved Audience.
@@ -19756,7 +19770,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateSavedAudience", params, saved_audience_name=saved_audience_name, location_ids=location_ids)
+        return self._op("createTiktokAdsSavedAudience", params, saved_audience_name=saved_audience_name, location_ids=location_ids)
 
     def delete_tiktok_ads_saved_audiences(self, saved_audience_ids: List[str], **params) -> Dict:
         """Delete TikTok Saved Audiences.
@@ -19782,7 +19796,7 @@ class UploadPostClient:
                 undone.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteSavedAudiences", params, saved_audience_ids=saved_audience_ids)
+        return self._op("deleteTiktokAdsSavedAudiences", params, saved_audience_ids=saved_audience_ids)
 
     def list_tiktok_ads_showcase_identities(self, **params) -> Dict:
         """List identities with a TikTok Showcase.
@@ -19803,7 +19817,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListShowcaseIdentities", params)
+        return self._op("listTiktokAdsShowcaseIdentities", params)
 
     def list_tiktok_ads_showcase_products(self, identity_id: str, identity_type: str, region_codes: str, **params) -> Dict:
         """List the products of a TikTok Showcase.
@@ -19831,7 +19845,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListShowcaseProducts", params, identity_id=identity_id, identity_type=identity_type, region_codes=region_codes)
+        return self._op("listTiktokAdsShowcaseProducts", params, identity_id=identity_id, identity_type=identity_type, region_codes=region_codes)
 
     def list_tiktok_ads_showcase_regions(self, identity_id: str, identity_type: str, **params) -> Dict:
         """List the regions of a TikTok Showcase.
@@ -19855,7 +19869,7 @@ class UploadPostClient:
             identity_authorized_bc_id (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListShowcaseRegions", params, identity_id=identity_id, identity_type=identity_type)
+        return self._op("listTiktokAdsShowcaseRegions", params, identity_id=identity_id, identity_type=identity_type)
 
     def list_tiktok_ads_stores(self, **params) -> Dict:
         """List TikTok Shops of the ad account.
@@ -19878,7 +19892,7 @@ class UploadPostClient:
             store_type (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListStores", params)
+        return self._op("listTiktokAdsStores", params)
 
     def list_tiktok_ads_store_products(self, store_id: str, bc_id: str, **params) -> Dict:
         """List the products of a TikTok Shop.
@@ -19908,7 +19922,7 @@ class UploadPostClient:
             page_size (int, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListStoreProducts", params, store_id=store_id, bc_id=bc_id)
+        return self._op("listTiktokAdsStoreProducts", params, store_id=store_id, bc_id=bc_id)
 
     def list_tiktok_ads_action_categories(self, **params) -> Dict:
         """List TikTok action categories.
@@ -19932,7 +19946,7 @@ class UploadPostClient:
             language (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListActionCategories", params)
+        return self._op("listTiktokAdsActionCategories", params)
 
     def list_tiktok_ads_carriers(self, **params) -> Dict:
         """List TikTok targetable carriers.
@@ -19953,7 +19967,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListCarriers", params)
+        return self._op("listTiktokAdsCarriers", params)
 
     def list_tiktok_ads_content_exclusions(self, objective_type: str, **params) -> Dict:
         """List TikTok content exclusion categories.
@@ -19977,7 +19991,7 @@ class UploadPostClient:
             brand_safety_type (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListContentExclusions", params, objective_type=objective_type)
+        return self._op("listTiktokAdsContentExclusions", params, objective_type=objective_type)
 
     def get_tiktok_ads_content_exclusions(self, category_ids: str, **params) -> Dict:
         """Get TikTok content exclusion categories by id.
@@ -19999,7 +20013,7 @@ class UploadPostClient:
             category_ids: TikTok parameter (string[]), JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetContentExclusions", params, category_ids=category_ids)
+        return self._op("getTiktokAdsContentExclusions", params, category_ids=category_ids)
 
     def list_tiktok_ads_contextual_tags(self, objective_type: str, **params) -> Dict:
         """List TikTok contextual tags.
@@ -20024,7 +20038,7 @@ class UploadPostClient:
             rf_campaign_type (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListContextualTags", params, objective_type=objective_type)
+        return self._op("listTiktokAdsContextualTags", params, objective_type=objective_type)
 
     def get_tiktok_ads_contextual_tags(self, contextual_tag_ids: str, **params) -> Dict:
         """Get TikTok contextual tags by id.
@@ -20046,7 +20060,7 @@ class UploadPostClient:
             contextual_tag_ids: TikTok parameter (string[]), JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetContextualTags", params, contextual_tag_ids=contextual_tag_ids)
+        return self._op("getTiktokAdsContextualTags", params, contextual_tag_ids=contextual_tag_ids)
 
     def list_tiktok_ads_device_models(self, **params) -> Dict:
         """List TikTok targetable device models.
@@ -20067,7 +20081,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListDeviceModels", params)
+        return self._op("listTiktokAdsDeviceModels", params)
 
     def list_tiktok_ads_targeting_hashtags(self, **params) -> Dict:
         """Search or get TikTok targeting hashtags.
@@ -20096,7 +20110,7 @@ class UploadPostClient:
             keyword_ids (str, optional): TikTok parameter (string[]), JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListTargetingHashtags", params)
+        return self._op("listTiktokAdsTargetingHashtags", params)
 
     def list_tiktok_ads_interest_keywords(self, **params) -> Dict:
         """Search or get TikTok additional interest categories.
@@ -20131,7 +20145,7 @@ class UploadPostClient:
             filtering (str, optional): TikTok parameter (object), JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListInterestKeywords", params)
+        return self._op("listTiktokAdsInterestKeywords", params)
 
     def list_tiktok_ads_isps(self, location_ids: str, scene: str, **params) -> Dict:
         """List TikTok targetable internet service providers.
@@ -20154,7 +20168,7 @@ class UploadPostClient:
             scene: TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListIsps", params, location_ids=location_ids, scene=scene)
+        return self._op("listTiktokAdsIsps", params, location_ids=location_ids, scene=scene)
 
     def list_tiktok_ads_targeting_languages(self, **params) -> Dict:
         """List TikTok targeting languages.
@@ -20175,7 +20189,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListTargetingLanguages", params)
+        return self._op("listTiktokAdsTargetingLanguages", params)
 
     def get_tiktok_ads_location_targeting_info(self, **params) -> Dict:
         """Get TikTok location targeting tags by id.
@@ -20204,7 +20218,7 @@ class UploadPostClient:
             brand_safety_partner (str, optional)
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetLocationTargetingInfo", params)
+        return self._op("getTiktokAdsLocationTargetingInfo", params)
 
     def search_tiktok_ads_location_targeting(self, objective_type: str, placements: List[str], search_type: str, keywords: List[str], **params) -> Dict:
         """Search TikTok location targeting tags.
@@ -20235,7 +20249,7 @@ class UploadPostClient:
             brand_safety_partner (str, optional)
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsSearchLocationTargeting", params, objective_type=objective_type, placements=placements, search_type=search_type, keywords=keywords)
+        return self._op("searchTiktokAdsLocationTargeting", params, objective_type=objective_type, placements=placements, search_type=search_type, keywords=keywords)
 
     def list_tiktok_ads_os_versions(self, os_type: str, **params) -> Dict:
         """List TikTok targetable OS versions.
@@ -20257,7 +20271,7 @@ class UploadPostClient:
             os_type: TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListOsVersions", params, os_type=os_type)
+        return self._op("listTiktokAdsOsVersions", params, os_type=os_type)
 
     def recommend_tiktok_ads_targeting_categories(self, region_codes: List[str], **params) -> Dict:
         """Get recommended TikTok targeting categories.
@@ -20281,7 +20295,7 @@ class UploadPostClient:
             app_id (str, optional)
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsRecommendTargetingCategories", params, region_codes=region_codes)
+        return self._op("recommendTiktokAdsTargetingCategories", params, region_codes=region_codes)
 
     def list_tiktok_ads_targeting_regions(self, **params) -> Dict:
         """List TikTok targetable regions.
@@ -20303,7 +20317,7 @@ class UploadPostClient:
             language (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListTargetingRegions", params)
+        return self._op("listTiktokAdsTargetingRegions", params)
 
     def search_tiktok_ads_targeting(self, targeting_type: str, **params) -> Dict:
         """Search TikTok interest and behavior targeting.
@@ -20331,7 +20345,7 @@ class UploadPostClient:
             filtering (str, optional): TikTok parameter (object), JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsSearchTargeting", params, targeting_type=targeting_type)
+        return self._op("searchTiktokAdsTargeting", params, targeting_type=targeting_type)
 
     def list_tiktok_ads_timezones(self, **params) -> Dict:
         """List TikTok time zones.
@@ -20352,7 +20366,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListTimezones", params)
+        return self._op("listTiktokAdsTimezones", params)
 
     def get_tiktok_ads_account_balance(self, bc_id: str, **params) -> Dict:
         """Balance and budget of the TikTok ad account.
@@ -20382,7 +20396,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetAccountBalance", params, bc_id=bc_id)
+        return self._op("getTiktokAdsAccountBalance", params, bc_id=bc_id)
 
     def list_tiktok_ads_account_transactions(self, bc_id: str, **params) -> Dict:
         """Transactions of the TikTok ad account.
@@ -20411,7 +20425,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListAccountTransactions", params, bc_id=bc_id)
+        return self._op("listTiktokAdsAccountTransactions", params, bc_id=bc_id)
 
     def list_tiktok_ads_ad_network_audience_packages(self, **params) -> Dict:
         """TikTok Ad Network audience packages.
@@ -20432,7 +20446,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListAdNetworkAudiencePackages", params)
+        return self._op("listTiktokAdsAdNetworkAudiencePackages", params)
 
     def get_tiktok_ads_ad_network_block_list(self, **params) -> Dict:
         """TikTok Ad Network block list.
@@ -20453,7 +20467,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetAdNetworkBlockList", params)
+        return self._op("getTiktokAdsAdNetworkBlockList", params)
 
     def update_tiktok_ads_ad_network_block_list(self, **params) -> Dict:
         """Update the TikTok Ad Network block list.
@@ -20482,7 +20496,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateAdNetworkBlockList", params)
+        return self._op("updateTiktokAdsAdNetworkBlockList", params)
 
     def get_tiktok_ads_asset_binding_quota(self, asset_id: str, asset_type: str, **params) -> Dict:
         """Get the TikTok binding quota of an asset.
@@ -20505,7 +20519,7 @@ class UploadPostClient:
             asset_type: TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetAssetBindingQuota", params, asset_id=asset_id, asset_type=asset_type)
+        return self._op("getTiktokAdsAssetBindingQuota", params, asset_id=asset_id, asset_type=asset_type)
 
     def list_tiktok_ads_business_centers(self, **params) -> Dict:
         """Business Centers of the connection.
@@ -20530,7 +20544,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBusinessCenters", params)
+        return self._op("listTiktokAdsBusinessCenters", params)
 
     def create_tiktok_ads_business_center_access_request(self, bc_id: str, advertiser_ids: List[str], advertiser_role: str, **params) -> Dict:
         """Request access to TikTok ad accounts from a Business Center.
@@ -20560,7 +20574,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateBcAccessRequest", params, bc_id=bc_id, advertiser_ids=advertiser_ids, advertiser_role=advertiser_role)
+        return self._op("createTiktokAdsBusinessCenterAccessRequest", params, bc_id=bc_id, advertiser_ids=advertiser_ids, advertiser_role=advertiser_role)
 
     def get_tiktok_ads_business_center_activity_log(self, bc_id: str, **params) -> Dict:
         """Business Center activity log.
@@ -20590,7 +20604,7 @@ class UploadPostClient:
             page_size (int, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetBusinessCenterActivityLog", params, bc_id=bc_id)
+        return self._op("getTiktokAdsBusinessCenterActivityLog", params, bc_id=bc_id)
 
     def get_tiktok_ads_business_center_advertiser_attributes(self, bc_id: str, **params) -> Dict:
         """Currencies and registration areas for ad accounts.
@@ -20615,7 +20629,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetBusinessCenterAdvertiserAttributes", params, bc_id=bc_id)
+        return self._op("getTiktokAdsBusinessCenterAdvertiserAttributes", params, bc_id=bc_id)
 
     def create_tiktok_ads_business_center_advertiser(self, bc_id: str, advertiser_info: Dict[str, Any], customer_info: Dict[str, Any], confirm: bool, **params) -> Dict:
         """Create a TikTok ad account in a Business Center.
@@ -20654,7 +20668,7 @@ class UploadPostClient:
             confirm: Must be `true`: the operation commits or moves money.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateBcAdvertiser", params, bc_id=bc_id, advertiser_info=advertiser_info, customer_info=customer_info, confirm=confirm)
+        return self._op("createTiktokAdsBusinessCenterAdvertiser", params, bc_id=bc_id, advertiser_info=advertiser_info, customer_info=customer_info, confirm=confirm)
 
     def disable_tiktok_ads_business_center_advertiser(self, bc_id: str, target_advertiser_id: str, confirm: bool, **params) -> Dict:
         """Disable a TikTok ad account of a Business Center.
@@ -20686,7 +20700,7 @@ class UploadPostClient:
             confirm: Must be `true`: the operation commits or moves money.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDisableBcAdvertiser", params, bc_id=bc_id, target_advertiser_id=target_advertiser_id, confirm=confirm)
+        return self._op("disableTiktokAdsBusinessCenterAdvertiser", params, bc_id=bc_id, target_advertiser_id=target_advertiser_id, confirm=confirm)
 
     def list_tiktok_ads_business_center_asset_groups(self, bc_id: str, **params) -> Dict:
         """List TikTok asset groups.
@@ -20714,7 +20728,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBcAssetGroups", params, bc_id=bc_id)
+        return self._op("listTiktokAdsBusinessCenterAssetGroups", params, bc_id=bc_id)
 
     def create_tiktok_ads_business_center_asset_group(self, bc_id: str, asset_group_name: str, assets: List[Dict[str, Any]], members: List[Dict[str, Any]], **params) -> Dict:
         """Create a TikTok asset group.
@@ -20744,7 +20758,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateBcAssetGroup", params, bc_id=bc_id, asset_group_name=asset_group_name, assets=assets, members=members)
+        return self._op("createTiktokAdsBusinessCenterAssetGroup", params, bc_id=bc_id, asset_group_name=asset_group_name, assets=assets, members=members)
 
     def delete_tiktok_ads_business_center_asset_groups(self, bc_id: str, asset_group_ids: List[str], confirm: bool, **params) -> Dict:
         """Delete TikTok asset groups.
@@ -20773,7 +20787,7 @@ class UploadPostClient:
             confirm: Must be `true`: the operation cannot be undone.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteBcAssetGroups", params, bc_id=bc_id, asset_group_ids=asset_group_ids, confirm=confirm)
+        return self._op("deleteTiktokAdsBusinessCenterAssetGroups", params, bc_id=bc_id, asset_group_ids=asset_group_ids, confirm=confirm)
 
     def get_tiktok_ads_business_center_asset_group(self, bc_id: str, asset_group_id: str, query_entity: str, **params) -> Dict:
         """Get a TikTok asset group.
@@ -20804,7 +20818,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetBcAssetGroup", params, bc_id=bc_id, asset_group_id=asset_group_id, query_entity=query_entity)
+        return self._op("getTiktokAdsBusinessCenterAssetGroup", params, bc_id=bc_id, asset_group_id=asset_group_id, query_entity=query_entity)
 
     def update_tiktok_ads_business_center_asset_group(self, bc_id: str, asset_group_id: str, update_entity: str, **params) -> Dict:
         """Update a TikTok asset group.
@@ -20838,7 +20852,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateBcAssetGroup", params, bc_id=bc_id, asset_group_id=asset_group_id, update_entity=update_entity)
+        return self._op("updateTiktokAdsBusinessCenterAssetGroup", params, bc_id=bc_id, asset_group_id=asset_group_id, update_entity=update_entity)
 
     def list_tiktok_ads_business_center_assets(self, bc_id: str, asset_type: str, **params) -> Dict:
         """List TikTok Business Center assets.
@@ -20867,7 +20881,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBcAssets", params, bc_id=bc_id, asset_type=asset_type)
+        return self._op("listTiktokAdsBusinessCenterAssets", params, bc_id=bc_id, asset_type=asset_type)
 
     def list_tiktok_ads_business_center_admin_assets(self, bc_id: str, asset_type: str, **params) -> Dict:
         """List TikTok Business Center assets as admin.
@@ -20896,7 +20910,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBcAssetsAdmin", params, bc_id=bc_id, asset_type=asset_type)
+        return self._op("listTiktokAdsBusinessCenterAdminAssets", params, bc_id=bc_id, asset_type=asset_type)
 
     def assign_tiktok_ads_business_center_asset(self, bc_id: str, user_id: str, asset_type: str, asset_id: str, **params) -> Dict:
         """Assign a TikTok Business Center asset to a member.
@@ -20932,7 +20946,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsAssignBcAsset", params, bc_id=bc_id, user_id=user_id, asset_type=asset_type, asset_id=asset_id)
+        return self._op("assignTiktokAdsBusinessCenterAsset", params, bc_id=bc_id, user_id=user_id, asset_type=asset_type, asset_id=asset_id)
 
     def delete_tiktok_ads_business_center_assets(self, bc_id: str, asset_ids: List[str], asset_type: str, confirm: bool, **params) -> Dict:
         """Delete TikTok assets from a Business Center.
@@ -20963,7 +20977,7 @@ class UploadPostClient:
             confirm: Must be `true`: the operation cannot be undone.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteBcAssets", params, bc_id=bc_id, asset_ids=asset_ids, asset_type=asset_type, confirm=confirm)
+        return self._op("deleteTiktokAdsBusinessCenterAssets", params, bc_id=bc_id, asset_ids=asset_ids, asset_type=asset_type, confirm=confirm)
 
     def list_tiktok_ads_business_center_asset_members(self, bc_id: str, asset_type: str, asset_id: str, **params) -> Dict:
         """List the members of a TikTok Business Center asset.
@@ -20993,7 +21007,7 @@ class UploadPostClient:
             filtering (str, optional): TikTok parameter (object), JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBcAssetMembers", params, bc_id=bc_id, asset_type=asset_type, asset_id=asset_id)
+        return self._op("listTiktokAdsBusinessCenterAssetMembers", params, bc_id=bc_id, asset_type=asset_type, asset_id=asset_id)
 
     def list_tiktok_ads_business_center_asset_partners(self, bc_id: str, asset_type: str, asset_id: str, **params) -> Dict:
         """List the partners of a TikTok Business Center asset.
@@ -21023,7 +21037,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBcAssetPartners", params, bc_id=bc_id, asset_type=asset_type, asset_id=asset_id)
+        return self._op("listTiktokAdsBusinessCenterAssetPartners", params, bc_id=bc_id, asset_type=asset_type, asset_id=asset_id)
 
     def unassign_tiktok_ads_business_center_asset(self, bc_id: str, user_id: str, asset_type: str, asset_id: str, confirm: bool, **params) -> Dict:
         """Unassign a TikTok Business Center asset from a member.
@@ -21055,7 +21069,7 @@ class UploadPostClient:
             confirm: Must be `true`: the operation cannot be undone.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUnassignBcAsset", params, bc_id=bc_id, user_id=user_id, asset_type=asset_type, asset_id=asset_id, confirm=confirm)
+        return self._op("unassignTiktokAdsBusinessCenterAsset", params, bc_id=bc_id, user_id=user_id, asset_type=asset_type, asset_id=asset_id, confirm=confirm)
 
     def get_tiktok_ads_business_center_balance(self, bc_id: str, **params) -> Dict:
         """Business Center balance.
@@ -21080,7 +21094,7 @@ class UploadPostClient:
             payment_portfolio_id (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetBusinessCenterBalance", params, bc_id=bc_id)
+        return self._op("getTiktokAdsBusinessCenterBalance", params, bc_id=bc_id)
 
     def list_tiktok_ads_business_center_billing_groups(self, bc_id: str, **params) -> Dict:
         """List TikTok billing groups.
@@ -21108,7 +21122,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBcBillingGroups", params, bc_id=bc_id)
+        return self._op("listTiktokAdsBusinessCenterBillingGroups", params, bc_id=bc_id)
 
     def create_tiktok_ads_business_center_billing_group(self, bc_id: str, billing_group_name: str, advertiser_ids: List[str], confirm: bool, **params) -> Dict:
         """Create a TikTok billing group.
@@ -21144,7 +21158,7 @@ class UploadPostClient:
             confirm: Must be `true`: the operation commits or moves money.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateBcBillingGroup", params, bc_id=bc_id, billing_group_name=billing_group_name, advertiser_ids=advertiser_ids, confirm=confirm)
+        return self._op("createTiktokAdsBusinessCenterBillingGroup", params, bc_id=bc_id, billing_group_name=billing_group_name, advertiser_ids=advertiser_ids, confirm=confirm)
 
     def update_tiktok_ads_business_center_billing_group(self, bc_id: str, billing_group_id: str, confirm: bool, **params) -> Dict:
         """Update a TikTok billing group.
@@ -21181,7 +21195,7 @@ class UploadPostClient:
             confirm: Must be `true`: the operation commits or moves money.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateBcBillingGroup", params, bc_id=bc_id, billing_group_id=billing_group_id, confirm=confirm)
+        return self._op("updateTiktokAdsBusinessCenterBillingGroup", params, bc_id=bc_id, billing_group_id=billing_group_id, confirm=confirm)
 
     def list_tiktok_ads_business_center_billing_group_advertisers(self, bc_id: str, billing_group_id: str, **params) -> Dict:
         """List the ad accounts of a TikTok billing group.
@@ -21209,7 +21223,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBcBillingGroupAdvertisers", params, bc_id=bc_id, billing_group_id=billing_group_id)
+        return self._op("listTiktokAdsBusinessCenterBillingGroupAdvertisers", params, bc_id=bc_id, billing_group_id=billing_group_id)
 
     def list_tiktok_ads_ad_account_budget_changes(self, bc_id: str, **params) -> Dict:
         """Budget change history of the ad account.
@@ -21238,7 +21252,7 @@ class UploadPostClient:
             page_size (int, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListAdAccountBudgetChanges", params, bc_id=bc_id)
+        return self._op("listTiktokAdsAdAccountBudgetChanges", params, bc_id=bc_id)
 
     def upload_tiktok_ads_business_center_certificate(self, bc_id: str, image_file: Any, **params) -> Dict:
         """Upload a TikTok business certificate.
@@ -21267,7 +21281,7 @@ class UploadPostClient:
             image_file: Certificate image (JPG/JPEG/PNG, max 10 MB at TikTok).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUploadBcCertificate", params, bc_id=bc_id, image_file=image_file)
+        return self._op("uploadTiktokAdsBusinessCenterCertificate", params, bc_id=bc_id, image_file=image_file)
 
     def list_tiktok_ads_business_center_costs(self, bc_id: str, **params) -> Dict:
         """Business Center costs.
@@ -21295,7 +21309,7 @@ class UploadPostClient:
             page_size (int, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBusinessCenterCosts", params, bc_id=bc_id)
+        return self._op("listTiktokAdsBusinessCenterCosts", params, bc_id=bc_id)
 
     def list_tiktok_ads_business_center_industries(self, bc_id: str, **params) -> Dict:
         """List TikTok industries for new ad accounts.
@@ -21323,7 +21337,7 @@ class UploadPostClient:
             lang (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBcIndustries", params, bc_id=bc_id)
+        return self._op("listTiktokAdsBusinessCenterIndustries", params, bc_id=bc_id)
 
     def list_tiktok_ads_business_center_invoice_tasks(self, bc_id: str, **params) -> Dict:
         """Invoice download tasks.
@@ -21350,7 +21364,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBusinessCenterInvoiceTasks", params, bc_id=bc_id)
+        return self._op("listTiktokAdsBusinessCenterInvoiceTasks", params, bc_id=bc_id)
 
     def create_tiktok_ads_business_center_invoice_task(self, bc_id: str, download_type: str, **params) -> Dict:
         """Create an invoice download task.
@@ -21379,7 +21393,7 @@ class UploadPostClient:
             filtering (Dict[str, Any], optional)
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateBusinessCenterInvoiceTask", params, bc_id=bc_id, download_type=download_type)
+        return self._op("createTiktokAdsBusinessCenterInvoiceTask", params, bc_id=bc_id, download_type=download_type)
 
     def get_tiktok_ads_business_center_invoice_task(self, bc_id: str, task_id: str, **params) -> Dict:
         """Invoice download task.
@@ -21405,7 +21419,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetBusinessCenterInvoiceTask", params, bc_id=bc_id, task_id=task_id)
+        return self._op("getTiktokAdsBusinessCenterInvoiceTask", params, bc_id=bc_id, task_id=task_id)
 
     def list_tiktok_ads_business_center_invoices(self, bc_id: str, invoice_types: str, **params) -> Dict:
         """Business Center invoices.
@@ -21437,7 +21451,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBusinessCenterInvoices", params, bc_id=bc_id, invoice_types=invoice_types)
+        return self._op("listTiktokAdsBusinessCenterInvoices", params, bc_id=bc_id, invoice_types=invoice_types)
 
     def get_tiktok_ads_business_center_unpaid_amount(self, bc_id: str, invoice_type: str, **params) -> Dict:
         """Unpaid amount of a Business Center.
@@ -21462,7 +21476,7 @@ class UploadPostClient:
             invoice_type: TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetBusinessCenterUnpaidAmount", params, bc_id=bc_id, invoice_type=invoice_type)
+        return self._op("getTiktokAdsBusinessCenterUnpaidAmount", params, bc_id=bc_id, invoice_type=invoice_type)
 
     def download_tiktok_ads_business_center_invoice(self, bc_id: str, invoice_id: str, **params) -> bytes:
         """Download a Business Center invoice.
@@ -21488,7 +21502,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDownloadBusinessCenterInvoice", params, bc_id=bc_id, invoice_id=invoice_id)
+        return self._op("downloadTiktokAdsBusinessCenterInvoice", params, bc_id=bc_id, invoice_id=invoice_id)
 
     def list_tiktok_ads_business_center_members(self, bc_id: str, **params) -> Dict:
         """List TikTok Business Center members.
@@ -21516,7 +21530,7 @@ class UploadPostClient:
             filtering (str, optional): TikTok parameter (object), JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBcMembers", params, bc_id=bc_id)
+        return self._op("listTiktokAdsBusinessCenterMembers", params, bc_id=bc_id)
 
     def update_tiktok_ads_business_center_member(self, bc_id: str, user_id: str, **params) -> Dict:
         """Update a TikTok Business Center member.
@@ -21547,7 +21561,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateBcMember", params, bc_id=bc_id, user_id=user_id)
+        return self._op("updateTiktokAdsBusinessCenterMember", params, bc_id=bc_id, user_id=user_id)
 
     def delete_tiktok_ads_business_center_member(self, bc_id: str, confirm: bool, **params) -> Dict:
         """Delete a TikTok Business Center member.
@@ -21578,7 +21592,7 @@ class UploadPostClient:
             confirm: Must be `true`: the operation cannot be undone.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteBcMember", params, bc_id=bc_id, confirm=confirm)
+        return self._op("deleteTiktokAdsBusinessCenterMember", params, bc_id=bc_id, confirm=confirm)
 
     def invite_tiktok_ads_business_center_members(self, bc_id: str, emails: List[str], user_role: str, **params) -> Dict:
         """Invite members to a TikTok Business Center.
@@ -21610,7 +21624,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsInviteBcMembers", params, bc_id=bc_id, emails=emails, user_role=user_role)
+        return self._op("inviteTiktokAdsBusinessCenterMembers", params, bc_id=bc_id, emails=emails, user_role=user_role)
 
     def create_tiktok_ads_business_center_organization_account(self, bc_id: str, display_name: str, operating_region_code: str, **params) -> Dict:
         """Create a TikTok Organization Account.
@@ -21644,7 +21658,7 @@ class UploadPostClient:
             profile_image (Any, optional): Optional profile image.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateBcOrganizationAccount", params, bc_id=bc_id, display_name=display_name, operating_region_code=operating_region_code)
+        return self._op("createTiktokAdsBusinessCenterOrganizationAccount", params, bc_id=bc_id, display_name=display_name, operating_region_code=operating_region_code)
 
     def list_tiktok_ads_business_center_partners(self, bc_id: str, **params) -> Dict:
         """List TikTok Business Center partners.
@@ -21672,7 +21686,7 @@ class UploadPostClient:
             filtering (str, optional): TikTok parameter (object), JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBcPartners", params, bc_id=bc_id)
+        return self._op("listTiktokAdsBusinessCenterPartners", params, bc_id=bc_id)
 
     def add_tiktok_ads_business_center_partner(self, bc_id: str, partner_id: str, **params) -> Dict:
         """Add a TikTok Business Center partner.
@@ -21704,7 +21718,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsAddBcPartner", params, bc_id=bc_id, partner_id=partner_id)
+        return self._op("addTiktokAdsBusinessCenterPartner", params, bc_id=bc_id, partner_id=partner_id)
 
     def delete_tiktok_ads_business_center_partner_assets(self, bc_id: str, partner_id: str, asset_type: str, asset_ids: List[str], confirm: bool, **params) -> Dict:
         """Stop sharing TikTok assets with a partner.
@@ -21736,7 +21750,7 @@ class UploadPostClient:
             confirm: Must be `true`: the operation cannot be undone.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteBcPartnerAssets", params, bc_id=bc_id, partner_id=partner_id, asset_type=asset_type, asset_ids=asset_ids, confirm=confirm)
+        return self._op("deleteTiktokAdsBusinessCenterPartnerAssets", params, bc_id=bc_id, partner_id=partner_id, asset_type=asset_type, asset_ids=asset_ids, confirm=confirm)
 
     def delete_tiktok_ads_business_center_partner(self, bc_id: str, partner_id: str, confirm: bool, **params) -> Dict:
         """Delete a TikTok Business Center partner.
@@ -21765,7 +21779,7 @@ class UploadPostClient:
             confirm: Must be `true`: the operation cannot be undone.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteBcPartner", params, bc_id=bc_id, partner_id=partner_id, confirm=confirm)
+        return self._op("deleteTiktokAdsBusinessCenterPartner", params, bc_id=bc_id, partner_id=partner_id, confirm=confirm)
 
     def list_tiktok_ads_business_center_partner_assets(self, bc_id: str, partner_id: str, asset_type: str, share_type: str, **params) -> Dict:
         """List the assets of a TikTok partner.
@@ -21796,7 +21810,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBcPartnerAssets", params, bc_id=bc_id, partner_id=partner_id, asset_type=asset_type, share_type=share_type)
+        return self._op("listTiktokAdsBusinessCenterPartnerAssets", params, bc_id=bc_id, partner_id=partner_id, asset_type=asset_type, share_type=share_type)
 
     def list_tiktok_ads_business_center_pixel_links(self, bc_id: str, pixel_code: str, **params) -> Dict:
         """List ad accounts linked to a TikTok pixel.
@@ -21822,7 +21836,7 @@ class UploadPostClient:
             pixel_code: TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBcPixelLinks", params, bc_id=bc_id, pixel_code=pixel_code)
+        return self._op("listTiktokAdsBusinessCenterPixelLinks", params, bc_id=bc_id, pixel_code=pixel_code)
 
     def update_tiktok_ads_business_center_pixel_links(self, bc_id: str, pixel_code: str, advertiser_ids: List[str], relation_status: str, **params) -> Dict:
         """Link or unlink a TikTok pixel and ad accounts.
@@ -21853,7 +21867,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateBcPixelLinks", params, bc_id=bc_id, pixel_code=pixel_code, advertiser_ids=advertiser_ids, relation_status=relation_status)
+        return self._op("updateTiktokAdsBusinessCenterPixelLinks", params, bc_id=bc_id, pixel_code=pixel_code, advertiser_ids=advertiser_ids, relation_status=relation_status)
 
     def transfer_tiktok_ads_business_center_pixel(self, bc_id: str, pixel_code: str, confirm: bool, **params) -> Dict:
         """Transfer a TikTok pixel to a Business Center.
@@ -21883,7 +21897,7 @@ class UploadPostClient:
             confirm: Must be `true`: the operation cannot be undone.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsTransferBcPixel", params, bc_id=bc_id, pixel_code=pixel_code, confirm=confirm)
+        return self._op("transferTiktokAdsBusinessCenterPixel", params, bc_id=bc_id, pixel_code=pixel_code, confirm=confirm)
 
     def list_tiktok_ads_business_center_qualifications(self, bc_id: str, **params) -> Dict:
         """List TikTok qualifications of a Business Center.
@@ -21911,7 +21925,7 @@ class UploadPostClient:
             page_size (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBcQualifications", params, bc_id=bc_id)
+        return self._op("listTiktokAdsBusinessCenterQualifications", params, bc_id=bc_id)
 
     def list_tiktok_ads_business_center_tiktok_account_advertisers(self, bc_id: str, asset_id: str, asset_type: str, **params) -> Dict:
         """List ad accounts linked to a TikTok account.
@@ -21941,7 +21955,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBcTiktokAccountAdvertisers", params, bc_id=bc_id, asset_id=asset_id, asset_type=asset_type)
+        return self._op("listTiktokAdsBusinessCenterTiktokAccountAdvertisers", params, bc_id=bc_id, asset_id=asset_id, asset_type=asset_type)
 
     def assign_tiktok_ads_business_center_tiktok_account_advertiser(self, bc_id: str, asset_id: str, advertiser_id: str, **params) -> Dict:
         """Link a TikTok account to an ad account.
@@ -21971,7 +21985,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsAssignBcTiktokAccountAdvertiser", params, bc_id=bc_id, asset_id=asset_id, advertiser_id=advertiser_id)
+        return self._op("assignTiktokAdsBusinessCenterTiktokAccountAdvertiser", params, bc_id=bc_id, asset_id=asset_id, advertiser_id=advertiser_id)
 
     def unassign_tiktok_ads_business_center_tiktok_account_advertiser(self, bc_id: str, asset_id: str, asset_type: str, advertiser_id: str, confirm: bool, **params) -> Dict:
         """Unlink a TikTok account from an ad account.
@@ -22002,7 +22016,7 @@ class UploadPostClient:
             confirm: Must be `true`: the operation cannot be undone.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUnassignBcTiktokAccountAdvertiser", params, bc_id=bc_id, asset_id=asset_id, asset_type=asset_type, advertiser_id=advertiser_id, confirm=confirm)
+        return self._op("unassignTiktokAdsBusinessCenterTiktokAccountAdvertiser", params, bc_id=bc_id, asset_id=asset_id, asset_type=asset_type, advertiser_id=advertiser_id, confirm=confirm)
 
     def get_tiktok_ads_business_center_tiktok_account_authorization_url(self, bc_id: str, **params) -> Dict:
         """Get a TikTok account ad delivery authorization URL.
@@ -22030,7 +22044,7 @@ class UploadPostClient:
             is_ads_only_mode (bool, optional)
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetBcTiktokAccountAuthorizationUrl", params, bc_id=bc_id)
+        return self._op("getTiktokAdsBusinessCenterTiktokAccountAuthorizationUrl", params, bc_id=bc_id)
 
     def link_tiktok_ads_business_center_tiktok_account(self, bc_id: str, linking_method: str, permission_level: str, permission_detail: Dict[str, Any], **params) -> Dict:
         """Request to link a TikTok account to a Business Center.
@@ -22063,7 +22077,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsLinkBcTiktokAccount", params, bc_id=bc_id, linking_method=linking_method, permission_level=permission_level, permission_detail=permission_detail)
+        return self._op("linkTiktokAdsBusinessCenterTiktokAccount", params, bc_id=bc_id, linking_method=linking_method, permission_level=permission_level, permission_detail=permission_detail)
 
     def unlink_tiktok_ads_business_center_tiktok_account(self, bc_id: str, asset_ids: List[str], confirm: bool, **params) -> Dict:
         """Unlink a TikTok account from a Business Center.
@@ -22093,7 +22107,7 @@ class UploadPostClient:
             confirm: Must be `true`: the operation cannot be undone.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUnlinkBcTiktokAccount", params, bc_id=bc_id, asset_ids=asset_ids, confirm=confirm)
+        return self._op("unlinkTiktokAdsBusinessCenterTiktokAccount", params, bc_id=bc_id, asset_ids=asset_ids, confirm=confirm)
 
     def list_tiktok_ads_business_center_transactions(self, bc_id: str, **params) -> Dict:
         """Business Center transactions.
@@ -22127,7 +22141,7 @@ class UploadPostClient:
             end_date (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBusinessCenterTransactions", params, bc_id=bc_id)
+        return self._op("listTiktokAdsBusinessCenterTransactions", params, bc_id=bc_id)
 
     def transfer_tiktok_ads_business_center_funds(self, bc_id: str, transfer_type: str, **params) -> Dict:
         """Business Center payment.
@@ -22166,7 +22180,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsBusinessCenterTransfer", params, bc_id=bc_id, transfer_type=transfer_type)
+        return self._op("transferTiktokAdsBusinessCenterFunds", params, bc_id=bc_id, transfer_type=transfer_type)
 
     def check_tiktok_ads_business_center_unionpay(self, bc_id: str, license_no: str, **params) -> Dict:
         """Check TikTok UnionPay verification requirement.
@@ -22194,7 +22208,7 @@ class UploadPostClient:
             license_no: TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCheckBcUnionpay", params, bc_id=bc_id, license_no=license_no)
+        return self._op("checkTiktokAdsBusinessCenterUnionpay", params, bc_id=bc_id, license_no=license_no)
 
     def submit_tiktok_ads_business_center_unionpay(self, bc_id: str, representative_name: str, representative_id: str, unionpay_account: str, representative_phone_number: str, advertiser_id: str, **params) -> Dict:
         """Submit TikTok UnionPay verification.
@@ -22228,7 +22242,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsSubmitBcUnionpay", params, bc_id=bc_id, representative_name=representative_name, representative_id=representative_id, unionpay_account=unionpay_account, representative_phone_number=representative_phone_number, advertiser_id=advertiser_id)
+        return self._op("submitTiktokAdsBusinessCenterUnionpay", params, bc_id=bc_id, representative_name=representative_name, representative_id=representative_id, unionpay_account=unionpay_account, representative_phone_number=representative_phone_number, advertiser_id=advertiser_id)
 
     def get_tiktok_ads_terms(self, term_type: str, **params) -> Dict:
         """TikTok Terms text.
@@ -22251,7 +22265,7 @@ class UploadPostClient:
             term_type: TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetTerms", params, term_type=term_type)
+        return self._op("getTiktokAdsTerms", params, term_type=term_type)
 
     def sign_tiktok_ads_terms(self, term_type: str, **params) -> Dict:
         """Sign TikTok Terms for the ad account.
@@ -22277,7 +22291,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsSignTerms", params, term_type=term_type)
+        return self._op("signTiktokAdsTerms", params, term_type=term_type)
 
     def get_tiktok_ads_terms_status(self, term_type: str, **params) -> Dict:
         """Whether the ad account signed TikTok Terms.
@@ -22299,7 +22313,7 @@ class UploadPostClient:
             term_type: TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetTermsStatus", params, term_type=term_type)
+        return self._op("getTiktokAdsTermsStatus", params, term_type=term_type)
 
     def get_tiktok_ads_user(self, **params) -> Dict:
         """TikTok for Business user of the connection.
@@ -22321,7 +22335,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetUser", params)
+        return self._op("getTiktokAdsUser", params)
 
     def list_tiktok_ads_blocked_words(self, **params) -> Dict:
         """List TikTok blocked words.
@@ -22343,7 +22357,7 @@ class UploadPostClient:
             page_info (str, optional): TikTok parameter (object), JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListBlockedWords", params)
+        return self._op("listTiktokAdsBlockedWords", params)
 
     def create_tiktok_ads_blocked_words(self, blocked_words: List[str], **params) -> Dict:
         """Add TikTok blocked words.
@@ -22367,7 +22381,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateBlockedWords", params, blocked_words=blocked_words)
+        return self._op("createTiktokAdsBlockedWords", params, blocked_words=blocked_words)
 
     def update_tiktok_ads_blocked_word(self, old_word: str, new_word: str, **params) -> Dict:
         """Replace a TikTok blocked word.
@@ -22392,7 +22406,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateBlockedWord", params, old_word=old_word, new_word=new_word)
+        return self._op("updateTiktokAdsBlockedWord", params, old_word=old_word, new_word=new_word)
 
     def check_tiktok_ads_blocked_words(self, blocked_words: str, **params) -> Dict:
         """Check whether words are blocked on TikTok.
@@ -22414,7 +22428,7 @@ class UploadPostClient:
             blocked_words: TikTok parameter (string[]), JSON-encoded.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCheckBlockedWords", params, blocked_words=blocked_words)
+        return self._op("checkTiktokAdsBlockedWords", params, blocked_words=blocked_words)
 
     def delete_tiktok_ads_blocked_words(self, blocked_words: List[str], **params) -> Dict:
         """Delete TikTok blocked words.
@@ -22440,7 +22454,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteBlockedWords", params, blocked_words=blocked_words)
+        return self._op("deleteTiktokAdsBlockedWords", params, blocked_words=blocked_words)
 
     def create_tiktok_ads_blocked_word_export(self, **params) -> Dict:
         """Export TikTok blocked words.
@@ -22464,7 +22478,7 @@ class UploadPostClient:
             lang (str, optional)
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateBlockedWordExport", params)
+        return self._op("createTiktokAdsBlockedWordExport", params)
 
     def get_tiktok_ads_blocked_word_export(self, task_id: str, **params) -> Dict:
         """Status of a TikTok blocked word export.
@@ -22486,7 +22500,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetBlockedWordExport", params, task_id=task_id)
+        return self._op("getTiktokAdsBlockedWordExport", params, task_id=task_id)
 
     def download_tiktok_ads_blocked_word_export(self, task_id: str, **params) -> str:
         """Download exported TikTok blocked words.
@@ -22509,7 +22523,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDownloadBlockedWordExport", params, task_id=task_id)
+        return self._op("downloadTiktokAdsBlockedWordExport", params, task_id=task_id)
 
     def list_tiktok_ads_ad_comments(self, search_field: str, search_value: str, start_time: str, end_time: str, **params) -> Dict:
         """List comments on TikTok ads.
@@ -22540,7 +22554,7 @@ class UploadPostClient:
             page (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListAdComments", params, search_field=search_field, search_value=search_value, start_time=start_time, end_time=end_time)
+        return self._op("listTiktokAdsAdComments", params, search_field=search_field, search_value=search_value, start_time=start_time, end_time=end_time)
 
     def delete_tiktok_ads_ad_comment(self, ad_id: str, tiktok_item_id: str, comment_id: str, identity_type: str, identity_id: str, **params) -> Dict:
         """Delete a comment on a TikTok ad.
@@ -22570,7 +22584,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteAdComment", params, ad_id=ad_id, tiktok_item_id=tiktok_item_id, comment_id=comment_id, identity_type=identity_type, identity_id=identity_id)
+        return self._op("deleteTiktokAdsAdComment", params, ad_id=ad_id, tiktok_item_id=tiktok_item_id, comment_id=comment_id, identity_type=identity_type, identity_id=identity_id)
 
     def create_tiktok_ads_ad_comment_export(self, **params) -> Dict:
         """Export comments on TikTok ads.
@@ -22602,7 +22616,7 @@ class UploadPostClient:
             lang (str, optional)
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateAdCommentExport", params)
+        return self._op("createTiktokAdsAdCommentExport", params)
 
     def get_tiktok_ads_ad_comment_export(self, task_id: str, **params) -> Dict:
         """Status of a TikTok comment export.
@@ -22624,7 +22638,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetAdCommentExport", params, task_id=task_id)
+        return self._op("getTiktokAdsAdCommentExport", params, task_id=task_id)
 
     def download_tiktok_ads_ad_comment_export(self, task_id: str, **params) -> str:
         """Download exported TikTok ad comments.
@@ -22647,7 +22661,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDownloadAdCommentExport", params, task_id=task_id)
+        return self._op("downloadTiktokAdsAdCommentExport", params, task_id=task_id)
 
     def list_tiktok_ads_related_ad_comments(self, comment_id: str, comment_type: str, **params) -> Dict:
         """Related comments of a TikTok ad comment.
@@ -22673,7 +22687,7 @@ class UploadPostClient:
             page (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListRelatedAdComments", params, comment_id=comment_id, comment_type=comment_type)
+        return self._op("listTiktokAdsRelatedAdComments", params, comment_id=comment_id, comment_type=comment_type)
 
     def reply_tiktok_ads_to_ad_comment(self, ad_id: str, tiktok_item_id: str, comment_id: str, comment_type: str, text: str, identity_type: str, identity_id: str, **params) -> Dict:
         """Reply to a comment on a TikTok ad.
@@ -22703,7 +22717,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsReplyToAdComment", params, ad_id=ad_id, tiktok_item_id=tiktok_item_id, comment_id=comment_id, comment_type=comment_type, text=text, identity_type=identity_type, identity_id=identity_id)
+        return self._op("replyTiktokAdsToAdComment", params, ad_id=ad_id, tiktok_item_id=tiktok_item_id, comment_id=comment_id, comment_type=comment_type, text=text, identity_type=identity_type, identity_id=identity_id)
 
     def update_tiktok_ads_ad_comment_status(self, comment_ids: List[str], operation: str, **params) -> Dict:
         """Hide or show comments on TikTok ads.
@@ -22728,7 +22742,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateAdCommentStatus", params, comment_ids=comment_ids, operation=operation)
+        return self._op("updateTiktokAdsAdCommentStatus", params, comment_ids=comment_ids, operation=operation)
 
     def list_tiktok_ads_lead_form_libraries(self, **params) -> Dict:
         """List TikTok lead form libraries.
@@ -22751,7 +22765,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListLeadFormLibraries", params)
+        return self._op("listTiktokAdsLeadFormLibraries", params)
 
     def transfer_tiktok_ads_leads_to_business_center(self, bc_id: str, **params) -> Dict:
         """Migrate the leads of a TikTok ad account to a Business Center.
@@ -22779,7 +22793,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsTransferLeadsToBusinessCenter", params, bc_id=bc_id)
+        return self._op("transferTiktokAdsLeadsToBusinessCenter", params, bc_id=bc_id)
 
     def get_tiktok_ads_lead_form_fields(self, page_id: str, **params) -> Dict:
         """Fields of a TikTok Instant Form.
@@ -22801,7 +22815,7 @@ class UploadPostClient:
                 profile (404 if it has none linked; never falls back to the default).
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetLeadFormFields", params, page_id=page_id)
+        return self._op("getTiktokAdsLeadFormFields", params, page_id=page_id)
 
     def get_tiktok_ads_lead(self, lead_source: str, **params) -> Dict:
         """Get a TikTok Instant Form or direct message lead.
@@ -22830,7 +22844,7 @@ class UploadPostClient:
             page_id (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetLead", params, lead_source=lead_source)
+        return self._op("getTiktokAdsLead", params, lead_source=lead_source)
 
     def get_tiktok_ads_lead_fields(self, lead_source: str, **params) -> Dict:
         """Fields of TikTok Instant Form or direct message leads.
@@ -22857,7 +22871,7 @@ class UploadPostClient:
             page_id (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetLeadFields", params, lead_source=lead_source)
+        return self._op("getTiktokAdsLeadFields", params, lead_source=lead_source)
 
     def create_tiktok_ads_lead_download_task(self, **params) -> Dict:
         """Create a TikTok lead download task.
@@ -22889,7 +22903,7 @@ class UploadPostClient:
                 (EEA, Switzerland, UK) or `us`; omit it for other regions.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateLeadDownloadTask", params)
+        return self._op("createTiktokAdsLeadDownloadTask", params)
 
     def get_tiktok_ads_lead_download_task(self, task_id: str, **params) -> Dict:
         """Status of a TikTok lead download task.
@@ -22923,7 +22937,7 @@ class UploadPostClient:
                 `X-Lead-Region` header.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetLeadDownloadTask", params, task_id=task_id)
+        return self._op("getTiktokAdsLeadDownloadTask", params, task_id=task_id)
 
     def download_tiktok_ads_leads(self, task_id: str, **params) -> bytes:
         """Download TikTok leads.
@@ -22957,7 +22971,7 @@ class UploadPostClient:
                 `X-Lead-Region` header.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDownloadLeads", params, task_id=task_id)
+        return self._op("downloadTiktokAdsLeads", params, task_id=task_id)
 
     def get_tiktok_ads_test_lead(self, **params) -> Dict:
         """Get a TikTok test lead.
@@ -22984,7 +22998,7 @@ class UploadPostClient:
             page_id (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetTestLead", params)
+        return self._op("getTiktokAdsTestLead", params)
 
     def create_tiktok_ads_test_lead(self, **params) -> Dict:
         """Create a TikTok test lead.
@@ -23012,7 +23026,7 @@ class UploadPostClient:
             page_id (str, optional)
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateTestLead", params)
+        return self._op("createTiktokAdsTestLead", params)
 
     def delete_tiktok_ads_test_lead(self, lead_id: str, **params) -> Dict:
         """Delete a TikTok test lead.
@@ -23040,7 +23054,7 @@ class UploadPostClient:
                 undone.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsDeleteTestLead", params, lead_id=lead_id)
+        return self._op("deleteTiktokAdsTestLead", params, lead_id=lead_id)
 
     def list_tiktok_ads_rules(self, **params) -> Dict:
         """List TikTok automated rules.
@@ -23068,7 +23082,7 @@ class UploadPostClient:
                 those rules with `/optimizer/rule/get/` instead of filtering.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListRules", params)
+        return self._op("listTiktokAdsRules", params)
 
     def create_tiktok_ads_rules(self, **params) -> Dict:
         """Create TikTok automated rules.
@@ -23098,7 +23112,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateRules", params)
+        return self._op("createTiktokAdsRules", params)
 
     def update_tiktok_ads_rules(self, **params) -> Dict:
         """Update TikTok automated rules.
@@ -23128,7 +23142,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateRules", params)
+        return self._op("updateTiktokAdsRules", params)
 
     def bind_tiktok_ads_rules(self, bind_info: List[Dict[str, Any]], **params) -> Dict:
         """Bind or unbind objects to TikTok automated rules.
@@ -23153,7 +23167,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsBindRules", params, bind_info=bind_info)
+        return self._op("bindTiktokAdsRules", params, bind_info=bind_info)
 
     def list_tiktok_ads_rule_results(self, **params) -> Dict:
         """Results of TikTok automated rules.
@@ -23178,7 +23192,7 @@ class UploadPostClient:
             lang (str, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListRuleResults", params)
+        return self._op("listTiktokAdsRuleResults", params)
 
     def get_tiktok_ads_rule_result(self, result_id: str, **params) -> Dict:
         """Details of a TikTok automated rule run.
@@ -23206,7 +23220,7 @@ class UploadPostClient:
                 `rule_id`), JSON-encoded; replaces `result_id` + `rule_id`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsGetRuleResult", params, result_id=result_id)
+        return self._op("getTiktokAdsRuleResult", params, result_id=result_id)
 
     def update_tiktok_ads_rule_status(self, rule_ids: List[str], operate_type: str, **params) -> Dict:
         """Turn TikTok automated rules on or off, or delete them.
@@ -23235,7 +23249,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsUpdateRuleStatus", params, rule_ids=rule_ids, operate_type=operate_type)
+        return self._op("updateTiktokAdsRuleStatus", params, rule_ids=rule_ids, operate_type=operate_type)
 
     def list_tiktok_ads_welcome_messages(self, **params) -> Dict:
         """List TikTok welcome messages.
@@ -23261,7 +23275,7 @@ class UploadPostClient:
             page_size (float, optional): TikTok parameter.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsListWelcomeMessages", params)
+        return self._op("listTiktokAdsWelcomeMessages", params)
 
     def create_tiktok_ads_welcome_message(self, auto_message_type: str, **params) -> Dict:
         """Create a TikTok welcome message.
@@ -23287,7 +23301,7 @@ class UploadPostClient:
                 same key within 10 minutes answers `409 duplicate_request`.
             **params: Any other API field, by its API name.
         """
-        return self._op("tiktokAdsCreateWelcomeMessage", params, auto_message_type=auto_message_type)
+        return self._op("createTiktokAdsWelcomeMessage", params, auto_message_type=auto_message_type)
 
     # ---- Phone Numbers ----
     def get_phone_numbers_config(self, **params) -> Dict:
