@@ -54,7 +54,9 @@ class TestTiktokAds(unittest.TestCase):
                 self.assertTrue(callable(getattr(UploadPostClient, name, None)), name)
         ops = [op_id for op_id, (_, route, meta) in UploadPostClient._OPENAPI_OPERATIONS.items()
                if route.startswith("/uploadposts/ads/tiktok")]
-        self.assertEqual(len(ops), 39)
+        # The full TikTok Marketing API surface (reports, measurement, Smart+, catalogs,
+        # commerce, creatives, account, engagement, Business Center) is generated too.
+        self.assertEqual(len(ops), 410)
         for op_id in ops:
             self.assertNotIn("na", UploadPostClient._OPENAPI_OPERATIONS[op_id][2], op_id)
 
@@ -197,3 +199,72 @@ class TestTiktokAdsGateway(unittest.TestCase):
         method, url, kwargs = self.sent()
         self.assertEqual((method, url, kwargs["params"]), ("GET", f"{BASE}/capabilities", {"profile_username": "p"}))
         self.assertEqual(kwargs["headers"]["X-Ads-Account-Id"], "7300")
+
+
+class TestTiktokAdsTypedMethods(unittest.TestCase):
+    """The generated methods of the full TikTok Ads API (one per kind of request)."""
+
+    def setUp(self):
+        self.client = UploadPostClient("k")
+        response = MagicMock()
+        response.json.return_value = {"success": True}
+        response.raise_for_status.return_value = None
+        self.request = patch.object(self.client.session, "request", return_value=response).start()
+        self.addCleanup(patch.stopall)
+
+    def sent(self, i=-1):
+        args, kwargs = self.request.call_args_list[i]
+        return args[0], args[1], kwargs
+
+    def test_path_parameters_go_in_the_url_the_rest_in_the_query(self):
+        self.client.get_tiktok_ads_catalog("7400000000000000001", "7300000000000000009", advertiser_id="7300")
+        method, url, kwargs = self.sent()
+        self.assertEqual((method, url), ("GET", f"{BASE}/catalogs/7400000000000000001"))
+        self.assertEqual(kwargs["params"], {"bc_id": "7300000000000000009", "advertiser_id": "7300"})
+
+    def test_query_parameters_the_api_reads_as_json_take_the_list_itself(self):
+        self.client.get_tiktok_ads_creative_report(
+            "VIDEO", start_date="2026-12-01", end_date="2026-12-07",
+            metrics_fields=["spend", "impressions"], filtering={"material_ids": ["1"]}, page=2)
+        method, url, kwargs = self.sent()
+        self.assertEqual((method, url), ("GET", f"{BASE}/reports/creative"))
+        self.assertEqual(kwargs["params"], {
+            "material_type": "VIDEO", "start_date": "2026-12-01", "end_date": "2026-12-07",
+            "metrics_fields": '["spend", "impressions"]', "filtering": '{"material_ids": ["1"]}', "page": 2,
+        })
+
+    def test_a_create_sends_tiktok_fields_untouched_in_a_json_body(self):
+        self.client.create_tiktok_ads_smart_plus_campaign(
+            "WEB_CONVERSIONS", "Sales Q1", advertiser_id="7300", budget_mode="BUDGET_MODE_DAY", idempotency_key="sp-1")
+        method, url, kwargs = self.sent()
+        self.assertEqual((method, url), ("POST", f"{BASE}/smart-plus/campaigns"))
+        self.assertEqual(kwargs["json"], {
+            "objective_type": "WEB_CONVERSIONS", "campaign_name": "Sales Q1", "advertiser_id": "7300",
+            "budget_mode": "BUDGET_MODE_DAY", "idempotency_key": "sp-1",
+        })
+
+    def test_a_local_file_is_uploaded_as_multipart(self):
+        self.client.upload_tiktok_ads_file("image", advertiser_id="7300", file=b"png")
+        method, url, kwargs = self.sent()
+        self.assertEqual((method, url), ("POST", f"{BASE}/files"))
+        self.assertIn(("content_type", "image"), kwargs["data"])
+        self.assertEqual(kwargs["files"], [("file", ("file", b"png"))])
+        self.assertNotIn("json", kwargs)
+
+    def test_deletes_and_money_operations_carry_confirm_in_the_body(self):
+        self.client.delete_tiktok_ads_catalog("74", "73", confirm=True)
+        method, url, kwargs = self.sent()
+        self.assertEqual((method, url, kwargs["json"]), ("POST", f"{BASE}/catalogs/74/delete", {"bc_id": "73", "confirm": True}))
+        self.client.transfer_tiktok_ads_business_center_funds(
+            "73", "RECHARGE", advertiser_id="7300", cash_amount=10, confirm=True)
+        method, url, kwargs = self.sent()
+        self.assertEqual((method, url), ("POST", f"{BASE}/business-centers/73/transfer"))
+        self.assertEqual(kwargs["params"], {"advertiser_id": "7300"})
+        self.assertEqual(kwargs["json"], {"transfer_type": "RECHARGE", "cash_amount": 10, "confirm": True})
+
+    def test_operation_ids_named_tiktok_ads_verb_get_verb_first_method_names(self):
+        for name in ("update_tiktok_ads_account", "list_tiktok_ads_business_center_asset_groups",
+                     "transfer_tiktok_ads_business_center_funds", "pause_tiktok_ads_smart_plus_campaign"):
+            self.assertTrue(callable(getattr(UploadPostClient, name, None)), name)
+        for name in ("tiktok_ads_update_account", "tiktok_ads_list_bc_asset_groups", "tiktok_ads_business_center_transfer"):
+            self.assertFalse(hasattr(UploadPostClient, name), name)

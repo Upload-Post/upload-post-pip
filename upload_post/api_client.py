@@ -6121,7 +6121,11 @@ class UploadPostClient:
         query = {}
         for key in list(body):
             if method == "GET" or key in meta.get("q", ()) or (method == "DELETE" and not meta.get("b")):
-                query[key] = self._query_value(body.pop(key))
+                value = body.pop(key)
+                if key in meta.get("qj", ()) and isinstance(value, (list, tuple)):
+                    query[key] = json.dumps(list(value))  # the API reads this one as JSON
+                else:
+                    query[key] = self._query_value(value)
 
         kwargs: Dict[str, Any] = {"params": query or None, "timeout": self.timeout}
         if headers:
@@ -6399,6 +6403,7 @@ class UploadPostClient:
         "connectTiktokAdsAccount": ("POST", "/uploadposts/ads/tiktok/accounts", {"b": ["grant_id", "advertiser_id", "profile_username", "default"]}),
         "disconnectTiktokAdsAccount": ("DELETE", "/uploadposts/ads/tiktok/accounts/{advertiser_id}", {"q": ["profile_username"]}),
         "getTiktokAdsAccount": ("GET", "/uploadposts/ads/tiktok/account", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsUpdateAccount": ("PATCH", "/uploadposts/ads/tiktok/account", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_name", "company", "contact_name", "contact_email", "contact_number", "promotion_link", "license_no", "license_image_id", "qualification_images", "address", "tax_map", "need_submit_certificate", "budget_update_type", "request_id", "advertiser_budgets", "bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
         "boostTiktokPost": ("POST", "/uploadposts/ads/tiktok/boost", {"b": ["advertiser_id", "profile_username", "post_auth_code", "post_id", "identity_id", "identity_type", "identity_authorized_bc_id", "goal", "budget", "schedule", "targeting", "landing_page_url", "call_to_action", "name", "status", "idempotency_key", "frequency", "frequency_schedule", "pause_all_levels"]}),
         "listTiktokSparkPosts": ("GET", "/uploadposts/ads/tiktok/spark/posts", {"q": ["advertiser_id", "profile_username", "page", "page_size", "identity_id", "identity_type", "identity_authorized_bc_id", "item_type", "cursor", "count", "exclude_adsonly"]}),
         "pauseTiktokCampaign": ("POST", "/uploadposts/ads/tiktok/campaigns/{campaign_id}/pause", {"b": ["advertiser_id", "profile_username"]}),
@@ -6422,9 +6427,14 @@ class UploadPostClient:
         "getTiktokCampaignInsights": ("GET", "/uploadposts/ads/tiktok/campaigns/{campaign_id}/insights", {"q": ["advertiser_id", "profile_username", "start_date", "end_date", "breakdown"]}),
         "getTiktokAdgroupInsights": ("GET", "/uploadposts/ads/tiktok/adgroups/{adgroup_id}/insights", {"q": ["advertiser_id", "profile_username", "start_date", "end_date", "breakdown"]}),
         "getTiktokAdInsights": ("GET", "/uploadposts/ads/tiktok/ads/{ad_id}/insights", {"q": ["advertiser_id", "profile_username", "start_date", "end_date", "breakdown"]}),
+        "listTiktokAdsVideos": ("GET", "/uploadposts/ads/tiktok/creatives/videos", {"q": ["video_ids", "filtering", "sort_field", "page", "page_size", "advertiser_id", "profile_username"]}),
         "uploadTiktokVideoCreative": ("POST", "/uploadposts/ads/tiktok/creatives/videos", {"b": ["advertiser_id", "profile_username", "video_url", "file_name"]}),
+        "listTiktokAdsImages": ("GET", "/uploadposts/ads/tiktok/creatives/images", {"q": ["image_ids", "filtering", "page", "page_size", "advertiser_id", "profile_username"]}),
         "uploadTiktokImageCreative": ("POST", "/uploadposts/ads/tiktok/creatives/images", {"b": ["advertiser_id", "profile_username", "image_url", "file_name"]}),
         "listTiktokAdsIdentities": ("GET", "/uploadposts/ads/tiktok/identities", {"q": ["advertiser_id", "profile_username", "identity_type", "identity_authorized_bc_id", "page", "page_size"]}),
+        "tiktokAdsCreateIdentity": ("POST", "/uploadposts/ads/tiktok/identities", {"q": ["advertiser_id", "profile_username"], "b": ["display_name", "image_uri", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "listTiktokAdsPixels": ("GET", "/uploadposts/ads/tiktok/pixels", {"q": ["advertiser_id", "profile_username", "pixel_id", "page", "page_size"]}),
+        "createTiktokAdsPixel": ("POST", "/uploadposts/ads/tiktok/pixels", {"b": ["advertiser_id", "profile_username", "name", "idempotency_key"]}),
         "listTiktokAdsAudiences": ("GET", "/uploadposts/ads/tiktok/audiences", {"q": ["advertiser_id", "profile_username", "page", "page_size"]}),
         "createTiktokCustomerFileAudience": ("POST", "/uploadposts/ads/tiktok/audiences/customer-file", {"b": ["advertiser_id", "profile_username", "name", "identifier_type", "identifiers", "retention_in_days"]}),
         "createTiktokLookalikeAudience": ("POST", "/uploadposts/ads/tiktok/audiences/lookalike", {"b": ["advertiser_id", "profile_username", "name", "source_audience_id", "countries", "audience_size", "include_source", "mobile_os", "placements"]}),
@@ -6432,6 +6442,371 @@ class UploadPostClient:
         "updateTiktokAdGroup": ("PATCH", "/uploadposts/ads/tiktok/adgroups/{adgroup_id}", {"b": ["name", "budget", "advertiser_id", "profile_username"]}),
         "updateTiktokAd": ("PATCH", "/uploadposts/ads/tiktok/ads/{ad_id}", {"b": ["name", "ad_text", "adgroup_id", "advertiser_id", "profile_username"]}),
         "deleteTiktokAudience": ("POST", "/uploadposts/ads/tiktok/audiences/{audience_id}/delete", {"b": ["advertiser_id", "profile_username", "confirm"]}),
+        "tiktokAdsEstimateAudienceSize": ("POST", "/uploadposts/ads/tiktok/adgroups/audience-estimate", {"q": ["advertiser_id", "profile_username"], "b": ["placement_type", "placements", "app_id", "pixel_id", "ios14_targeting", "objective_type", "optimization_goal", "promotion_type", "product_source", "catalog_id", "product_set_id", "catalog_authorized_bc_id", "shopping_ads_retargeting_type", "shopping_ads_retargeting_actions_days", "included_custom_actions", "excluded_custom_actions", "audience_ids", "excluded_audience_ids", "audience_rule", "audience_type", "location_ids", "zipcode_ids", "isp_ids", "gender", "age_groups", "languages", "interest_category_ids", "interest_keyword_ids", "purchase_intention_keyword_ids", "actions", "operating_systems", "min_ios_version", "min_android_version", "device_model_ids", "network_types", "household_income", "spending_power", "device_price_ranges", "carrier_ids", "included_pangle_audience_package_ids", "excluded_pangle_audience_package_ids", "blocked_pangle_app_ids", "targeting_expansion", "auto_targeting_enabled", "contextual_tag_ids", "advertiser_id", "profile_username"]}),
+        "tiktokAdsUpdateAdgroupBudgets": ("POST", "/uploadposts/ads/tiktok/adgroups/budgets", {"q": ["advertiser_id", "profile_username"], "b": ["budget", "scheduled_budget", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsGetAdgroupQuota": ("GET", "/uploadposts/ads/tiktok/adgroups/quota", {"q": ["advertiser_id", "profile_username"]}),
+        "listTiktokAdsApps": ("GET", "/uploadposts/ads/tiktok/apps", {"q": ["app_platform_ids", "advertiser_id", "profile_username"]}),
+        "createTiktokAdsApp": ("POST", "/uploadposts/ads/tiktok/apps", {"b": ["advertiser_id", "profile_username", "download_url", "partner", "tracking_url", "idempotency_key"]}),
+        "getTiktokAdsApp": ("GET", "/uploadposts/ads/tiktok/apps/{app_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "updateTiktokAdsApp": ("PATCH", "/uploadposts/ads/tiktok/apps/{app_id}", {"b": ["advertiser_id", "profile_username", "download_url", "platform", "partner", "tracking_url", "enable_retargeting", "idempotency_key"]}),
+        "listTiktokAdsAppOptimizationEvents": ("GET", "/uploadposts/ads/tiktok/apps/{app_id}/optimization-events", {"q": ["retargeting", "placement_type", "placement", "optimization_goal", "objective", "app_promotion_type", "available_only", "is_skan", "advertiser_id", "profile_username"]}),
+        "getTiktokAdsAttributionSources": ("GET", "/uploadposts/ads/tiktok/attribution/sources", {"q": ["app_id", "optimization_event", "campaign_type", "advertiser_id", "profile_username"]}),
+        "getTiktokAdsAttributionWindows": ("GET", "/uploadposts/ads/tiktok/attribution/windows", {"q": ["objective_type", "app_promotion_type", "campaign_type", "promotion_type", "promotion_target_type", "optimization_goal", "optimization_event", "app_id", "self_attribution_enabled", "advertiser_id", "profile_username"]}),
+        "tiktokAdsListCampaignLabels": ("GET", "/uploadposts/ads/tiktok/campaign-labels", {"q": ["advertiser_id", "profile_username", "campaign_label_ids", "campaign_label_names", "campaign_label_types", "page", "page_size"]}),
+        "tiktokAdsGetCampaignCopyTask": ("GET", "/uploadposts/ads/tiktok/campaigns/copy-tasks/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsGetCampaignQuota": ("GET", "/uploadposts/ads/tiktok/campaigns/quota", {"q": ["advertiser_id", "profile_username", "app_id", "campaign_id", "adgroup_id", "has_advertiser_quota"]}),
+        "tiktokAdsCopyCampaign": ("POST", "/uploadposts/ads/tiktok/campaigns/{campaign_id}/copy", {"q": ["advertiser_id", "profile_username"], "b": ["request_id", "operation_status", "virtual_objective_type", "sales_destination", "campaign_name", "is_advanced_dedicated_campaign", "budget", "rta_id", "po_number", "schedule_type", "schedule_start_time", "schedule_end_time", "deep_copy_mode", "adgroup_list", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "createTiktokAdsChangeLogTask": ("POST", "/uploadposts/ads/tiktok/change-log/tasks", {"q": ["advertiser_id", "profile_username"], "b": ["start_time", "end_time", "timezone", "module", "object_ids", "object_type", "operation_types", "order_fields", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "getTiktokAdsChangeLogTask": ("GET", "/uploadposts/ads/tiktok/change-log/tasks/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "downloadTiktokAdsChangeLogTask": ("GET", "/uploadposts/ads/tiktok/change-log/tasks/{task_id}/download", {"q": ["advertiser_id", "profile_username", "format"]}),
+        "listTiktokAdsCrmEventSets": ("GET", "/uploadposts/ads/tiktok/crm-event-sets", {"q": ["name", "event_set_ids", "advertiser_id", "profile_username"]}),
+        "createTiktokAdsCrmEventSet": ("POST", "/uploadposts/ads/tiktok/crm-event-sets", {"b": ["advertiser_id", "profile_username", "name", "idempotency_key"]}),
+        "listTiktokAdsCustomConversions": ("GET", "/uploadposts/ads/tiktok/custom-conversions", {"q": ["event_source_type", "event_source_id", "search_keyword", "sort_field", "sort_type", "page", "page_size", "advertiser_id", "profile_username"]}),
+        "createTiktokAdsCustomConversion": ("POST", "/uploadposts/ads/tiktok/custom-conversions", {"b": ["advertiser_id", "profile_username", "name", "description", "event_source_type", "event_source_id", "optimization_event", "custom_event_type", "rules", "idempotency_key"]}),
+        "getTiktokAdsCustomConversion": ("GET", "/uploadposts/ads/tiktok/custom-conversions/{custom_conversion_id}", {"q": ["event_source_type", "event_source_id", "advertiser_id", "profile_username"]}),
+        "updateTiktokAdsCustomConversion": ("PATCH", "/uploadposts/ads/tiktok/custom-conversions/{custom_conversion_id}", {"b": ["advertiser_id", "profile_username", "name", "description", "idempotency_key"]}),
+        "deleteTiktokAdsCustomConversion": ("POST", "/uploadposts/ads/tiktok/custom-conversions/{custom_conversion_id}/delete", {"b": ["advertiser_id", "profile_username", "confirm"]}),
+        "getTiktokAdsDiagnoses": ("GET", "/uploadposts/ads/tiktok/diagnoses", {"q": ["advertiser_id", "profile_username", "filtering"], "qj": ["filtering"]}),
+        "getTiktokAdsSearchHealth": ("GET", "/uploadposts/ads/tiktok/diagnoses/search-health", {"q": ["advertiser_id", "profile_username", "adgroup_id", "ad_ids"], "qj": ["ad_ids"]}),
+        "reportTiktokAdsEvents": ("POST", "/uploadposts/ads/tiktok/events", {"b": ["advertiser_id", "profile_username", "event_source", "event_source_id", "test_event_code", "data"]}),
+        "tiktokAdsGetMusicAuthorization": ("GET", "/uploadposts/ads/tiktok/identities/music-authorization", {"q": ["advertiser_id", "profile_username", "item_id", "identity_id", "identity_type", "identity_authorized_bc_id", "locations", "start_time", "end_time"]}),
+        "tiktokAdsGetIdentity": ("GET", "/uploadposts/ads/tiktok/identities/{identity_id}", {"q": ["advertiser_id", "profile_username", "identity_type", "identity_authorized_bc_id"]}),
+        "tiktokAdsDeleteIdentity": ("POST", "/uploadposts/ads/tiktok/identities/{identity_id}/delete", {"q": ["advertiser_id", "profile_username"], "b": ["identity_type", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsListIdentityLives": ("GET", "/uploadposts/ads/tiktok/identities/{identity_id}/lives", {"q": ["advertiser_id", "profile_username", "identity_type", "identity_authorized_bc_id", "cursor"]}),
+        "listTiktokAdsMessageEventSets": ("GET", "/uploadposts/ads/tiktok/message-event-sets", {"q": ["messaging_app_type", "messaging_app_account_id", "message_event_name", "message_event_set_ids", "advertiser_id", "profile_username"]}),
+        "listTiktokAdsMmmRequests": ("GET", "/uploadposts/ads/tiktok/mmm/requests", {"q": ["advertiser_id", "profile_username", "from_date", "end_date"]}),
+        "createTiktokAdsMmmRequest": ("POST", "/uploadposts/ads/tiktok/mmm/requests", {"q": ["advertiser_id", "profile_username"], "b": ["request_info", "email", "advertiser_ids", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "getTiktokAdsMmmRequest": ("GET", "/uploadposts/ads/tiktok/mmm/requests/{mmm_request_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "downloadTiktokAdsMmmRequest": ("GET", "/uploadposts/ads/tiktok/mmm/requests/{mmm_request_id}/download", {"q": ["advertiser_id", "profile_username", "stream"]}),
+        "tiktokAdsListNegativeKeywords": ("GET", "/uploadposts/ads/tiktok/negative-keywords", {"q": ["advertiser_id", "profile_username", "object_type", "object_id", "page", "page_size"]}),
+        "tiktokAdsAddNegativeKeywords": ("POST", "/uploadposts/ads/tiktok/negative-keywords", {"q": ["advertiser_id", "profile_username"], "b": ["object_type", "object_ids", "replace", "keywords", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsUpdateNegativeKeyword": ("PATCH", "/uploadposts/ads/tiktok/negative-keywords", {"q": ["advertiser_id", "profile_username"], "b": ["object_type", "object_id", "old_keyword_id", "keyword", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsDeleteNegativeKeywords": ("POST", "/uploadposts/ads/tiktok/negative-keywords/delete", {"q": ["advertiser_id", "profile_username"], "b": ["object_type", "object_id", "keyword_ids", "keyword_info_to_delete", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsDownloadNegativeKeywords": ("GET", "/uploadposts/ads/tiktok/negative-keywords/download", {"q": ["advertiser_id", "profile_username", "object_type", "object_id"], "raw": 'binary'}),
+        "listTiktokAdsOfflineEventSets": ("GET", "/uploadposts/ads/tiktok/offline-event-sets", {"q": ["event_set_ids", "name", "advertiser_id", "profile_username"]}),
+        "createTiktokAdsOfflineEventSet": ("POST", "/uploadposts/ads/tiktok/offline-event-sets", {"b": ["advertiser_id", "profile_username", "name", "description", "auto_tracking", "idempotency_key"]}),
+        "updateTiktokAdsOfflineEventSet": ("PATCH", "/uploadposts/ads/tiktok/offline-event-sets/{event_set_id}", {"b": ["advertiser_id", "profile_username", "name", "auto_tracking", "idempotency_key"]}),
+        "deleteTiktokAdsOfflineEventSet": ("POST", "/uploadposts/ads/tiktok/offline-event-sets/{event_set_id}/delete", {"b": ["advertiser_id", "profile_username", "confirm"]}),
+        "listTiktokAdsInstantPageEvents": ("GET", "/uploadposts/ads/tiktok/pixels/instant-page-events", {"q": ["objective_type", "optimization_goal", "is_retargeting", "advertiser_id", "profile_username"]}),
+        "updateTiktokAdsPixel": ("PATCH", "/uploadposts/ads/tiktok/pixels/{pixel_id}", {"b": ["advertiser_id", "profile_username", "pixel_name", "advanced_matching_fields", "automatic_advanced_matching_fields", "enable_first_party_cookies", "enable_expanded_data_sharing", "idempotency_key"]}),
+        "createTiktokAdsPixelEvents": ("POST", "/uploadposts/ads/tiktok/pixels/{pixel_id}/events", {"b": ["advertiser_id", "profile_username", "pixel_events", "idempotency_key"]}),
+        "updateTiktokAdsPixelEvent": ("PATCH", "/uploadposts/ads/tiktok/pixels/{pixel_id}/events", {"b": ["advertiser_id", "profile_username", "currency_value", "currency", "event_id", "event_name", "idempotency_key"]}),
+        "deleteTiktokAdsPixelEvent": ("POST", "/uploadposts/ads/tiktok/pixels/{pixel_id}/events/delete", {"b": ["advertiser_id", "profile_username", "event_id", "confirm"]}),
+        "getTiktokAdsPixelStats": ("GET", "/uploadposts/ads/tiktok/pixels/{pixel_id}/stats", {"q": ["date_range", "advertiser_id", "profile_username"]}),
+        "tiktokAdsCreateReachFrequencyAdgroup": ("POST", "/uploadposts/ads/tiktok/reach-frequency/adgroups", {"q": ["advertiser_id", "profile_username"], "b": ["request_id", "campaign_id", "share_disabled", "adgroup_name", "promotion_type", "optimization_event", "app_id", "comment_disabled", "audience_ids", "excluded_audience_ids", "age_groups", "gender", "languages", "location_ids", "is_hfss", "operating_systems", "network_types", "device_model_ids", "device_price_ranges", "carrier_ids", "interest_category_ids", "rf_purchased_type", "budget", "purchased_impression", "purchased_reach", "schedule_start_time", "schedule_end_time", "frequency", "frequency_schedule", "optimization_goal", "cpv_video_duration", "brand_safety_type", "brand_safety_partner", "category_exclusion_ids", "video_download_disabled", "feed_type", "delivery_mode", "schedule_infos", "contextual_tag_ids", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsGetReachFrequencyEstimates": ("GET", "/uploadposts/ads/tiktok/reach-frequency/adgroups/estimates", {"q": ["advertiser_id", "profile_username", "adgroup_ids"]}),
+        "tiktokAdsUpdateReachFrequencyAdgroup": ("PATCH", "/uploadposts/ads/tiktok/reach-frequency/adgroups/{adgroup_id}", {"q": ["advertiser_id", "profile_username"], "b": ["share_disabled", "adgroup_name", "comment_disabled", "audience_ids", "excluded_audience_ids", "age_groups", "gender", "languages", "location_ids", "is_hfss", "operating_systems", "network_types", "device_model_ids", "device_price_ranges", "carrier_ids", "interest_category_ids", "rf_purchased_type", "budget", "purchased_impression", "purchased_reach", "schedule_start_time", "schedule_end_time", "frequency", "frequency_schedule", "feed_type", "delivery_mode", "schedule_infos", "contextual_tag_ids", "brand_safety_type", "category_exclusion_ids", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsGetReachFrequencyContract": ("GET", "/uploadposts/ads/tiktok/reach-frequency/contracts", {"q": ["advertiser_id", "profile_username", "included_date", "rf_campaign_type"]}),
+        "tiktokAdsEstimateReachFrequency": ("GET", "/uploadposts/ads/tiktok/reach-frequency/estimate", {"q": ["advertiser_id", "profile_username", "audience_info", "schedule_start_time", "schedule_end_time", "frequency", "frequency_schedule", "objective_type", "cpv_video_duration", "feed_type", "rf_purchased_type", "budget", "purchased_impression", "purchased_reach", "rf_campaign_type"]}),
+        "tiktokAdsCancelReachFrequencyOrders": ("POST", "/uploadposts/ads/tiktok/reach-frequency/orders/cancel", {"q": ["advertiser_id", "profile_username"], "b": ["adgroup_ids", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsGetReachFrequencyTimezones": ("GET", "/uploadposts/ads/tiktok/reach-frequency/timezones", {"q": ["advertiser_id", "profile_username", "region_codes"]}),
+        "getTiktokAdsAdBenchmarks": ("GET", "/uploadposts/ads/tiktok/reports/ad-benchmarks", {"q": ["advertiser_id", "profile_username", "compare_time_window", "dimensions", "metrics_fields", "filtering", "sort_field", "sort_type", "page", "page_size"], "qj": ["dimensions", "metrics_fields", "filtering"]}),
+        "getTiktokAdsBidProtection": ("GET", "/uploadposts/ads/tiktok/reports/bid-protection", {"q": ["advertiser_id", "profile_username", "data_level", "query_ids"], "qj": ["query_ids"]}),
+        "getTiktokAdsBidProtectionHistory": ("GET", "/uploadposts/ads/tiktok/reports/bid-protection/history", {"q": ["advertiser_id", "profile_username", "data_level", "query_ids", "start_date", "end_date"], "qj": ["query_ids"]}),
+        "getTiktokAdsCreativeReport": ("GET", "/uploadposts/ads/tiktok/reports/creative", {"q": ["advertiser_id", "profile_username", "material_type", "lifetime", "start_date", "end_date", "info_fields", "metrics_fields", "filtering", "sort_field", "sort_type", "page", "page_size"], "qj": ["info_fields", "metrics_fields", "filtering"]}),
+        "getTiktokAdsCreativeFatigue": ("GET", "/uploadposts/ads/tiktok/reports/creative-fatigue", {"q": ["advertiser_id", "profile_username", "ad_id", "adgroup_id", "ad_material_ids", "filtering", "page", "page_size"], "qj": ["ad_material_ids", "filtering"]}),
+        "getTiktokAdsGmvMaxReport": ("GET", "/uploadposts/ads/tiktok/reports/gmv-max", {"q": ["advertiser_id", "profile_username", "store_ids", "start_date", "end_date", "metrics", "enable_total_metrics", "dimensions", "filtering", "sort_field", "sort_type", "page", "page_size"], "qj": ["store_ids", "metrics", "dimensions", "filtering"]}),
+        "getTiktokAdsSmartPlusReport": ("GET", "/uploadposts/ads/tiktok/reports/smart-plus", {"q": ["advertiser_id", "profile_username", "dimensions", "metrics", "filtering", "query_lifetime", "start_date", "end_date", "sort_field", "sort_type", "page", "page_size"], "qj": ["dimensions", "metrics", "filtering"]}),
+        "getTiktokAdsSmartPlusBreakdown": ("GET", "/uploadposts/ads/tiktok/reports/smart-plus/breakdown", {"q": ["advertiser_id", "profile_username", "dimensions", "metrics", "filtering", "start_date", "end_date", "sort_field", "sort_type", "page", "page_size"], "qj": ["dimensions", "metrics", "filtering"]}),
+        "createTiktokAdsReportTask": ("POST", "/uploadposts/ads/tiktok/reports/tasks", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_ids", "service_type", "report_type", "data_level", "dimensions", "metrics", "start_date", "end_date", "query_lifetime", "order_field", "order_type", "enable_report_title_translation", "output_format", "file_name", "filtering", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "getTiktokAdsReportTask": ("GET", "/uploadposts/ads/tiktok/reports/tasks/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "cancelTiktokAdsReportTask": ("POST", "/uploadposts/ads/tiktok/reports/tasks/{task_id}/cancel", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "idempotency_key"]}),
+        "downloadTiktokAdsReportTask": ("GET", "/uploadposts/ads/tiktok/reports/tasks/{task_id}/download", {"q": ["advertiser_id", "profile_username", "stream"]}),
+        "getTiktokAdsVideoPerformance": ("GET", "/uploadposts/ads/tiktok/reports/video-performance", {"q": ["advertiser_id", "profile_username", "report_type", "metrics_fields", "filtering", "sort_field", "sort_type", "page", "page_size"], "qj": ["metrics_fields", "filtering"]}),
+        "getTiktokAdsReviews": ("GET", "/uploadposts/ads/tiktok/reviews", {"q": ["advertiser_id", "profile_username", "level", "adgroup_ids", "lang", "ad_ids", "smart_plus_ad_ids", "extra_info_setting", "ad_material_ids"], "qj": ["adgroup_ids", "ad_ids", "smart_plus_ad_ids", "extra_info_setting", "ad_material_ids"]}),
+        "appealTiktokAdsReview": ("POST", "/uploadposts/ads/tiktok/reviews/appeal", {"q": ["advertiser_id", "profile_username"], "b": ["adgroup_id", "ad_id", "appeal_reason", "attachment_list", "smart_plus_ad_id", "level", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsGetSearchKeywordIdeas": ("GET", "/uploadposts/ads/tiktok/search-keywords/ideas", {"q": ["advertiser_id", "profile_username", "keywords", "order_field", "order_type", "brand_type", "country_codes"]}),
+        "tiktokAdsRecommendSearchKeywords": ("GET", "/uploadposts/ads/tiktok/search-keywords/recommendations", {"q": ["advertiser_id", "profile_username", "search_queries", "ad_ids", "landing_page_urls", "regions", "order_field", "order_type", "total_size", "page", "page_size"]}),
+        "tiktokAdsListSeries": ("GET", "/uploadposts/ads/tiktok/series", {"q": ["advertiser_id", "profile_username", "identity_id", "identity_type", "identity_authorized_bc_id", "cursor", "count"]}),
+        "tiktokAdsListSmartCreative": ("GET", "/uploadposts/ads/tiktok/smart-creative", {"q": ["adgroup_ids", "exclude_field_types_in_response", "advertiser_id", "profile_username"]}),
+        "tiktokAdsCreateSmartCreative": ("POST", "/uploadposts/ads/tiktok/smart-creative", {"b": ["advertiser_id", "profile_username", "adgroup_id", "media_info_list", "title_list", "call_to_action_list", "deeplink_list", "display_name_list", "page_list", "card_list", "landing_page_urls", "common_material", "idempotency_key"]}),
+        "tiktokAdsUpdateSmartCreative": ("PATCH", "/uploadposts/ads/tiktok/smart-creative", {"b": ["advertiser_id", "profile_username", "adgroup_id", "patch_update", "media_info_list", "title_list", "call_to_action_list", "deeplink_list", "display_name_list", "avatar_icon_list", "page_list", "card_list", "common_material", "idempotency_key"]}),
+        "tiktokAdsUpdateSmartCreativeMaterialStatus": ("POST", "/uploadposts/ads/tiktok/smart-creative/materials/status", {"b": ["advertiser_id", "profile_username", "ad_group_id", "material_ids", "material_status", "idempotency_key"]}),
+        "tiktokAdsListSmartPlusAdgroups": ("GET", "/uploadposts/ads/tiktok/smart-plus/adgroups", {"q": ["fields", "include_effective_status", "filtering", "page", "page_size", "advertiser_id", "profile_username"]}),
+        "tiktokAdsCreateSmartPlusAdgroup": ("POST", "/uploadposts/ads/tiktok/smart-plus/adgroups", {"b": ["advertiser_id", "profile_username", "request_id", "campaign_id", "operation_status", "adgroup_name", "catalog_id", "catalog_authorized_bc_id", "product_source", "promotion_type", "promotion_target_type", "optimization_goal", "optimization_locations", "app_id", "gaming_ad_compliance_agreement", "pixel_id", "app_config", "minis_id", "optimization_event", "custom_conversion_id", "deep_funnel_optimization_status", "deep_funnel_event_source", "deep_funnel_event_source_id", "deep_funnel_optimization_event", "app_attribution_source", "app_data_source", "identity_id", "identity_type", "identity_authorized_bc_id", "native_series_id", "drama_selling_setting", "messaging_app_type", "zalo_id_type", "messaging_app_account_id", "message_event_set_id", "phone_info", "bid_type", "bid_price", "conversion_bid_price", "deep_bid_type", "roas_bid", "value_rule_set_id", "vbo_window", "click_attribution_window", "engaged_view_attribution_window", "view_attribution_window", "attribution_event_count", "billing_event", "automated_keywords_enabled", "search_keywords", "targeting_optimization_mode", "suggestion_audience_enabled", "targeting_spec", "budget_mode", "budget_auto_adjust_strategy", "budget", "scale_budget_setting", "min_budget", "schedule_type", "schedule_start_time", "schedule_end_time", "movie_premiere_date", "dayparting", "is_hfss", "is_lhf_compliance", "placement_type", "placements", "tiktok_subplacements", "organic_comment_disabled", "comment_disabled", "share_disabled", "video_download_disabled", "compensation_activity", "smb_compensation_conversion", "idempotency_key"]}),
+        "tiktokAdsUpdateSmartPlusAdgroupBudgets": ("POST", "/uploadposts/ads/tiktok/smart-plus/adgroups/budgets", {"b": ["advertiser_id", "profile_username", "budget", "scheduled_budget", "idempotency_key"]}),
+        "tiktokAdsUpdateSmartPlusAdgroup": ("PATCH", "/uploadposts/ads/tiktok/smart-plus/adgroups/{adgroup_id}", {"b": ["advertiser_id", "profile_username", "adgroup_name", "bid_price", "conversion_bid_price", "roas_bid", "value_rule_set_id", "automated_keywords_enabled", "search_keywords", "organic_comment_disabled", "comment_disabled", "share_disabled", "schedule_type", "schedule_start_time", "schedule_end_time", "dayparting", "is_hfss", "is_lhf_compliance", "targeting_optimization_mode", "suggestion_audience_enabled", "targeting_spec", "budget_auto_adjust_strategy", "budget_mode", "budget", "scale_budget_setting", "idempotency_key"]}),
+        "tiktokAdsDeleteSmartPlusAdgroup": ("POST", "/uploadposts/ads/tiktok/smart-plus/adgroups/{adgroup_id}/delete", {"b": ["advertiser_id", "profile_username", "confirm"]}),
+        "tiktokAdsPauseSmartPlusAdgroup": ("POST", "/uploadposts/ads/tiktok/smart-plus/adgroups/{adgroup_id}/pause", {"b": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsResumeSmartPlusAdgroup": ("POST", "/uploadposts/ads/tiktok/smart-plus/adgroups/{adgroup_id}/resume", {"b": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsListSmartPlusAds": ("GET", "/uploadposts/ads/tiktok/smart-plus/ads", {"q": ["fields", "include_effective_status", "filtering", "page", "page_size", "advertiser_id", "profile_username"]}),
+        "tiktokAdsCreateSmartPlusAd": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads", {"b": ["advertiser_id", "profile_username", "adgroup_id", "ad_name", "operation_status", "creative_list", "playable_list", "ad_text_list", "auto_message_list", "call_to_action_list", "interactive_add_on_list", "end_card_list", "page_list", "landing_page_url_list", "custom_product_page_list", "deeplink_list", "multi_dest_list", "disclaimer", "ad_configuration", "idempotency_key"]}),
+        "tiktokAdsPreviewSmartPlusAd": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads/preview", {"b": ["advertiser_id", "profile_username", "preview_type", "catalog_enabled", "catalog_id", "catalog_authorized_bc_id", "creative_list", "ad_text_list", "call_to_action_list", "interactive_add_on_list", "disclaimer", "ad_configuration", "smart_plus_ad_id"]}),
+        "tiktokAdsUpdateSmartPlusAd": ("PATCH", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}", {"b": ["advertiser_id", "profile_username", "ad_name", "creative_list", "playable_list", "ad_text_list", "call_to_action_list", "interactive_add_on_list", "end_card_list", "page_list", "landing_page_url_list", "custom_product_page_list", "deeplink_list", "multi_dest_list", "disclaimer", "ad_configuration", "idempotency_key"]}),
+        "tiktokAdsListSmartPlusAdCreatives": ("GET", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/creatives", {"q": ["cursor", "count", "advertiser_id", "profile_username"]}),
+        "tiktokAdsUpdateSmartPlusAdCreativesStatus": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/creatives/status", {"b": ["advertiser_id", "profile_username", "ad_material_ids", "operation_status", "idempotency_key"]}),
+        "tiktokAdsDeleteSmartPlusAd": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/delete", {"b": ["advertiser_id", "profile_username", "confirm"]}),
+        "tiktokAdsPauseSmartPlusAd": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/pause", {"b": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsResumeSmartPlusAd": ("POST", "/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/resume", {"b": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsListSmartPlusCampaigns": ("GET", "/uploadposts/ads/tiktok/smart-plus/campaigns", {"q": ["fields", "page", "page_size", "include_effective_status", "filtering", "advertiser_id", "profile_username"]}),
+        "tiktokAdsCreateSmartPlusCampaign": ("POST", "/uploadposts/ads/tiktok/smart-plus/campaigns", {"b": ["advertiser_id", "profile_username", "request_id", "operation_status", "objective_type", "app_promotion_type", "sales_destination", "is_search_campaign", "catalog_enabled", "catalog_type", "customer_lifecycle_strategy", "excluded_audience_ids", "campaign_type", "is_promotional_campaign", "app_id", "gaming_ad_compliance_agreement", "campaign_app_profile_page_state", "disable_skan_campaign", "campaign_name", "special_industries", "budget_optimize_on", "budget_mode", "budget_auto_adjust_strategy", "budget", "scale_budget_setting", "postback_window_mode", "po_number", "rta_id", "rta_bid_enabled", "rta_product_selection_enabled", "idempotency_key"]}),
+        "tiktokAdsUpdateSmartPlusCampaign": ("PATCH", "/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}", {"b": ["advertiser_id", "profile_username", "campaign_name", "is_promotional_campaign", "budget_auto_adjust_strategy", "budget_mode", "budget", "scale_budget_setting", "excluded_audience_ids", "po_number", "idempotency_key"]}),
+        "tiktokAdsCopySmartPlusCampaign": ("POST", "/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}/copy", {"b": ["advertiser_id", "profile_username", "request_id", "operation_status", "campaign_name", "budget", "schedule_type", "schedule_start_time", "schedule_end_time", "dayparting", "deep_copy_mode", "adgroup_list", "idempotency_key"]}),
+        "tiktokAdsDeleteSmartPlusCampaign": ("POST", "/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}/delete", {"b": ["advertiser_id", "profile_username", "confirm"]}),
+        "tiktokAdsPauseSmartPlusCampaign": ("POST", "/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}/pause", {"b": ["advertiser_id", "profile_username", "postback_window_mode"]}),
+        "tiktokAdsResumeSmartPlusCampaign": ("POST", "/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}/resume", {"b": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsGetSmartPlusCopyTask": ("GET", "/uploadposts/ads/tiktok/smart-plus/copy-tasks/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsGetSmartPlusQuota": ("GET", "/uploadposts/ads/tiktok/smart-plus/quota", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsListSmartPlusRecommendedCreatives": ("GET", "/uploadposts/ads/tiktok/smart-plus/recommended-creatives", {"q": ["adgroup_id", "channel_type", "ad_configuration", "landing_page_url_list", "page_id_list", "need_preview_info", "cursor", "count", "advertiser_id", "profile_username"]}),
+        "tiktokAdsListSmartPlusValueRuleSets": ("GET", "/uploadposts/ads/tiktok/smart-plus/value-rules", {"q": ["with_rules", "value_rule_set_ids", "advertiser_id", "profile_username"]}),
+        "tiktokAdsSaveSmartPlusValueRuleSet": ("POST", "/uploadposts/ads/tiktok/smart-plus/value-rules", {"b": ["advertiser_id", "profile_username", "operation_type", "value_rule_set", "idempotency_key", "confirm"]}),
+        "tiktokAdsUnbindSparkPost": ("POST", "/uploadposts/ads/tiktok/spark/posts/unbind", {"q": ["advertiser_id", "profile_username"], "b": ["item_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsCreateSplitTest": ("POST", "/uploadposts/ads/tiktok/split-tests", {"q": ["advertiser_id", "profile_username"], "b": ["split_test_level", "object_ids", "cells", "test_variable", "key_metric", "budget", "start_time", "end_time", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsUpdateSplitTest": ("PATCH", "/uploadposts/ads/tiktok/split-tests/{split_test_id}", {"q": ["advertiser_id", "profile_username"], "b": ["start_time", "end_time", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsEndSplitTest": ("POST", "/uploadposts/ads/tiktok/split-tests/{split_test_id}/end", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsPromoteSplitTest": ("POST", "/uploadposts/ads/tiktok/split-tests/{split_test_id}/promote", {"q": ["advertiser_id", "profile_username"], "b": ["winning_object_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsGetSplitTestResults": ("GET", "/uploadposts/ads/tiktok/split-tests/{split_test_id}/results", {"q": ["advertiser_id", "profile_username"]}),
+        "getTiktokAdsUrlValidation": ("GET", "/uploadposts/ads/tiktok/url-validation", {"q": ["url", "advertiser_id", "profile_username"]}),
+        "getTiktokAdsVboStatus": ("GET", "/uploadposts/ads/tiktok/vbo-status", {"q": ["objective_type", "app_promotion_type", "campaign_type", "is_advanced_dedicated_campaign", "disable_skan_campaign", "bid_align_type", "promotion_type", "placements", "ios14_quota_type", "campaign_app_profile_page_state", "pixel_id", "app_id", "optimization_event", "store_id", "is_smart_performance_campaign", "campaign_automation_type", "budget_optimize_on", "advertiser_id", "profile_username"]}),
+        "tiktokAdsApplyAudience": ("POST", "/uploadposts/ads/tiktok/audiences/apply", {"q": ["advertiser_id", "profile_username"], "b": ["custom_audience_id", "adgroup_ids", "action_mode", "usage_mode", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsGetAudienceApplyLog": ("GET", "/uploadposts/ads/tiktok/audiences/apply-log", {"q": ["advertiser_id", "profile_username", "custom_audience_ids", "page", "page_size", "timezone"]}),
+        "tiktokAdsGetAudienceInsights": ("POST", "/uploadposts/ads/tiktok/audiences/insights", {"q": ["advertiser_id", "profile_username"], "b": ["custom_audience_id", "locations", "dimensions", "selected_audience", "advertiser_id", "profile_username"]}),
+        "tiktokAdsGetAudienceOverlap": ("GET", "/uploadposts/ads/tiktok/audiences/overlap", {"q": ["advertiser_id", "profile_username", "benchmark_custom_audience_id", "comparison_custom_audience_ids"]}),
+        "tiktokAdsCreateRuleAudience": ("POST", "/uploadposts/ads/tiktok/audiences/rule", {"q": ["advertiser_id", "profile_username"], "b": ["custom_audience_name", "audience_type", "audience_sub_type", "retention_in_days", "is_auto_refresh", "identity_id", "identity_type", "identity_authorized_bc_id", "rule_spec", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsSegmentAudience": ("POST", "/uploadposts/ads/tiktok/audiences/segments", {"q": ["advertiser_id", "profile_username"], "b": ["action", "custom_audience_name", "delete_audience_id", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "tiktokAdsMapAudienceSegments": ("POST", "/uploadposts/ads/tiktok/audiences/segments/mappings", {"q": ["advertiser_id", "profile_username"], "b": ["action", "id_schema", "batch_data", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsGetAudience": ("GET", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}", {"q": ["advertiser_id", "profile_username", "history_size"]}),
+        "tiktokAdsUpdateAudience": ("PATCH", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}", {"q": ["advertiser_id", "profile_username"], "b": ["custom_audience_name", "audience_sub_type", "file_paths", "action", "identifiers", "identifier_type", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsRefreshLookalikeAudience": ("POST", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}/refresh", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsShareAudience": ("POST", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}/share", {"q": ["advertiser_id", "profile_username"], "b": ["shared_advertiser_ids", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsGetAudienceShareLog": ("GET", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}/share-log", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsCancelAudienceSharing": ("POST", "/uploadposts/ads/tiktok/audiences/{custom_audience_id}/share/cancel", {"q": ["advertiser_id", "profile_username"], "b": ["shared_advertiser_id", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "tiktokAdsSuggestBid": ("POST", "/uploadposts/ads/tiktok/bids/suggestion", {"q": ["advertiser_id", "profile_username"], "b": ["campaign_id", "objective_type", "location_ids", "external_action", "advertiser_id", "profile_username"]}),
+        "tiktokAdsListCatalogs": ("GET", "/uploadposts/ads/tiktok/catalogs", {"q": ["advertiser_id", "profile_username", "bc_id", "catalog_id", "page", "page_size"]}),
+        "tiktokAdsCreateCatalog": ("POST", "/uploadposts/ads/tiktok/catalogs", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "name", "catalog_type", "catalog_conf", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsGetCatalogAvailableRegions": ("GET", "/uploadposts/ads/tiktok/catalogs/available-regions", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
+        "tiktokAdsGetCatalogLocationsCurrencies": ("GET", "/uploadposts/ads/tiktok/catalogs/locations-currencies", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsGetCatalog": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}", {"q": ["advertiser_id", "profile_username", "bc_id", "page", "page_size"]}),
+        "tiktokAdsUpdateCatalog": ("PATCH", "/uploadposts/ads/tiktok/catalogs/{catalog_id}", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "name", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsDeleteCatalog": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/delete", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsGetCatalogDiagnostics": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/diagnostics", {"q": ["advertiser_id", "profile_username", "bc_id", "feed_id", "filtering", "lang", "page", "page_size"]}),
+        "tiktokAdsCreateCatalogDiagnosticTask": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/diagnostics/tasks", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "feed_id", "lang", "issue_id", "advertiser_id", "profile_username"]}),
+        "tiktokAdsGetCatalogDiagnosticTask": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/diagnostics/tasks/{task_id}", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
+        "tiktokAdsListCatalogEventSources": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
+        "tiktokAdsBindCatalogEventSource": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources/bind", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "app_id", "pixel_code", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsGetCatalogEventSourceIssues": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources/issues", {"q": ["advertiser_id", "profile_username", "bc_id", "event_source_type", "app_id", "pixel_code", "event_type", "time_range"]}),
+        "tiktokAdsGetCatalogEventSourceMetrics": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources/metrics", {"q": ["advertiser_id", "profile_username", "bc_id", "event_source_type", "app_id", "pixel_code", "event_type", "time_range"]}),
+        "tiktokAdsUnbindCatalogEventSource": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources/unbind", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "app_id", "pixel_code", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsListCatalogFeeds": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds", {"q": ["advertiser_id", "profile_username", "bc_id", "feed_id"]}),
+        "tiktokAdsCreateCatalogFeed": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "feed_name", "update_mode", "feed_type", "schedule_param", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsGetCatalogFeed": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
+        "tiktokAdsUpdateCatalogFeed": ("PATCH", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "update_mode", "schedule_param", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsDeleteCatalogFeed": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}/delete", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsGetCatalogFeedLog": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}/log", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
+        "tiktokAdsSwitchCatalogFeedSchedule": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}/schedule", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "status", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsGetCatalogTrendingCategories": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/insights/categories", {"q": ["advertiser_id", "profile_username", "bc_id", "filtering"]}),
+        "tiktokAdsGetCatalogInsightFilters": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/insights/filters", {"q": ["advertiser_id", "profile_username", "bc_id", "filter_type", "page", "page_size"]}),
+        "tiktokAdsGetCatalogTrendingProducts": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/insights/products", {"q": ["advertiser_id", "profile_username", "bc_id", "filtering"]}),
+        "tiktokAdsGetCatalogLexicon": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/lexicon", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
+        "tiktokAdsMigrateCatalog": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/migrate", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsGetCatalogOverview": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/overview", {"q": ["advertiser_id", "profile_username", "bc_id"]}),
+        "tiktokAdsListCatalogProducts": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/products", {"q": ["advertiser_id", "profile_username", "bc_id", "page", "page_size", "product_ids", "sku_ids", "series_ids", "product_set_ids", "product_available_type", "order", "conditions"]}),
+        "tiktokAdsUploadCatalogProducts": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/products", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "feed_id", "products", "file_url", "update_mode", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsUpdateCatalogProducts": ("PATCH", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/products", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "feed_id", "products", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsDeleteCatalogProducts": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/products/delete", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "sku_ids", "hotel_ids", "flight_ids", "destination_ids", "vehicle_ids", "series_ids", "item_ids", "listing_ids", "feed_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsGetCatalogProductLog": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/products/log", {"q": ["advertiser_id", "profile_username", "bc_id", "feed_log_id", "language"]}),
+        "tiktokAdsListCatalogSets": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets", {"q": ["advertiser_id", "profile_username", "bc_id", "product_set_id", "return_product_count"]}),
+        "tiktokAdsCreateCatalogSet": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "product_set_name", "conditions", "file_signature", "advertiser_id", "profile_username", "idempotency_key", "file"], "f": ["file"]}),
+        "tiktokAdsDeleteCatalogSets": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets/delete", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "product_set_ids", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsUpdateCatalogSet": ("PATCH", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets/{set_id}", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "product_set_name", "conditions", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsListCatalogSetProducts": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets/{set_id}/products", {"q": ["advertiser_id", "profile_username", "bc_id", "page", "page_size"]}),
+        "tiktokAdsListCatalogVideoPackages": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/video-packages", {"q": ["advertiser_id", "profile_username", "bc_id", "shopping_ads_video_package_id"]}),
+        "tiktokAdsListCatalogVideos": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/videos", {"q": ["advertiser_id", "profile_username", "bc_id", "catalog_video_ids", "page", "page_size"]}),
+        "tiktokAdsUploadCatalogVideos": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/videos", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "file_url", "advertiser_ids", "video_name", "video_link", "sku_id_list", "category", "brand", "creator", "video_type", "description", "landing_page_url", "custom_label_0", "custom_label_1", "custom_label_2", "custom_label_3", "custom_label_4", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsDeleteCatalogVideos": ("POST", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/videos/delete", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "catalog_video_ids", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsGetCatalogVideoLog": ("GET", "/uploadposts/ads/tiktok/catalogs/{catalog_id}/videos/log", {"q": ["advertiser_id", "profile_username", "bc_id", "feed_log_id", "language"]}),
+        "listTiktokAdsCtaRecommendations": ("GET", "/uploadposts/ads/tiktok/creatives/cta-recommendations", {"q": ["new_version", "asset_type", "content_type", "objective_type", "promotion_type", "language", "app_id", "placements", "region_codes", "optimization_goal", "ad_texts", "landing_page_url", "advertiser_id", "profile_username"]}),
+        "deleteTiktokAdsCreatives": ("POST", "/uploadposts/ads/tiktok/creatives/delete", {"b": ["advertiser_id", "profile_username", "video_ids", "image_ids", "confirm"]}),
+        "listTiktokAdsHtmlFiles": ("GET", "/uploadposts/ads/tiktok/creatives/html", {"q": ["html_ids", "advertiser_id", "profile_username"]}),
+        "uploadTiktokAdsHtmlFile": ("POST", "/uploadposts/ads/tiktok/creatives/html", {"b": ["advertiser_id", "profile_username", "file_name", "idempotency_key", "html_file"], "f": ["html_file"]}),
+        "editTiktokAdsImage": ("POST", "/uploadposts/ads/tiktok/creatives/images/edit", {"b": ["advertiser_id", "profile_username", "image_id", "edit_method", "width", "height", "image_name", "idempotency_key"]}),
+        "renameTiktokAdsImage": ("PATCH", "/uploadposts/ads/tiktok/creatives/images/{image_id}", {"b": ["advertiser_id", "profile_username", "file_name", "idempotency_key"]}),
+        "listTiktokAdsMusic": ("GET", "/uploadposts/ads/tiktok/creatives/music", {"q": ["music_scene", "search_type", "filtering", "page", "page_size", "advertiser_id", "profile_username"]}),
+        "uploadTiktokAdsMusic": ("POST", "/uploadposts/ads/tiktok/creatives/music", {"b": ["advertiser_id", "profile_username", "music_scene", "upload_type", "material_action", "music_signature", "file_name", "file_id", "material_id", "idempotency_key", "music_file"], "f": ["music_file"]}),
+        "listTiktokAdsPlayables": ("GET", "/uploadposts/ads/tiktok/creatives/playables", {"q": ["playable_id", "playable_name", "playable_url", "status", "operation_status", "page", "page_size", "advertiser_id", "profile_username"]}),
+        "uploadTiktokAdsPlayable": ("POST", "/uploadposts/ads/tiktok/creatives/playables", {"b": ["advertiser_id", "profile_username", "upload_type", "file_id", "idempotency_key", "playable_package"], "f": ["playable_package"]}),
+        "deleteTiktokAdsPlayable": ("POST", "/uploadposts/ads/tiktok/creatives/playables/delete", {"b": ["advertiser_id", "profile_username", "playable_id", "confirm"]}),
+        "saveTiktokAdsPlayable": ("POST", "/uploadposts/ads/tiktok/creatives/playables/{playable_id}/save", {"b": ["advertiser_id", "profile_username", "playable_name", "idempotency_key"]}),
+        "getTiktokAdsPlayableValidation": ("GET", "/uploadposts/ads/tiktok/creatives/playables/{playable_id}/validation", {"q": ["advertiser_id", "profile_username"]}),
+        "listTiktokAdsPortfolios": ("GET", "/uploadposts/ads/tiktok/creatives/portfolios", {"q": ["filtering", "page", "page_size", "advertiser_id", "profile_username"]}),
+        "createTiktokAdsPortfolio": ("POST", "/uploadposts/ads/tiktok/creatives/portfolios", {"b": ["advertiser_id", "profile_username", "creative_portfolio_type", "portfolio_content", "idempotency_key"]}),
+        "deleteTiktokAdsPortfolios": ("POST", "/uploadposts/ads/tiktok/creatives/portfolios/delete", {"b": ["advertiser_id", "profile_username", "creative_portfolio_ids", "confirm"]}),
+        "getTiktokAdsPortfolio": ("GET", "/uploadposts/ads/tiktok/creatives/portfolios/{creative_portfolio_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "createTiktokAdsPreReviewTask": ("POST", "/uploadposts/ads/tiktok/creatives/pre-review", {"b": ["advertiser_id", "profile_username", "material_list", "location_codes", "is_ecommerce"]}),
+        "getTiktokAdsPreReviewTask": ("GET", "/uploadposts/ads/tiktok/creatives/pre-review/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "previewTiktokAdsCreative": ("POST", "/uploadposts/ads/tiktok/creatives/preview", {"b": ["advertiser_id", "profile_username", "preview_type", "objective_type", "is_smart_performance_campaign", "placement", "tiktok_subplacement", "preview_format", "shopping_ads_type", "product_source", "store_id", "store_authorized_bc_id", "showcase_products", "promotion_type", "identity_id", "identity_type", "identity_authorized_bc_id", "ad_format", "video_id", "image_ids", "end_card_cta", "music_id", "tiktok_item_id", "carousel_image_index", "ad_text", "call_to_action", "call_to_action_id", "card_id", "landing_page_url", "page_id", "catalog_id", "product_specific_type", "item_group_ids", "product_set_id", "sku_ids", "hotel_ids", "flight_ids", "destination_ids", "vehicle_ids", "auto_disclaimer_types", "catalog_authorized_bc_id", "dynamic_format", "vertical_video_strategy", "shopping_ads_video_template_id", "shopping_ads_fallback_type", "dynamic_destination", "instant_product_page_used", "ad_id", "device", "language", "thumbnail", "profile_image", "display_name", "placements", "image_id"]}),
+        "shareTiktokAdsCreatives": ("POST", "/uploadposts/ads/tiktok/creatives/share", {"b": ["advertiser_id", "profile_username", "asset_type", "material_ids", "shared_advertiser_ids", "idempotency_key"]}),
+        "createTiktokAdsSmartFixTasks": ("POST", "/uploadposts/ads/tiktok/creatives/smart-fix", {"b": ["advertiser_id", "profile_username", "tasks", "idempotency_key"]}),
+        "getTiktokAdsSmartFixTask": ("GET", "/uploadposts/ads/tiktok/creatives/smart-fix/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "generateTiktokAdsSmartText": ("POST", "/uploadposts/ads/tiktok/creatives/smart-text", {"b": ["advertiser_id", "profile_username", "adgroup_id", "param_type", "language", "industry_id", "keywords", "limit"]}),
+        "sendTiktokAdsSmartTextFeedback": ("POST", "/uploadposts/ads/tiktok/creatives/smart-text/feedback", {"b": ["advertiser_id", "profile_username", "adgroup_id", "generated_text_id", "selected_titles"]}),
+        "renameTiktokAdsVideo": ("PATCH", "/uploadposts/ads/tiktok/creatives/videos/{video_id}", {"b": ["advertiser_id", "profile_username", "file_name", "idempotency_key"]}),
+        "listTiktokAdsVideoThumbnails": ("GET", "/uploadposts/ads/tiktok/creatives/videos/{video_id}/thumbnails", {"q": ["poster_number", "advertiser_id", "profile_username"]}),
+        "listTiktokAdsTrendingHashtags": ("GET", "/uploadposts/ads/tiktok/discovery/hashtags", {"q": ["discovery_type", "country_code", "category_name", "date_range", "advertiser_id", "profile_username"]}),
+        "listTiktokAdsHashtagVideos": ("GET", "/uploadposts/ads/tiktok/discovery/hashtags/videos", {"q": ["discovery_type", "hashtag_ids", "country_code", "date_range", "advertiser_id", "profile_username"]}),
+        "getTiktokAdsHashtag": ("GET", "/uploadposts/ads/tiktok/discovery/hashtags/{hashtag_id}", {"q": ["discovery_type", "country_code", "date_range", "advertiser_id", "profile_username"]}),
+        "uploadTiktokAdsFile": ("POST", "/uploadposts/ads/tiktok/files", {"b": ["advertiser_id", "profile_username", "upload_type", "content_type", "url", "signature", "name", "idempotency_key", "file"], "f": ["file"]}),
+        "finishTiktokAdsChunkedUpload": ("POST", "/uploadposts/ads/tiktok/files/chunked/finish", {"b": ["advertiser_id", "profile_username", "upload_id", "idempotency_key"]}),
+        "startTiktokAdsChunkedUpload": ("POST", "/uploadposts/ads/tiktok/files/chunked/start", {"b": ["advertiser_id", "profile_username", "size", "content_type", "name"]}),
+        "transferTiktokAdsFileChunk": ("POST", "/uploadposts/ads/tiktok/files/chunked/transfer", {"b": ["advertiser_id", "profile_username", "upload_id", "signature", "start_offset", "file"], "f": ["file"], "mp": True}),
+        "checkTiktokAdsFileNames": ("GET", "/uploadposts/ads/tiktok/files/name-check", {"q": ["files", "file_name", "file_type", "advertiser_id", "profile_username"]}),
+        "tiktokAdsListGmvMaxCampaigns": ("GET", "/uploadposts/ads/tiktok/gmv-max/campaigns", {"q": ["advertiser_id", "profile_username", "fields", "filtering", "page", "page_size"]}),
+        "tiktokAdsCreateGmvMaxCampaign": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns", {"q": ["advertiser_id", "profile_username"], "b": ["request_id", "store_id", "store_authorized_bc_id", "shopping_ads_type", "product_specific_type", "item_group_ids", "optimization_goal", "deep_bid_type", "roas_bid", "budget", "promotion_days", "auto_budget", "auto_budget_enabled", "schedule_type", "schedule_start_time", "schedule_end_time", "product_video_specific_type", "identity_list", "affiliate_posts_enabled", "item_list", "custom_anchor_video_list", "campaign_name", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsGetGmvMaxCampaign": ("GET", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsUpdateGmvMaxCampaign": ("PATCH", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}", {"q": ["advertiser_id", "profile_username"], "b": ["roas_bid", "budget", "promotion_days", "auto_budget", "auto_budget_enabled", "item_group_ids", "schedule_type", "schedule_end_time", "affiliate_posts_enabled", "item_list", "custom_anchor_video_list", "campaign_name", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsUpdateGmvMaxCreatives": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/creatives", {"q": ["advertiser_id", "profile_username"], "b": ["action", "item_list", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsDeleteGmvMaxCampaign": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/delete", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsPauseGmvMaxCampaign": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/pause", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsResumeGmvMaxCampaign": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/resume", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsListGmvMaxSessions": ("GET", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/sessions", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsCreateGmvMaxSession": ("POST", "/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/sessions", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "session", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsCreateGmvMaxCustomPosts": ("POST", "/uploadposts/ads/tiktok/gmv-max/custom-posts", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "store_authorized_bc_id", "custom_anchor_video_list", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsGetGmvMaxPostAnchors": ("POST", "/uploadposts/ads/tiktok/gmv-max/custom-posts/anchors", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "store_authorized_bc_id", "item_ids", "campaign_id", "advertiser_id", "profile_username"]}),
+        "tiktokAdsDeleteGmvMaxCustomPosts": ("POST", "/uploadposts/ads/tiktok/gmv-max/custom-posts/delete", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "store_authorized_bc_id", "custom_anchor_video_list", "campaign_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsListGmvMaxCustomPosts": ("POST", "/uploadposts/ads/tiktok/gmv-max/custom-posts/list", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "store_authorized_bc_id", "creative_source", "spu_id_list", "sort_field", "sort_type", "keyword", "need_auth_code_video", "identity_list", "campaign_id", "page", "page_size", "advertiser_id", "profile_username"]}),
+        "tiktokAdsGetGmvMaxExclusiveAuthorization": ("GET", "/uploadposts/ads/tiktok/gmv-max/exclusive-authorization", {"q": ["advertiser_id", "profile_username", "store_id", "store_authorized_bc_id"]}),
+        "tiktokAdsGrantGmvMaxExclusiveAuthorization": ("POST", "/uploadposts/ads/tiktok/gmv-max/exclusive-authorization", {"q": ["advertiser_id", "profile_username"], "b": ["store_id", "store_authorized_bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsListGmvMaxIdentities": ("GET", "/uploadposts/ads/tiktok/gmv-max/identities", {"q": ["advertiser_id", "profile_username", "store_id", "store_authorized_bc_id"]}),
+        "tiktokAdsListGmvMaxOccupancy": ("GET", "/uploadposts/ads/tiktok/gmv-max/occupancy", {"q": ["advertiser_id", "profile_username", "store_id", "occupied_asset_type", "asset_ids"]}),
+        "tiktokAdsGetGmvMaxRecommendation": ("GET", "/uploadposts/ads/tiktok/gmv-max/recommendation", {"q": ["advertiser_id", "profile_username", "store_id", "shopping_ads_type", "optimization_goal", "item_group_ids", "identity_id"]}),
+        "tiktokAdsDeleteGmvMaxSession": ("POST", "/uploadposts/ads/tiktok/gmv-max/sessions/delete", {"q": ["advertiser_id", "profile_username"], "b": ["session_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsGetGmvMaxSession": ("GET", "/uploadposts/ads/tiktok/gmv-max/sessions/{session_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsUpdateGmvMaxSession": ("PATCH", "/uploadposts/ads/tiktok/gmv-max/sessions/{session_id}", {"q": ["advertiser_id", "profile_username"], "b": ["campaign_id", "store_id", "session", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsListGmvMaxStores": ("GET", "/uploadposts/ads/tiktok/gmv-max/stores", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsCheckGmvMaxStore": ("GET", "/uploadposts/ads/tiktok/gmv-max/stores/availability", {"q": ["advertiser_id", "profile_username", "store_id"]}),
+        "tiktokAdsListGmvMaxVideos": ("GET", "/uploadposts/ads/tiktok/gmv-max/videos", {"q": ["advertiser_id", "profile_username", "store_id", "store_authorized_bc_id", "spu_id_list", "custom_posts_eligible", "sort_field", "sort_type", "keyword", "need_auth_code_video", "identity_list", "page", "page_size"]}),
+        "listTiktokAdsInstantPages": ("GET", "/uploadposts/ads/tiktok/instant-pages", {"q": ["library_id", "page", "page_size", "status", "title", "update_time_range", "business_type", "business_types", "advertiser_id", "profile_username"]}),
+        "tiktokAdsGetOpenUrl": ("GET", "/uploadposts/ads/tiktok/open-url", {"q": ["advertiser_id", "profile_username", "url", "url_type"]}),
+        "tiktokAdsListPhoneRegionCodes": ("GET", "/uploadposts/ads/tiktok/phone-region-codes", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsListSavedAudiences": ("GET", "/uploadposts/ads/tiktok/saved-audiences", {"q": ["advertiser_id", "profile_username", "saved_audience_ids"]}),
+        "tiktokAdsCreateSavedAudience": ("POST", "/uploadposts/ads/tiktok/saved-audiences", {"q": ["advertiser_id", "profile_username"], "b": ["saved_audience_name", "location_ids", "gender", "age_groups", "languages", "audience_ids", "excluded_audience_ids", "interest_category_ids", "interest_keyword_ids", "actions", "operating_systems", "min_android_version", "min_ios_version", "device_model_ids", "network_types", "carrier_ids", "device_price_ranges", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsDeleteSavedAudiences": ("POST", "/uploadposts/ads/tiktok/saved-audiences/delete", {"q": ["advertiser_id", "profile_username"], "b": ["saved_audience_ids", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "tiktokAdsListShowcaseIdentities": ("GET", "/uploadposts/ads/tiktok/showcase/identities", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsListShowcaseProducts": ("GET", "/uploadposts/ads/tiktok/showcase/products", {"q": ["advertiser_id", "profile_username", "identity_id", "identity_type", "identity_authorized_bc_id", "region_codes", "filtering", "page", "page_size"]}),
+        "tiktokAdsListShowcaseRegions": ("GET", "/uploadposts/ads/tiktok/showcase/regions", {"q": ["advertiser_id", "profile_username", "identity_id", "identity_type", "identity_authorized_bc_id"]}),
+        "tiktokAdsListStores": ("GET", "/uploadposts/ads/tiktok/stores", {"q": ["advertiser_id", "profile_username", "store_id", "store_type"]}),
+        "tiktokAdsListStoreProducts": ("GET", "/uploadposts/ads/tiktok/stores/{store_id}/products", {"q": ["advertiser_id", "profile_username", "bc_id", "filtering", "sort_field", "sort_type", "page", "page_size"]}),
+        "tiktokAdsListActionCategories": ("GET", "/uploadposts/ads/tiktok/targeting/actions", {"q": ["advertiser_id", "profile_username", "special_industries", "language"]}),
+        "tiktokAdsListCarriers": ("GET", "/uploadposts/ads/tiktok/targeting/carriers", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsListContentExclusions": ("GET", "/uploadposts/ads/tiktok/targeting/content-exclusions", {"q": ["advertiser_id", "profile_username", "objective_type", "brand_safety_type"]}),
+        "tiktokAdsGetContentExclusions": ("GET", "/uploadposts/ads/tiktok/targeting/content-exclusions/info", {"q": ["advertiser_id", "profile_username", "category_ids"]}),
+        "tiktokAdsListContextualTags": ("GET", "/uploadposts/ads/tiktok/targeting/contextual-tags", {"q": ["advertiser_id", "profile_username", "objective_type", "region_codes", "brand_safety_type", "rf_campaign_type"]}),
+        "tiktokAdsGetContextualTags": ("GET", "/uploadposts/ads/tiktok/targeting/contextual-tags/info", {"q": ["advertiser_id", "profile_username", "contextual_tag_ids"]}),
+        "tiktokAdsListDeviceModels": ("GET", "/uploadposts/ads/tiktok/targeting/device-models", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsListTargetingHashtags": ("GET", "/uploadposts/ads/tiktok/targeting/hashtags", {"q": ["advertiser_id", "profile_username", "ids", "keywords", "operator", "keyword_ids"]}),
+        "tiktokAdsListInterestKeywords": ("GET", "/uploadposts/ads/tiktok/targeting/interest-keywords", {"q": ["advertiser_id", "profile_username", "ids", "keywords", "keyword", "mode", "language", "limit", "audience_type", "keyword_query", "filtering"]}),
+        "tiktokAdsListIsps": ("GET", "/uploadposts/ads/tiktok/targeting/isps", {"q": ["advertiser_id", "profile_username", "location_ids", "scene"]}),
+        "tiktokAdsListTargetingLanguages": ("GET", "/uploadposts/ads/tiktok/targeting/languages", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsGetLocationTargetingInfo": ("POST", "/uploadposts/ads/tiktok/targeting/locations/info", {"q": ["advertiser_id", "profile_username"], "b": ["scene", "targeting_ids", "objective_type", "promotion_type", "placements", "operating_system", "brand_safety_type", "brand_safety_partner", "advertiser_id", "profile_username"]}),
+        "tiktokAdsSearchLocationTargeting": ("POST", "/uploadposts/ads/tiktok/targeting/locations/search", {"q": ["advertiser_id", "profile_username"], "b": ["objective_type", "promotion_type", "placements", "search_type", "keywords", "geo_types", "region_codes", "operating_system", "brand_safety_type", "brand_safety_partner", "advertiser_id", "profile_username"]}),
+        "tiktokAdsListOsVersions": ("GET", "/uploadposts/ads/tiktok/targeting/os-versions", {"q": ["advertiser_id", "profile_username", "os_type"]}),
+        "tiktokAdsRecommendTargetingCategories": ("POST", "/uploadposts/ads/tiktok/targeting/recommendations", {"q": ["advertiser_id", "profile_username"], "b": ["region_codes", "app_id", "advertiser_id", "profile_username"]}),
+        "tiktokAdsListTargetingRegions": ("GET", "/uploadposts/ads/tiktok/targeting/regions", {"q": ["advertiser_id", "profile_username", "language"]}),
+        "tiktokAdsSearchTargeting": ("GET", "/uploadposts/ads/tiktok/targeting/search", {"q": ["advertiser_id", "profile_username", "targeting_type", "sub_targeting_types", "search_keywords", "language", "filtering"]}),
+        "tiktokAdsListTimezones": ("GET", "/uploadposts/ads/tiktok/timezones", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsGetAccountBalance": ("GET", "/uploadposts/ads/tiktok/account/balance", {"q": ["advertiser_id", "profile_username", "bc_id", "fields", "filtering", "page", "page_size"]}),
+        "tiktokAdsListAccountTransactions": ("GET", "/uploadposts/ads/tiktok/account/transactions", {"q": ["advertiser_id", "profile_username", "bc_id", "filtering", "page", "page_size"]}),
+        "tiktokAdsListAdNetworkAudiencePackages": ("GET", "/uploadposts/ads/tiktok/ad-network/audience-packages", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsGetAdNetworkBlockList": ("GET", "/uploadposts/ads/tiktok/ad-network/block-list", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsUpdateAdNetworkBlockList": ("PATCH", "/uploadposts/ads/tiktok/ad-network/block-list", {"q": ["advertiser_id", "profile_username"], "b": ["add_app_list", "delete_app_list", "clear_old_app", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsGetAssetBindingQuota": ("GET", "/uploadposts/ads/tiktok/assets/binding-quota", {"q": ["advertiser_id", "profile_username", "asset_id", "asset_type"]}),
+        "tiktokAdsListBusinessCenters": ("GET", "/uploadposts/ads/tiktok/business-centers", {"q": ["advertiser_id", "profile_username", "bc_id", "page", "page_size"]}),
+        "tiktokAdsCreateBcAccessRequest": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/access-requests", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_ids", "advertiser_role", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsGetBusinessCenterActivityLog": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/activity-log", {"q": ["advertiser_id", "profile_username", "filtering", "lang", "sort_field", "sort_type", "page", "page_size"]}),
+        "tiktokAdsGetBusinessCenterAdvertiserAttributes": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/advertiser-attributes", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsCreateBcAdvertiser": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/advertisers", {"q": ["advertiser_id", "profile_username"], "b": ["tied_to_billing_group", "advertiser_info", "customer_info", "qualification_info", "contact_info", "billing_info", "billing_group_info", "payment_info", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "tiktokAdsDisableBcAdvertiser": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/advertisers/{target_advertiser_id}/disable", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "tiktokAdsListBcAssetGroups": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size"]}),
+        "tiktokAdsCreateBcAssetGroup": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups", {"q": ["advertiser_id", "profile_username"], "b": ["asset_group_name", "assets", "members", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsDeleteBcAssetGroups": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups/delete", {"q": ["advertiser_id", "profile_username"], "b": ["asset_group_ids", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "tiktokAdsGetBcAssetGroup": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups/{asset_group_id}", {"q": ["advertiser_id", "profile_username", "query_entity", "filtering", "page", "page_size"]}),
+        "tiktokAdsUpdateBcAssetGroup": ("PATCH", "/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups/{asset_group_id}", {"q": ["advertiser_id", "profile_username"], "b": ["update_entity", "asset_group_name", "action", "assets", "members", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsListBcAssets": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets", {"q": ["advertiser_id", "profile_username", "asset_type", "filtering", "page", "page_size"]}),
+        "tiktokAdsListBcAssetsAdmin": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/admin", {"q": ["advertiser_id", "profile_username", "asset_type", "filtering", "page", "page_size"]}),
+        "tiktokAdsAssignBcAsset": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/assign", {"q": ["advertiser_id", "profile_username"], "b": ["user_id", "asset_type", "asset_id", "advertiser_role", "catalog_role", "form_library_role", "tt_account_roles", "business_account_roles", "store_role", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsDeleteBcAssets": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/delete", {"q": ["advertiser_id", "profile_username"], "b": ["asset_ids", "asset_type", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "tiktokAdsListBcAssetMembers": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/members", {"q": ["advertiser_id", "profile_username", "asset_type", "asset_id", "page", "page_size", "filtering"]}),
+        "tiktokAdsListBcAssetPartners": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/partners", {"q": ["advertiser_id", "profile_username", "asset_type", "asset_id", "filtering", "page", "page_size"]}),
+        "tiktokAdsUnassignBcAsset": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/unassign", {"q": ["advertiser_id", "profile_username"], "b": ["user_id", "asset_type", "asset_id", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "tiktokAdsGetBusinessCenterBalance": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/balance", {"q": ["advertiser_id", "profile_username", "payment_portfolio_id"]}),
+        "tiktokAdsListBcBillingGroups": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/billing-groups", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size"]}),
+        "tiktokAdsCreateBcBillingGroup": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/billing-groups", {"q": ["advertiser_id", "profile_username"], "b": ["billing_group_name", "advertiser_ids", "billing_group_emails", "is_primary", "billing_group_type", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "tiktokAdsUpdateBcBillingGroup": ("PATCH", "/uploadposts/ads/tiktok/business-centers/{bc_id}/billing-groups/{billing_group_id}", {"q": ["advertiser_id", "profile_username"], "b": ["new_billing_group_name", "new_billing_group_emails", "add_advertiser_ids", "delete_advertiser_ids", "is_primary", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "tiktokAdsListBcBillingGroupAdvertisers": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/billing-groups/{billing_group_id}/advertisers", {"q": ["advertiser_id", "profile_username", "page", "page_size"]}),
+        "tiktokAdsListAdAccountBudgetChanges": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/budget-changes", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size"]}),
+        "tiktokAdsUploadBcCertificate": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/certificates", {"q": ["advertiser_id", "profile_username"], "b": ["advertiser_id", "profile_username", "idempotency_key", "image_file"], "f": ["image_file"], "mp": True}),
+        "tiktokAdsListBusinessCenterCosts": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/costs", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size"]}),
+        "tiktokAdsListBcIndustries": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/industries", {"q": ["advertiser_id", "profile_username", "lang"]}),
+        "tiktokAdsListBusinessCenterInvoiceTasks": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoice-tasks", {"q": ["advertiser_id", "profile_username", "page", "page_size"]}),
+        "tiktokAdsCreateBusinessCenterInvoiceTask": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoice-tasks", {"q": ["advertiser_id", "profile_username"], "b": ["download_type", "invoice_id", "filtering", "profile_username"]}),
+        "tiktokAdsGetBusinessCenterInvoiceTask": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoice-tasks/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsListBusinessCenterInvoices": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoices", {"q": ["advertiser_id", "profile_username", "invoice_id", "invoice_title", "invoice_types", "pay_statuses", "start_time", "end_time", "page", "page_size"]}),
+        "tiktokAdsGetBusinessCenterUnpaidAmount": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoices/unpaid", {"q": ["advertiser_id", "profile_username", "invoice_type"]}),
+        "tiktokAdsDownloadBusinessCenterInvoice": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/invoices/{invoice_id}/download", {"q": ["advertiser_id", "profile_username"], "raw": 'binary'}),
+        "tiktokAdsListBcMembers": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/members", {"q": ["advertiser_id", "profile_username", "page", "page_size", "filtering"]}),
+        "tiktokAdsUpdateBcMember": ("PATCH", "/uploadposts/ads/tiktok/business-centers/{bc_id}/members", {"q": ["advertiser_id", "profile_username"], "b": ["user_id", "user_role", "user_name", "ext_user_role", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsDeleteBcMember": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/members/delete", {"q": ["advertiser_id", "profile_username"], "b": ["user_id", "user_email", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "tiktokAdsInviteBcMembers": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/members/invite", {"q": ["advertiser_id", "profile_username"], "b": ["emails", "user_role", "asset_ids", "advertiser_role", "ext_user_role", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsCreateBcOrganizationAccount": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/organization-accounts", {"q": ["advertiser_id", "profile_username"], "b": ["display_name", "handle", "operating_region_code", "qualification_info", "advertiser_id", "profile_username", "idempotency_key", "profile_image"], "f": ["profile_image"]}),
+        "tiktokAdsListBcPartners": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/partners", {"q": ["advertiser_id", "profile_username", "page", "page_size", "filtering"]}),
+        "tiktokAdsAddBcPartner": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/partners", {"q": ["advertiser_id", "profile_username"], "b": ["partner_id", "asset_type", "asset_ids", "advertiser_role", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsDeleteBcPartnerAssets": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/partners/assets/delete", {"q": ["advertiser_id", "profile_username"], "b": ["partner_id", "asset_type", "asset_ids", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "tiktokAdsDeleteBcPartner": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/partners/delete", {"q": ["advertiser_id", "profile_username"], "b": ["partner_id", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "tiktokAdsListBcPartnerAssets": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/partners/{partner_id}/assets", {"q": ["advertiser_id", "profile_username", "asset_type", "share_type", "filtering", "page", "page_size"]}),
+        "tiktokAdsListBcPixelLinks": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/pixels/links", {"q": ["advertiser_id", "profile_username", "pixel_code"]}),
+        "tiktokAdsUpdateBcPixelLinks": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/pixels/links", {"q": ["advertiser_id", "profile_username"], "b": ["pixel_code", "advertiser_ids", "relation_status", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsTransferBcPixel": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/pixels/transfer", {"q": ["advertiser_id", "profile_username"], "b": ["pixel_code", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "tiktokAdsListBcQualifications": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/qualifications", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size"]}),
+        "tiktokAdsListBcTiktokAccountAdvertisers": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/advertisers", {"q": ["advertiser_id", "profile_username", "asset_id", "asset_type", "page", "page_size"]}),
+        "tiktokAdsAssignBcTiktokAccountAdvertiser": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/advertisers/assign", {"q": ["advertiser_id", "profile_username"], "b": ["asset_type", "asset_id", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsUnassignBcTiktokAccountAdvertiser": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/advertisers/unassign", {"q": ["advertiser_id", "profile_username"], "b": ["asset_id", "asset_type", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "tiktokAdsGetBcTiktokAccountAuthorizationUrl": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/authorization-url", {"q": ["advertiser_id", "profile_username"], "b": ["is_ads_only_mode", "advertiser_id", "profile_username"]}),
+        "tiktokAdsLinkBcTiktokAccount": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/link", {"q": ["advertiser_id", "profile_username"], "b": ["linking_method", "permission_level", "permission_detail", "tt_account_handle", "asset_id", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsUnlinkBcTiktokAccount": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/unlink", {"q": ["advertiser_id", "profile_username"], "b": ["asset_ids", "advertiser_id", "profile_username", "idempotency_key", "confirm"]}),
+        "tiktokAdsListBusinessCenterTransactions": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/transactions", {"q": ["advertiser_id", "profile_username", "transaction_level", "filtering", "page", "page_size", "start_date", "end_date"]}),
+        "tiktokAdsBusinessCenterTransfer": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/transfer", {"q": ["advertiser_id", "profile_username"], "b": ["transfer_level", "advertiser_id", "payment_portfolio_id", "transfer_type", "amount_info", "cash_amount", "grant_amount", "request_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsCheckBcUnionpay": ("GET", "/uploadposts/ads/tiktok/business-centers/{bc_id}/unionpay/check", {"q": ["advertiser_id", "profile_username", "license_no"]}),
+        "tiktokAdsSubmitBcUnionpay": ("POST", "/uploadposts/ads/tiktok/business-centers/{bc_id}/unionpay/submit", {"q": ["advertiser_id", "profile_username"], "b": ["representative_name", "representative_document_type", "representative_id", "unionpay_account", "representative_phone_number", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsGetTerms": ("GET", "/uploadposts/ads/tiktok/terms", {"q": ["advertiser_id", "profile_username", "lang", "term_type"]}),
+        "tiktokAdsSignTerms": ("POST", "/uploadposts/ads/tiktok/terms/sign", {"q": ["advertiser_id", "profile_username"], "b": ["term_type", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsGetTermsStatus": ("GET", "/uploadposts/ads/tiktok/terms/status", {"q": ["advertiser_id", "profile_username", "term_type"]}),
+        "tiktokAdsGetUser": ("GET", "/uploadposts/ads/tiktok/user", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsListBlockedWords": ("GET", "/uploadposts/ads/tiktok/blocked-words", {"q": ["advertiser_id", "profile_username", "page_info"]}),
+        "tiktokAdsCreateBlockedWords": ("POST", "/uploadposts/ads/tiktok/blocked-words", {"q": ["advertiser_id", "profile_username"], "b": ["blocked_words", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsUpdateBlockedWord": ("PATCH", "/uploadposts/ads/tiktok/blocked-words", {"q": ["advertiser_id", "profile_username"], "b": ["old_word", "new_word", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsCheckBlockedWords": ("GET", "/uploadposts/ads/tiktok/blocked-words/check", {"q": ["advertiser_id", "profile_username", "blocked_words"]}),
+        "tiktokAdsDeleteBlockedWords": ("POST", "/uploadposts/ads/tiktok/blocked-words/delete", {"q": ["advertiser_id", "profile_username"], "b": ["blocked_words", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsCreateBlockedWordExport": ("POST", "/uploadposts/ads/tiktok/blocked-words/exports", {"q": ["advertiser_id", "profile_username"], "b": ["blocked_words", "lang", "advertiser_id", "profile_username"]}),
+        "tiktokAdsGetBlockedWordExport": ("GET", "/uploadposts/ads/tiktok/blocked-words/exports/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsDownloadBlockedWordExport": ("GET", "/uploadposts/ads/tiktok/blocked-words/exports/{task_id}/download", {"q": ["advertiser_id", "profile_username"], "raw": 'text'}),
+        "tiktokAdsListAdComments": ("GET", "/uploadposts/ads/tiktok/comments", {"q": ["advertiser_id", "profile_username", "comment_type", "search_field", "search_value", "sort_field", "sort_type", "start_time", "end_time", "page_size", "page"]}),
+        "tiktokAdsDeleteAdComment": ("POST", "/uploadposts/ads/tiktok/comments/delete", {"q": ["advertiser_id", "profile_username"], "b": ["ad_id", "tiktok_item_id", "comment_id", "identity_type", "identity_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsCreateAdCommentExport": ("POST", "/uploadposts/ads/tiktok/comments/exports", {"q": ["advertiser_id", "profile_username"], "b": ["comment_status", "comment_type", "search_field", "search_value", "comment_ids", "sort_field", "sort_type", "start_time", "end_time", "lang", "advertiser_id", "profile_username"]}),
+        "tiktokAdsGetAdCommentExport": ("GET", "/uploadposts/ads/tiktok/comments/exports/{task_id}", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsDownloadAdCommentExport": ("GET", "/uploadposts/ads/tiktok/comments/exports/{task_id}/download", {"q": ["advertiser_id", "profile_username"], "raw": 'text'}),
+        "tiktokAdsListRelatedAdComments": ("GET", "/uploadposts/ads/tiktok/comments/related", {"q": ["advertiser_id", "profile_username", "comment_id", "comment_type", "original_comment_id", "page_size", "page"]}),
+        "tiktokAdsReplyToAdComment": ("POST", "/uploadposts/ads/tiktok/comments/reply", {"q": ["advertiser_id", "profile_username"], "b": ["ad_id", "tiktok_item_id", "comment_id", "comment_type", "text", "identity_type", "identity_id", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsUpdateAdCommentStatus": ("POST", "/uploadposts/ads/tiktok/comments/status", {"q": ["advertiser_id", "profile_username"], "b": ["comment_ids", "operation", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsListLeadFormLibraries": ("GET", "/uploadposts/ads/tiktok/lead-forms/libraries", {"q": ["advertiser_id", "profile_username", "page", "page_size"]}),
+        "tiktokAdsTransferLeadsToBusinessCenter": ("POST", "/uploadposts/ads/tiktok/lead-forms/libraries/transfer", {"q": ["advertiser_id", "profile_username"], "b": ["bc_id", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsGetLeadFormFields": ("GET", "/uploadposts/ads/tiktok/lead-forms/{page_id}/fields", {"q": ["advertiser_id", "profile_username"]}),
+        "tiktokAdsGetLead": ("GET", "/uploadposts/ads/tiktok/leads", {"q": ["advertiser_id", "profile_username", "lead_source", "library_id", "page_id"]}),
+        "tiktokAdsGetLeadFields": ("GET", "/uploadposts/ads/tiktok/leads/fields", {"q": ["advertiser_id", "profile_username", "lead_source", "library_id", "page_id"]}),
+        "tiktokAdsCreateLeadDownloadTask": ("POST", "/uploadposts/ads/tiktok/leads/tasks", {"q": ["advertiser_id", "profile_username"], "b": ["library_id", "ad_id", "page_id", "task_id", "advertiser_id", "profile_username", "lead_region"]}),
+        "tiktokAdsGetLeadDownloadTask": ("GET", "/uploadposts/ads/tiktok/leads/tasks/{task_id}", {"q": ["advertiser_id", "profile_username", "library_id", "ad_id", "page_id", "lead_region"]}),
+        "tiktokAdsDownloadLeads": ("GET", "/uploadposts/ads/tiktok/leads/tasks/{task_id}/download", {"q": ["advertiser_id", "profile_username", "library_id", "lead_region"], "raw": 'binary'}),
+        "tiktokAdsGetTestLead": ("GET", "/uploadposts/ads/tiktok/leads/test", {"q": ["advertiser_id", "profile_username", "lead_source", "library_id", "page_id"]}),
+        "tiktokAdsCreateTestLead": ("POST", "/uploadposts/ads/tiktok/leads/test", {"q": ["advertiser_id", "profile_username"], "b": ["lead_source", "library_id", "page_id", "advertiser_id", "profile_username"]}),
+        "tiktokAdsDeleteTestLead": ("POST", "/uploadposts/ads/tiktok/leads/test/delete", {"q": ["advertiser_id", "profile_username"], "b": ["library_id", "lead_id", "advertiser_id", "profile_username", "confirm"]}),
+        "tiktokAdsListRules": ("GET", "/uploadposts/ads/tiktok/rules", {"q": ["advertiser_id", "profile_username", "filtering", "tzone", "page", "page_size", "rule_ids"]}),
+        "tiktokAdsCreateRules": ("POST", "/uploadposts/ads/tiktok/rules", {"q": ["advertiser_id", "profile_username"], "b": ["rules", "lang", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsUpdateRules": ("PATCH", "/uploadposts/ads/tiktok/rules", {"q": ["advertiser_id", "profile_username"], "b": ["rules", "lang", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsBindRules": ("POST", "/uploadposts/ads/tiktok/rules/bind", {"q": ["advertiser_id", "profile_username"], "b": ["bind_info", "lang", "advertiser_id", "profile_username", "idempotency_key"]}),
+        "tiktokAdsListRuleResults": ("GET", "/uploadposts/ads/tiktok/rules/results", {"q": ["advertiser_id", "profile_username", "filtering", "page", "page_size", "lang"]}),
+        "tiktokAdsGetRuleResult": ("GET", "/uploadposts/ads/tiktok/rules/results/{result_id}", {"q": ["advertiser_id", "profile_username", "lang", "rule_id", "result_detail"]}),
+        "tiktokAdsUpdateRuleStatus": ("POST", "/uploadposts/ads/tiktok/rules/status", {"q": ["advertiser_id", "profile_username"], "b": ["rule_ids", "operate_type", "lang", "advertiser_id", "profile_username", "confirm", "idempotency_key"]}),
+        "tiktokAdsListWelcomeMessages": ("GET", "/uploadposts/ads/tiktok/welcome-messages", {"q": ["advertiser_id", "profile_username", "auto_message_type", "auto_message_id", "page", "page_size"]}),
+        "tiktokAdsCreateWelcomeMessage": ("POST", "/uploadposts/ads/tiktok/welcome-messages", {"q": ["advertiser_id", "profile_username"], "b": ["auto_message_type", "welcome_message", "advertiser_id", "profile_username", "idempotency_key"]}),
         "getPhoneNumbersConfig": ("GET", "/uploadposts/phone-numbers/config", {}),
         "listPhoneNumberCountries": ("GET", "/uploadposts/phone-numbers/countries", {}),
         "searchAvailablePhoneNumbers": ("GET", "/uploadposts/phone-numbers/available", {"q": ["country", "number_type", "area_code", "locality", "contains", "sms", "limit"]}),
@@ -7418,8 +7793,9 @@ class UploadPostClient:
             description (str, optional)
             website (str, optional)
             phone (str, optional)
-            emails (Any, optional)
-            hours (Any, optional): At most 2 ranges per day.
+            emails (Union[List[str], str], optional)
+            hours (Union[List[Dict[str, Any]], Dict[str, Any]], optional): At most 2
+                ranges per day.
             picture_url (str, optional)
             cover_url (str, optional)
             **params: Any other API field, by its API name.
@@ -9896,10 +10272,10 @@ class UploadPostClient:
             status (str, optional): Default `paused`: nothing starts spending by
                 accident.
             description (str, optional)
-            start_time (Any, optional): Unix timestamp or ISO-8601 datetime. Empty
-                or null clears it.
-            end_time (Any, optional): Unix timestamp or ISO-8601 datetime. Empty or
-                null clears it.
+            start_time (Union[int, str], optional): Unix timestamp or ISO-8601
+                datetime. Empty or null clears it.
+            end_time (Union[int, str], optional): Unix timestamp or ISO-8601
+                datetime. Empty or null clears it.
             bidding_type (str, optional): Default `impressions`. Cannot be changed
                 later.
             conversion_event_setting_ids (List[str], optional): Exactly one active
@@ -9965,10 +10341,10 @@ class UploadPostClient:
                 Alternative to `budget`.
             status (str, optional): `archived` is irreversible.
             description (str, optional)
-            start_time (Any, optional): Unix timestamp or ISO-8601 datetime. Empty
-                or null clears it.
-            end_time (Any, optional): Unix timestamp or ISO-8601 datetime. Empty or
-                null clears it.
+            start_time (Union[int, str], optional): Unix timestamp or ISO-8601
+                datetime. Empty or null clears it.
+            end_time (Union[int, str], optional): Unix timestamp or ISO-8601
+                datetime. Empty or null clears it.
             locations (List[str], optional): OpenAI location ids (country, region or
                 DMA). Shorthand for `targeting.locations.include`.
             custom_audience_ids (List[str], optional): Shorthand for
@@ -10680,10 +11056,10 @@ class UploadPostClient:
             bidding_type (str, optional): Default `impressions`.
             billing_event_type (str, optional): Default: `impression` for impression
                 campaigns, `click` otherwise.
-            start_time (Any, optional): Unix timestamp or ISO-8601 datetime. Empty
-                or null clears it.
-            end_time (Any, optional): Unix timestamp or ISO-8601 datetime. Empty or
-                null clears it.
+            start_time (Union[int, str], optional): Unix timestamp or ISO-8601
+                datetime. Empty or null clears it.
+            end_time (Union[int, str], optional): Unix timestamp or ISO-8601
+                datetime. Empty or null clears it.
             description (str, optional): Campaign description.
             conversion_event_setting_ids (List[str], optional): For `conversions`
                 bidding.
@@ -10901,7 +11277,9 @@ class UploadPostClient:
             profile_username (str, optional): Link the ad account to this profile
                 when it connects.
             redirect_url (str, optional): Where the dashboard returns after
-                connecting (http/https).
+                connecting (http/https). On success it adds `connect_status=success`,
+                `grant_id`, `advertisers_count` and, when the only ad account was
+                connected right away, `advertiser_id` (parameters...
             **params: Any other API field, by its API name.
         """
         return self._op("startTiktokAdsConnection", params)
@@ -10975,14 +11353,62 @@ class UploadPostClient:
         ``GET /api/uploadposts/ads/tiktok/account``
 
         Args:
-            advertiser_id (str, optional): Connected TikTok ad account. Default: the
-                one linked to `profile_username`, the only one, or the default one. Also
-                accepted as the `X-Ads-Account-Id` header.
-            profile_username (str, optional): Use ONLY the ad account linked to this
-                profile (never the default).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username` when both are sent.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `advertiser_id` or `X-Ads-Account-Id` is also sent: the
+                explicit account wins.
             **params: Any other API field, by its API name.
         """
         return self._op("getTiktokAdsAccount", params)
+
+    def update_tiktok_ads_account(self, **params) -> Dict:
+        """Update the TikTok ad account or ad account budgets.
+
+        Updates the details of the ad account (name, company, contacts, promotion link,
+        license, address, tax ids) with `/advertiser/update/` (the ad account is added
+        by Upload-Post). With `advertiser_budgets` (and the required `bc_id`) it changes
+        the budget of ad accounts of that Business Center instead (TikTok's budget mode,
+        sent with `bc_id` only): that needs `confirm: true`, is refused for ad accounts
+        whose budget is locked in Upload-Post (`403 tiktok_ads_budget_locked`) and
+        answers `budgets` (TikTok's per-account `list`). TikTok's parameters go
+        unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post.
+
+        ``PATCH /api/uploadposts/ads/tiktok/account``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            advertiser_name (str, optional)
+            company (str, optional)
+            contact_name (str, optional)
+            contact_email (str, optional)
+            contact_number (str, optional)
+            promotion_link (str, optional)
+            license_no (str, optional)
+            license_image_id (str, optional)
+            qualification_images (List[Dict[str, Any]], optional)
+            address (str, optional)
+            tax_map (Dict[str, Any], optional)
+            need_submit_certificate (bool, optional)
+            budget_update_type (str, optional)
+            request_id (str, optional)
+            advertiser_budgets (List[Dict[str, Any]], optional)
+            bc_id (str, optional): Business Center ID; required with
+                `advertiser_budgets` (it must be reachable with this connection).
+            confirm (bool, optional): Must be `true` when the change cannot be
+                undone (see the description).
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateAccount", params)
 
     def boost_tiktok_post(self, goal: str, budget: Dict[str, Any], targeting: Dict[str, Any], **params) -> Dict:
         """Promote an existing TikTok post (Spark Ads).
@@ -11000,10 +11426,13 @@ class UploadPostClient:
         ``POST /api/uploadposts/ads/tiktok/boost``
 
         Args:
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             post_auth_code (str, optional): Spark Ads authorization code of the
                 post.
             post_id (str, optional): TikTok post id (`item_id` of GET
@@ -11055,11 +11484,12 @@ class UploadPostClient:
         ``GET /api/uploadposts/ads/tiktok/spark/posts``
 
         Args:
-            advertiser_id (str, optional): Connected TikTok ad account. Default: the
-                one linked to `profile_username`, the only one, or the default one. Also
-                accepted as the `X-Ads-Account-Id` header.
-            profile_username (str, optional): Use ONLY the ad account linked to this
-                profile (never the default).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username` when both are sent.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `advertiser_id` or `X-Ads-Account-Id` is also sent: the
+                explicit account wins.
             page (int, optional)
             page_size (int, optional)
             identity_id (str, optional): Linked TikTok account identity (GET
@@ -11080,17 +11510,22 @@ class UploadPostClient:
     def pause_tiktok_campaign(self, campaign_id: str, **params) -> Dict:
         """Pause a TikTok campaign.
 
-        Sets the campaign to DISABLE in TikTok. Pausing or resuming the campaign of a
-        boost pauses or resumes the whole boost.
+        Sets the campaign to DISABLE in TikTok. A boost created with the default
+        `status: paused` only has its campaign paused, so resuming the campaign starts
+        delivery; one created with `pause_all_levels: true` also has its ad group and ad
+        paused: resume the three to deliver.
 
         ``POST /api/uploadposts/ads/tiktok/campaigns/{campaign_id}/pause``
 
         Args:
             campaign_id: TikTok campaign id.
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             **params: Any other API field, by its API name.
         """
         return self._op("pauseTiktokCampaign", params, campaign_id=campaign_id)
@@ -11098,17 +11533,22 @@ class UploadPostClient:
     def resume_tiktok_campaign(self, campaign_id: str, **params) -> Dict:
         """Resume a TikTok campaign.
 
-        Sets the campaign to ENABLE in TikTok. Pausing or resuming the campaign of a
-        boost pauses or resumes the whole boost.
+        Sets the campaign to ENABLE in TikTok. A boost created with the default `status:
+        paused` only has its campaign paused, so resuming the campaign starts delivery;
+        one created with `pause_all_levels: true` also has its ad group and ad paused:
+        resume the three to deliver.
 
         ``POST /api/uploadposts/ads/tiktok/campaigns/{campaign_id}/resume``
 
         Args:
             campaign_id: TikTok campaign id.
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             **params: Any other API field, by its API name.
         """
         return self._op("resumeTiktokCampaign", params, campaign_id=campaign_id)
@@ -11117,17 +11557,19 @@ class UploadPostClient:
         """Delete a TikTok campaign.
 
         Sets the campaign to DELETE in TikTok. Cannot be undone: send `{"confirm":
-        true}` (`code`: `confirmation_required` otherwise). Pausing or resuming the
-        campaign of a boost pauses or resumes the whole boost.
+        true}` (`code`: `confirmation_required` otherwise).
 
         ``POST /api/uploadposts/ads/tiktok/campaigns/{campaign_id}/delete``
 
         Args:
             campaign_id: TikTok campaign id.
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             confirm (bool, optional)
             **params: Any other API field, by its API name.
         """
@@ -11136,17 +11578,22 @@ class UploadPostClient:
     def pause_tiktok_adgroup(self, adgroup_id: str, **params) -> Dict:
         """Pause a TikTok ad group.
 
-        Sets the ad group to DISABLE in TikTok. Pausing or resuming the campaign of a
-        boost pauses or resumes the whole boost.
+        Sets the ad group to DISABLE in TikTok. A boost created with the default
+        `status: paused` only has its campaign paused, so resuming the campaign starts
+        delivery; one created with `pause_all_levels: true` also has its ad group and ad
+        paused: resume the three to deliver.
 
         ``POST /api/uploadposts/ads/tiktok/adgroups/{adgroup_id}/pause``
 
         Args:
             adgroup_id: TikTok ad group id.
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             **params: Any other API field, by its API name.
         """
         return self._op("pauseTiktokAdgroup", params, adgroup_id=adgroup_id)
@@ -11154,17 +11601,22 @@ class UploadPostClient:
     def resume_tiktok_adgroup(self, adgroup_id: str, **params) -> Dict:
         """Resume a TikTok ad group.
 
-        Sets the ad group to ENABLE in TikTok. Pausing or resuming the campaign of a
-        boost pauses or resumes the whole boost.
+        Sets the ad group to ENABLE in TikTok. A boost created with the default `status:
+        paused` only has its campaign paused, so resuming the campaign starts delivery;
+        one created with `pause_all_levels: true` also has its ad group and ad paused:
+        resume the three to deliver.
 
         ``POST /api/uploadposts/ads/tiktok/adgroups/{adgroup_id}/resume``
 
         Args:
             adgroup_id: TikTok ad group id.
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             **params: Any other API field, by its API name.
         """
         return self._op("resumeTiktokAdgroup", params, adgroup_id=adgroup_id)
@@ -11173,17 +11625,19 @@ class UploadPostClient:
         """Delete a TikTok ad group.
 
         Sets the ad group to DELETE in TikTok. Cannot be undone: send `{"confirm":
-        true}` (`code`: `confirmation_required` otherwise). Pausing or resuming the
-        campaign of a boost pauses or resumes the whole boost.
+        true}` (`code`: `confirmation_required` otherwise).
 
         ``POST /api/uploadposts/ads/tiktok/adgroups/{adgroup_id}/delete``
 
         Args:
             adgroup_id: TikTok ad group id.
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             confirm (bool, optional)
             **params: Any other API field, by its API name.
         """
@@ -11192,17 +11646,22 @@ class UploadPostClient:
     def pause_tiktok_ad(self, ad_id: str, **params) -> Dict:
         """Pause a TikTok ad.
 
-        Sets the ad to DISABLE in TikTok. Pausing or resuming the campaign of a boost
-        pauses or resumes the whole boost.
+        Sets the ad to DISABLE in TikTok. A boost created with the default `status:
+        paused` only has its campaign paused, so resuming the campaign starts delivery;
+        one created with `pause_all_levels: true` also has its ad group and ad paused:
+        resume the three to deliver.
 
         ``POST /api/uploadposts/ads/tiktok/ads/{ad_id}/pause``
 
         Args:
             ad_id: TikTok ad id.
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             **params: Any other API field, by its API name.
         """
         return self._op("pauseTiktokAd", params, ad_id=ad_id)
@@ -11210,17 +11669,22 @@ class UploadPostClient:
     def resume_tiktok_ad(self, ad_id: str, **params) -> Dict:
         """Resume a TikTok ad.
 
-        Sets the ad to ENABLE in TikTok. Pausing or resuming the campaign of a boost
-        pauses or resumes the whole boost.
+        Sets the ad to ENABLE in TikTok. A boost created with the default `status:
+        paused` only has its campaign paused, so resuming the campaign starts delivery;
+        one created with `pause_all_levels: true` also has its ad group and ad paused:
+        resume the three to deliver.
 
         ``POST /api/uploadposts/ads/tiktok/ads/{ad_id}/resume``
 
         Args:
             ad_id: TikTok ad id.
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             **params: Any other API field, by its API name.
         """
         return self._op("resumeTiktokAd", params, ad_id=ad_id)
@@ -11229,17 +11693,19 @@ class UploadPostClient:
         """Delete a TikTok ad.
 
         Sets the ad to DELETE in TikTok. Cannot be undone: send `{"confirm": true}`
-        (`code`: `confirmation_required` otherwise). Pausing or resuming the campaign of
-        a boost pauses or resumes the whole boost.
+        (`code`: `confirmation_required` otherwise).
 
         ``POST /api/uploadposts/ads/tiktok/ads/{ad_id}/delete``
 
         Args:
             ad_id: TikTok ad id.
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             confirm (bool, optional)
             **params: Any other API field, by its API name.
         """
@@ -11254,11 +11720,12 @@ class UploadPostClient:
         ``GET /api/uploadposts/ads/tiktok/locations``
 
         Args:
-            advertiser_id (str, optional): Connected TikTok ad account. Default: the
-                one linked to `profile_username`, the only one, or the default one. Also
-                accepted as the `X-Ads-Account-Id` header.
-            profile_username (str, optional): Use ONLY the ad account linked to this
-                profile (never the default).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username` when both are sent.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `advertiser_id` or `X-Ads-Account-Id` is also sent: the
+                explicit account wins.
             goal (str, optional)
             **params: Any other API field, by its API name.
         """
@@ -11273,11 +11740,12 @@ class UploadPostClient:
         ``GET /api/uploadposts/ads/tiktok/interests``
 
         Args:
-            advertiser_id (str, optional): Connected TikTok ad account. Default: the
-                one linked to `profile_username`, the only one, or the default one. Also
-                accepted as the `X-Ads-Account-Id` header.
-            profile_username (str, optional): Use ONLY the ad account linked to this
-                profile (never the default).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username` when both are sent.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `advertiser_id` or `X-Ads-Account-Id` is also sent: the
+                explicit account wins.
             language (str, optional)
             **params: Any other API field, by its API name.
         """
@@ -11292,11 +11760,12 @@ class UploadPostClient:
         ``GET /api/uploadposts/ads/tiktok/campaigns``
 
         Args:
-            advertiser_id (str, optional): Connected TikTok ad account. Default: the
-                one linked to `profile_username`, the only one, or the default one. Also
-                accepted as the `X-Ads-Account-Id` header.
-            profile_username (str, optional): Use ONLY the ad account linked to this
-                profile (never the default).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username` when both are sent.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `advertiser_id` or `X-Ads-Account-Id` is also sent: the
+                explicit account wins.
             ids (str, optional): Comma-separated campaign ids (max 100).
             page (int, optional)
             page_size (int, optional)
@@ -11313,10 +11782,13 @@ class UploadPostClient:
         ``POST /api/uploadposts/ads/tiktok/campaigns``
 
         Args:
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             name
             goal: reach = REACH, video_views = VIDEO_VIEWS, traffic = TRAFFIC
                 (website), followers = ENGAGEMENT.
@@ -11337,11 +11809,12 @@ class UploadPostClient:
         ``GET /api/uploadposts/ads/tiktok/adgroups``
 
         Args:
-            advertiser_id (str, optional): Connected TikTok ad account. Default: the
-                one linked to `profile_username`, the only one, or the default one. Also
-                accepted as the `X-Ads-Account-Id` header.
-            profile_username (str, optional): Use ONLY the ad account linked to this
-                profile (never the default).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username` when both are sent.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `advertiser_id` or `X-Ads-Account-Id` is also sent: the
+                explicit account wins.
             ids (str, optional): Comma-separated ad group ids (max 100).
             campaign_id (str, optional): Only ad groups of these campaigns
                 (comma-separated).
@@ -11361,10 +11834,13 @@ class UploadPostClient:
         ``POST /api/uploadposts/ads/tiktok/adgroups``
 
         Args:
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             campaign_id
             name
             goal: reach = REACH, video_views = VIDEO_VIEWS, traffic = TRAFFIC
@@ -11394,11 +11870,12 @@ class UploadPostClient:
         ``GET /api/uploadposts/ads/tiktok/ads``
 
         Args:
-            advertiser_id (str, optional): Connected TikTok ad account. Default: the
-                one linked to `profile_username`, the only one, or the default one. Also
-                accepted as the `X-Ads-Account-Id` header.
-            profile_username (str, optional): Use ONLY the ad account linked to this
-                profile (never the default).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username` when both are sent.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `advertiser_id` or `X-Ads-Account-Id` is also sent: the
+                explicit account wins.
             ids (str, optional): Comma-separated ad ids (max 100).
             campaign_id (str, optional): Only ads of these campaigns.
             adgroup_id (str, optional): Only ads of these ad groups.
@@ -11422,10 +11899,13 @@ class UploadPostClient:
         ``POST /api/uploadposts/ads/tiktok/ads``
 
         Args:
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             adgroup_id
             name
             post_auth_code (str, optional)
@@ -11463,11 +11943,12 @@ class UploadPostClient:
         ``GET /api/uploadposts/ads/tiktok/insights``
 
         Args:
-            advertiser_id (str, optional): Connected TikTok ad account. Default: the
-                one linked to `profile_username`, the only one, or the default one. Also
-                accepted as the `X-Ads-Account-Id` header.
-            profile_username (str, optional): Use ONLY the ad account linked to this
-                profile (never the default).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username` when both are sent.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `advertiser_id` or `X-Ads-Account-Id` is also sent: the
+                explicit account wins.
             level (str, optional)
             ids (str, optional): Comma-separated ids of the level (max 100); not
                 with level=advertiser.
@@ -11492,11 +11973,12 @@ class UploadPostClient:
 
         Args:
             campaign_id: TikTok campaign id.
-            advertiser_id (str, optional): Connected TikTok ad account. Default: the
-                one linked to `profile_username`, the only one, or the default one. Also
-                accepted as the `X-Ads-Account-Id` header.
-            profile_username (str, optional): Use ONLY the ad account linked to this
-                profile (never the default).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username` when both are sent.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `advertiser_id` or `X-Ads-Account-Id` is also sent: the
+                explicit account wins.
             start_date (str, optional): Default: 6 days before end_date.
             end_date (str, optional): Default: today (UTC).
             breakdown (str, optional): `day` allows at most 30 days; without it, at
@@ -11518,11 +12000,12 @@ class UploadPostClient:
 
         Args:
             adgroup_id: TikTok adgroup id.
-            advertiser_id (str, optional): Connected TikTok ad account. Default: the
-                one linked to `profile_username`, the only one, or the default one. Also
-                accepted as the `X-Ads-Account-Id` header.
-            profile_username (str, optional): Use ONLY the ad account linked to this
-                profile (never the default).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username` when both are sent.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `advertiser_id` or `X-Ads-Account-Id` is also sent: the
+                explicit account wins.
             start_date (str, optional): Default: 6 days before end_date.
             end_date (str, optional): Default: today (UTC).
             breakdown (str, optional): `day` allows at most 30 days; without it, at
@@ -11544,11 +12027,12 @@ class UploadPostClient:
 
         Args:
             ad_id: TikTok ad id.
-            advertiser_id (str, optional): Connected TikTok ad account. Default: the
-                one linked to `profile_username`, the only one, or the default one. Also
-                accepted as the `X-Ads-Account-Id` header.
-            profile_username (str, optional): Use ONLY the ad account linked to this
-                profile (never the default).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username` when both are sent.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `advertiser_id` or `X-Ads-Account-Id` is also sent: the
+                explicit account wins.
             start_date (str, optional): Default: 6 days before end_date.
             end_date (str, optional): Default: today (UTC).
             breakdown (str, optional): `day` allows at most 30 days; without it, at
@@ -11556,6 +12040,39 @@ class UploadPostClient:
             **params: Any other API field, by its API name.
         """
         return self._op("getTiktokAdInsights", params, ad_id=ad_id)
+
+    def list_tiktok_ads_videos(self, **params) -> Dict:
+        """List or search library videos.
+
+        Videos of the ad account's creative library. With `video_ids` (JSON list, up to
+        60) it reads those videos (TikTok's `/file/video/ad/info/`); without it, it
+        searches the library (`/file/video/ad/search/`: `filtering`, `sort_field`,
+        `page`, `page_size`). Maps to TikTok's `/file/video/ad/info/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740050161973250)),
+        `/file/video/ad/search/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740050472224769)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/creatives/videos``
+
+        Args:
+            video_ids (str, optional): TikTok parameter, as JSON (e.g. `["1","2"]` /
+                `{"key":"value"}`).
+            filtering (str, optional): TikTok parameter, as JSON (e.g. `["1","2"]` /
+                `{"key":"value"}`).
+            sort_field (str, optional): TikTok parameter.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsVideos", params)
 
     def upload_tiktok_video_creative(self, video_url: str, **params) -> Dict:
         """Upload a video to the ad account.
@@ -11566,15 +12083,50 @@ class UploadPostClient:
         ``POST /api/uploadposts/ads/tiktok/creatives/videos``
 
         Args:
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             video_url
             file_name (str, optional)
             **params: Any other API field, by its API name.
         """
         return self._op("uploadTiktokVideoCreative", params, video_url=video_url)
+
+    def list_tiktok_ads_images(self, **params) -> Dict:
+        """List or search library images.
+
+        Images of the ad account's creative library. With `image_ids` (JSON list, up to
+        100) it reads those images (TikTok's `/file/image/ad/info/`); without it, it
+        searches the library (`/file/image/ad/search/`: `filtering`, `page`,
+        `page_size`). Maps to TikTok's `/file/image/ad/info/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740051721711618)),
+        `/file/image/ad/search/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740052016789506)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/creatives/images``
+
+        Args:
+            image_ids (str, optional): TikTok parameter, as JSON (e.g. `["1","2"]` /
+                `{"key":"value"}`).
+            filtering (str, optional): TikTok parameter, as JSON (e.g. `["1","2"]` /
+                `{"key":"value"}`).
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsImages", params)
 
     def upload_tiktok_image_creative(self, image_url: str, **params) -> Dict:
         """Upload an image to the ad account.
@@ -11585,10 +12137,13 @@ class UploadPostClient:
         ``POST /api/uploadposts/ads/tiktok/creatives/images``
 
         Args:
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             image_url
             file_name (str, optional)
             **params: Any other API field, by its API name.
@@ -11604,11 +12159,12 @@ class UploadPostClient:
         ``GET /api/uploadposts/ads/tiktok/identities``
 
         Args:
-            advertiser_id (str, optional): Connected TikTok ad account. Default: the
-                one linked to `profile_username`, the only one, or the default one. Also
-                accepted as the `X-Ads-Account-Id` header.
-            profile_username (str, optional): Use ONLY the ad account linked to this
-                profile (never the default).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username` when both are sent.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `advertiser_id` or `X-Ads-Account-Id` is also sent: the
+                explicit account wins.
             identity_type (str, optional)
             identity_authorized_bc_id (str, optional)
             page (int, optional)
@@ -11616,6 +12172,77 @@ class UploadPostClient:
             **params: Any other API field, by its API name.
         """
         return self._op("listTiktokAdsIdentities", params)
+
+    def create_tiktok_ads_identity(self, display_name: str, **params) -> Dict:
+        """Create a TikTok custom identity.
+
+        Creates a custom identity (`CUSTOMIZED_USER`: display name and avatar) for
+        non-Spark ads (`/identity/create/`). TikTok's parameters go unchanged (same
+        names and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740654203526146
+
+        ``POST /api/uploadposts/ads/tiktok/identities``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            display_name
+            image_uri (str, optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateIdentity", params, display_name=display_name)
+
+    def list_tiktok_ads_pixels(self, **params) -> Dict:
+        """List the pixels of the ad account.
+
+        The ad account's TikTok pixels, newest first, with TikTok's own install script
+        (`script`), `activity_status` (`active` is true when it is ACTIVE) and the
+        events it counts. Use a `pixel_id` as `pixel_id` when you create an ad.
+
+        ``GET /api/uploadposts/ads/tiktok/pixels``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username` when both are sent.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `advertiser_id` or `X-Ads-Account-Id` is also sent: the
+                explicit account wins.
+            pixel_id (str, optional): Return only this pixel.
+            page (int, optional)
+            page_size (int, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsPixels", params)
+
+    def create_tiktok_ads_pixel(self, name: str, **params) -> Dict:
+        """Create a pixel in the ad account.
+
+        Creates a TikTok pixel. Its base code (`script` in the list) still has to be
+        installed on the site. Repeating the same `idempotency_key` does not create it
+        twice.
+
+        ``POST /api/uploadposts/ads/tiktok/pixels``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
+            name
+            idempotency_key (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createTiktokAdsPixel", params, name=name)
 
     def list_tiktok_ads_audiences(self, **params) -> Dict:
         """List custom and lookalike audiences.
@@ -11625,11 +12252,12 @@ class UploadPostClient:
         ``GET /api/uploadposts/ads/tiktok/audiences``
 
         Args:
-            advertiser_id (str, optional): Connected TikTok ad account. Default: the
-                one linked to `profile_username`, the only one, or the default one. Also
-                accepted as the `X-Ads-Account-Id` header.
-            profile_username (str, optional): Use ONLY the ad account linked to this
-                profile (never the default).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username` when both are sent.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when `advertiser_id` or `X-Ads-Account-Id` is also sent: the
+                explicit account wins.
             page (int, optional)
             page_size (int, optional)
             **params: Any other API field, by its API name.
@@ -11648,10 +12276,13 @@ class UploadPostClient:
         ``POST /api/uploadposts/ads/tiktok/audiences/customer-file``
 
         Args:
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             name
             identifier_type
             identifiers
@@ -11669,13 +12300,18 @@ class UploadPostClient:
         ``POST /api/uploadposts/ads/tiktok/audiences/lookalike``
 
         Args:
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             name
             source_audience_id
-            countries: ISO country codes.
+            countries: ISO country codes (`US`, `ES`...), sent to TikTok as they
+                are: a lookalike takes country codes, not the `location_id` of GET
+                /uploadposts/ads/tiktok/locations.
             audience_size (str, optional)
             include_source (bool, optional)
             mobile_os (str, optional)
@@ -11698,12 +12334,15 @@ class UploadPostClient:
         Args:
             campaign_id: TikTok campaign id.
             name (str, optional): New campaign name.
-            budget (Any, optional): New budget amount, in the ad account currency (a
-                number, or `{"amount": n}`).
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            budget (Union[float, Dict[str, Any]], optional): New budget amount, in
+                the ad account currency (a number, or `{"amount": n}`).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             **params: Any other API field, by its API name.
         """
         return self._op("updateTiktokCampaign", params, campaign_id=campaign_id)
@@ -11720,12 +12359,17 @@ class UploadPostClient:
         Args:
             adgroup_id: TikTok ad group id.
             name (str, optional): New ad group name.
-            budget (Any, optional): New budget amount, in the ad account currency (a
-                number, or `{"amount": n}`).
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            budget (Union[float, Dict[str, Any]], optional): New budget amount, in
+                the ad account currency (a number, or `{"amount": n}`). A daily budget
+                must be about 20 EUR or the equivalent in the account currency, set by
+                TikTok.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             **params: Any other API field, by its API name.
         """
         return self._op("updateTiktokAdGroup", params, adgroup_id=adgroup_id)
@@ -11747,10 +12391,13 @@ class UploadPostClient:
             ad_text (str, optional): New ad text.
             adgroup_id (str, optional): Ad group of the ad. Optional: read from
                 TikTok when missing.
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             **params: Any other API field, by its API name.
         """
         return self._op("updateTiktokAd", params, ad_id=ad_id)
@@ -11765,14 +12412,10882 @@ class UploadPostClient:
 
         Args:
             audience_id: TikTok custom audience id.
-            advertiser_id (str, optional): Connected ad account (see `advertiser_id`
-                query).
-            profile_username (str, optional): Use only the ad account linked to this
-                profile.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                Ignored when an `advertiser_id` (body, query or `X-Ads-Account-Id`
+                header) is also sent.
             confirm (bool, optional)
             **params: Any other API field, by its API name.
         """
         return self._op("deleteTiktokAudience", params, audience_id=audience_id)
+
+    def estimate_tiktok_ads_audience_size(self, objective_type: str, optimization_goal: str, **params) -> Dict:
+        """Estimate the audience size of a TikTok targeting.
+
+        Estimated audience size of an ad group targeting
+        (`/ad/audience_size/estimate/`). Changes nothing. TikTok's parameters go
+        unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740302379236353
+
+        ``POST /api/uploadposts/ads/tiktok/adgroups/audience-estimate``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            placement_type (str, optional)
+            placements (List[str], optional)
+            app_id (str, optional)
+            pixel_id (str, optional)
+            ios14_targeting (str, optional)
+            objective_type
+            optimization_goal
+            promotion_type (str, optional)
+            product_source (str, optional)
+            catalog_id (str, optional)
+            product_set_id (str, optional)
+            catalog_authorized_bc_id (str, optional)
+            shopping_ads_retargeting_type (str, optional)
+            shopping_ads_retargeting_actions_days (float, optional)
+            included_custom_actions (List[Dict[str, Any]], optional)
+            excluded_custom_actions (List[Dict[str, Any]], optional)
+            audience_ids (List[str], optional)
+            excluded_audience_ids (List[str], optional)
+            audience_rule (Dict[str, Any], optional)
+            audience_type (str, optional)
+            location_ids (List[str], optional)
+            zipcode_ids (List[str], optional)
+            isp_ids (List[str], optional)
+            gender (str, optional)
+            age_groups (List[str], optional)
+            languages (List[str], optional)
+            interest_category_ids (List[str], optional)
+            interest_keyword_ids (List[str], optional)
+            purchase_intention_keyword_ids (List[str], optional)
+            actions (List[Dict[str, Any]], optional)
+            operating_systems (List[str], optional)
+            min_ios_version (str, optional)
+            min_android_version (str, optional)
+            device_model_ids (List[str], optional)
+            network_types (List[str], optional)
+            household_income (List[str], optional)
+            spending_power (str, optional)
+            device_price_ranges (List[float], optional)
+            carrier_ids (List[str], optional)
+            included_pangle_audience_package_ids (List[str], optional)
+            excluded_pangle_audience_package_ids (List[str], optional)
+            blocked_pangle_app_ids (List[str], optional)
+            targeting_expansion (Dict[str, Any], optional)
+            auto_targeting_enabled (bool, optional)
+            contextual_tag_ids (List[str], optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsEstimateAudienceSize", params, objective_type=objective_type, optimization_goal=optimization_goal)
+
+    def update_tiktok_ads_adgroup_budgets(self, **params) -> Dict:
+        """Update the budgets of several TikTok ad groups.
+
+        Updates the budget (and scheduled budget) of several ad groups at once
+        (`/adgroup/budget/update/`). TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739591133130817
+
+        ``POST /api/uploadposts/ads/tiktok/adgroups/budgets``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            budget (List[Dict[str, Any]], optional)
+            scheduled_budget (List[Dict[str, Any]], optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateAdgroupBudgets", params)
+
+    def get_tiktok_ads_adgroup_quota(self, **params) -> Dict:
+        """TikTok ad group quota.
+
+        Total and used ad group quota of the ad account (`/adgroup/quota/`). TikTok's
+        parameters go unchanged (same names and nesting); the ad account is added by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1768463039162369
+
+        ``GET /api/uploadposts/ads/tiktok/adgroups/quota``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetAdgroupQuota", params)
+
+    def list_tiktok_ads_apps(self, **params) -> Dict:
+        """List apps.
+
+        Mobile apps of the ad account. Maps to TikTok's `/app/list/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740859313270786)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/apps``
+
+        Args:
+            app_platform_ids (str, optional): TikTok parameter, as JSON (e.g.
+                `["1","2"]` / `{"key":"value"}`).
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsApps", params)
+
+    def create_tiktok_ads_app(self, download_url: str, **params) -> Dict:
+        """Create an app.
+
+        Registers a mobile app (App Store / Google Play `download_url`) for app events
+        and App Promotion. Maps to TikTok's `/app/create/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740859280958466)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/apps``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            download_url
+            partner (str, optional)
+            tracking_url (Dict[str, Any], optional)
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createTiktokAdsApp", params, download_url=download_url)
+
+    def get_tiktok_ads_app(self, app_id: str, **params) -> Dict:
+        """Get an app.
+
+        Details of a mobile app. Maps to TikTok's `/app/info/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740859272887297)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/apps/{app_id}``
+
+        Args:
+            app_id: App ID (`app_id` in `GET /uploadposts/ads/tiktok/apps`).
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsApp", params, app_id=app_id)
+
+    def update_tiktok_ads_app(self, app_id: str, **params) -> Dict:
+        """Update an app.
+
+        Changes a mobile app (download URL, measurement partner, tracking URLs,
+        retargeting). Maps to TikTok's `/app/update/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740859300069378)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``PATCH /api/uploadposts/ads/tiktok/apps/{app_id}``
+
+        Args:
+            app_id: App ID (`app_id` in `GET /uploadposts/ads/tiktok/apps`).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            download_url (str, optional)
+            platform (str, optional)
+            partner (str, optional)
+            tracking_url (Dict[str, Any], optional)
+            enable_retargeting (str, optional)
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("updateTiktokAdsApp", params, app_id=app_id)
+
+    def list_tiktok_ads_app_optimization_events(self, app_id: str, **params) -> Dict:
+        """Optimization events of an app.
+
+        Conversion events an app can optimize for (TikTok's `/app/optimization_event/`,
+        [reference](https://business-api.tiktok.com/portal/docs?id=1740859338750977)),
+        or its retargeting events with `retargeting=true`
+        (`/app/optimization_event/retargeting/`).
+
+        ``GET /api/uploadposts/ads/tiktok/apps/{app_id}/optimization-events``
+
+        Args:
+            app_id: App ID (`app_id` in `GET /uploadposts/ads/tiktok/apps`).
+            retargeting (bool, optional): `true`: the app's retargeting events
+                (TikTok's `/app/optimization_event/retargeting/`, which takes no other
+                parameter).
+            placement_type (str, optional): TikTok parameter.
+            placement (str, optional): TikTok parameter.
+            optimization_goal (str, optional): TikTok parameter (required unless
+                `retargeting=true`).
+            objective (str, optional): TikTok parameter (required unless
+                `retargeting=true`).
+            app_promotion_type (str, optional): TikTok parameter.
+            available_only (bool, optional): TikTok parameter.
+            is_skan (bool, optional): TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsAppOptimizationEvents", params, app_id=app_id)
+
+    def get_tiktok_ads_attribution_sources(self, app_id: str, **params) -> Dict:
+        """Attribution sources of an app.
+
+        Attribution and data sources available for an app. Maps to TikTok's
+        `/tool/available/attribution_source/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1870952425111618)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/attribution/sources``
+
+        Args:
+            app_id: TikTok parameter.
+            optimization_event (str, optional): TikTok parameter.
+            campaign_type (str, optional): TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsAttributionSources", params, app_id=app_id)
+
+    def get_tiktok_ads_attribution_windows(self, objective_type: str, promotion_type: str, optimization_goal: str, **params) -> Dict:
+        """Attribution windows.
+
+        Valid attribution windows and event counts for the given campaign settings. Maps
+        to TikTok's `/tool/attribution_window/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1883468133339138)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/attribution/windows``
+
+        Args:
+            objective_type: TikTok parameter.
+            app_promotion_type (str, optional): TikTok parameter.
+            campaign_type (str, optional): TikTok parameter.
+            promotion_type: TikTok parameter.
+            promotion_target_type (str, optional): TikTok parameter.
+            optimization_goal: TikTok parameter.
+            optimization_event (str, optional): TikTok parameter.
+            app_id (str, optional): TikTok parameter.
+            self_attribution_enabled (bool, optional): TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsAttributionWindows", params, objective_type=objective_type, promotion_type=promotion_type, optimization_goal=optimization_goal)
+
+    def list_tiktok_ads_campaign_labels(self, **params) -> Dict:
+        """List TikTok campaign labels.
+
+        Campaign labels of the ad account (`/campaign_label/get/`). TikTok's parameters
+        go unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1851286489283585
+
+        ``GET /api/uploadposts/ads/tiktok/campaign-labels``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            campaign_label_ids (str, optional): TikTok parameter (string[]),
+                JSON-encoded.
+            campaign_label_names (str, optional): TikTok parameter (string[]),
+                JSON-encoded.
+            campaign_label_types (str, optional): TikTok parameter (string[]),
+                JSON-encoded.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListCampaignLabels", params)
+
+    def get_tiktok_ads_campaign_copy_task(self, task_id: str, **params) -> Dict:
+        """Status of a TikTok campaign copy task.
+
+        Status and result of a campaign copy task (`/campaign/copy/task/check/`):
+        `task.task_status` `RUNNING`, `SUCCESS` or `FAILURE`;
+        `task.task_result.campaign_id` is the new campaign. TikTok's parameters go
+        unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1788434463507458
+
+        ``GET /api/uploadposts/ads/tiktok/campaigns/copy-tasks/{task_id}``
+
+        Args:
+            task_id: TikTok `task_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCampaignCopyTask", params, task_id=task_id)
+
+    def get_tiktok_ads_campaign_quota(self, app_id: str, **params) -> Dict:
+        """TikTok campaign, ad group, ad and split-test quotas.
+
+        Quotas of the ad account (`/campaign/quota/info/`; the deprecated
+        `/campaign/quota/get/` is reachable through the gateway). TikTok's parameters go
+        unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1752256376677378
+
+        ``GET /api/uploadposts/ads/tiktok/campaigns/quota``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            app_id: TikTok parameter.
+            campaign_id (str, optional): TikTok parameter.
+            adgroup_id (str, optional): TikTok parameter.
+            has_advertiser_quota (bool, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCampaignQuota", params, app_id=app_id)
+
+    def copy_tiktok_ads_campaign(self, campaign_id: str, **params) -> Dict:
+        """Copy a TikTok campaign.
+
+        Starts an asynchronous copy of the campaign (`/campaign/copy/task/create/`);
+        poll `GET /uploadposts/ads/tiktok/campaigns/copy-tasks/{task_id}`. The new
+        campaign is created paused (`operation_status: DISABLE`) unless you send
+        `operation_status`. TikTok's `request_id` (a 64-bit integer string) is generated
+        when you do not send it (derived from `idempotency_key` when given, so a retry
+        reuses it). If some ad groups cannot be copied, TikTok creates no task: `400`
+        with TikTok's `adgroup_error_list` in `details`. TikTok's parameters go
+        unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1788434394151938
+
+        ``POST /api/uploadposts/ads/tiktok/campaigns/{campaign_id}/copy``
+
+        Args:
+            campaign_id: TikTok `campaign_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            request_id (str, optional): TikTok's idempotency id (string of a 64-bit
+                integer). Generated by Upload-Post when missing.
+            operation_status (str, optional)
+            virtual_objective_type (str, optional)
+            sales_destination (str, optional)
+            campaign_name (str, optional)
+            is_advanced_dedicated_campaign (bool, optional)
+            budget (float, optional)
+            rta_id (str, optional)
+            po_number (str, optional)
+            schedule_type (str, optional)
+            schedule_start_time (str, optional)
+            schedule_end_time (str, optional)
+            deep_copy_mode (str, optional)
+            adgroup_list (List[Dict[str, Any]], optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCopyCampaign", params, campaign_id=campaign_id)
+
+    def create_tiktok_ads_change_log_task(self, **params) -> Dict:
+        """Create a TikTok Ads change log task.
+
+        Starts an export of the change history (who changed what and when) of the ad
+        account. Poll `GET /change-log/tasks/{task_id}`, then download it.
+
+        ``POST /api/uploadposts/ads/tiktok/change-log/tasks``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            start_time (str, optional): Query start time, in the format of
+                `YYYY-MM-DD HH:MM:SS`. Example: `2025-09-01 00:00:00`.
+            end_time (str, optional): Query end time, in the format of `YYYY-MM-DD
+                HH:MM:SS` Example: `2025-09-01 00:00:00`. Note: The largest time gap
+                allowed is 30 days, so please specify a date within 30 days after the
+                start_time as end_time.
+            timezone (str, optional): Timezone of returned value, refer to
+                Appendix-Time Zone for optional values.
+            module (str, optional): Module to be queried, optional values: -
+                `BIDDING_AND_OPTIMIZATION` - `BUDGET` - `STATUS` - `TARGETING`
+            object_ids (List[str], optional): Query object ID
+            object_type (str, optional): Query object type, optional values:
+                `AD`,`ADGROUP`,`ADVERTISER`,`CAMPAIGN`,`INSTANT_FORM`
+            operation_types (List[str], optional): Operation type, optional values:
+                `CREATE`, `AUDIT`, `STATUS`, `UPDATE`, `DELETE`, `DOWNLOAD_LEADS`,
+                `SUBSCRIBE_FORM`, `UNSUBSCRIBE_FORM`
+            order_fields (List[str], optional): Order by fields
+            idempotency_key (str, optional): A repeat with the same key within 10
+                minutes answers 409.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createTiktokAdsChangeLogTask", params)
+
+    def get_tiktok_ads_change_log_task(self, task_id: str, **params) -> Dict:
+        """Status of a TikTok Ads change log task.
+
+        `task.status`: `PROCESSING`, `SUCCESS` or `FAILED`.
+
+        ``GET /api/uploadposts/ads/tiktok/change-log/tasks/{task_id}``
+
+        Args:
+            task_id: Id returned by `POST /change-log/tasks`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsChangeLogTask", params, task_id=task_id)
+
+    def download_tiktok_ads_change_log_task(self, task_id: str, **params) -> Dict:
+        """Download a TikTok Ads change log.
+
+        A finished task answers the CSV file (`Content-Disposition: attachment`). With
+        `format=json`, a task not finished yet, or a `changelog` Upload-Post cannot
+        read: JSON with TikTok's `changelog` text, plus `csv` and `file_name` when
+        readable.
+
+        ``GET /api/uploadposts/ads/tiktok/change-log/tasks/{task_id}/download``
+
+        Args:
+            task_id: Id returned by `POST /change-log/tasks`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            format (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("downloadTiktokAdsChangeLogTask", params, task_id=task_id)
+
+    def list_tiktok_ads_crm_event_sets(self, **params) -> Dict:
+        """List CRM event sets.
+
+        CRM event sets of the ad account (lead events from a CRM). Maps to TikTok's
+        `/crm/list/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1780896521680898)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/crm-event-sets``
+
+        Args:
+            name (str, optional): TikTok parameter.
+            event_set_ids (str, optional): TikTok parameter, as JSON (e.g.
+                `["1","2"]` / `{"key":"value"}`).
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsCrmEventSets", params)
+
+    def create_tiktok_ads_crm_event_set(self, name: str, **params) -> Dict:
+        """Create a CRM event set.
+
+        Creates a CRM event set to report lead events from a CRM. Maps to TikTok's
+        `/crm/create/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1861366342223874)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/crm-event-sets``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            name
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createTiktokAdsCrmEventSet", params, name=name)
+
+    def list_tiktok_ads_custom_conversions(self, event_source_type: str, event_source_id: str, **params) -> Dict:
+        """List custom conversions.
+
+        Custom conversions of an event source (pixel). Maps to TikTok's
+        `/custom_conversion/list/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1842225174460673)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/custom-conversions``
+
+        Args:
+            event_source_type: TikTok parameter.
+            event_source_id: TikTok parameter.
+            search_keyword (str, optional): TikTok parameter.
+            sort_field (str, optional): TikTok parameter.
+            sort_type (str, optional): TikTok parameter.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsCustomConversions", params, event_source_type=event_source_type, event_source_id=event_source_id)
+
+    def create_tiktok_ads_custom_conversion(self, name: str, event_source_type: str, event_source_id: str, rules: List[Dict[str, Any]], **params) -> Dict:
+        """Create a custom conversion.
+
+        Creates a custom conversion (an event of an event source filtered by `rules`).
+        Maps to TikTok's `/custom_conversion/create/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1842225226006530)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/custom-conversions``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            name
+            description (str, optional)
+            event_source_type
+            event_source_id
+            optimization_event (str, optional)
+            custom_event_type (str, optional)
+            rules
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createTiktokAdsCustomConversion", params, name=name, event_source_type=event_source_type, event_source_id=event_source_id, rules=rules)
+
+    def get_tiktok_ads_custom_conversion(self, custom_conversion_id: str, event_source_type: str, event_source_id: str, **params) -> Dict:
+        """Get a custom conversion.
+
+        Details of a custom conversion. Maps to TikTok's `/custom_conversion/get/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1842225206555074)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/custom-conversions/{custom_conversion_id}``
+
+        Args:
+            custom_conversion_id: Custom conversion ID.
+            event_source_type: TikTok parameter.
+            event_source_id: TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsCustomConversion", params, custom_conversion_id=custom_conversion_id, event_source_type=event_source_type, event_source_id=event_source_id)
+
+    def update_tiktok_ads_custom_conversion(self, custom_conversion_id: str, **params) -> Dict:
+        """Update a custom conversion.
+
+        Renames a custom conversion or changes its description. Maps to TikTok's
+        `/custom_conversion/update/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1842225247176705)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``PATCH /api/uploadposts/ads/tiktok/custom-conversions/{custom_conversion_id}``
+
+        Args:
+            custom_conversion_id: Custom conversion ID.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            name (str, optional)
+            description (str, optional)
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("updateTiktokAdsCustomConversion", params, custom_conversion_id=custom_conversion_id)
+
+    def delete_tiktok_ads_custom_conversion(self, custom_conversion_id: str, confirm: bool, **params) -> Dict:
+        """Delete a custom conversion.
+
+        Deletes a custom conversion. Needs `confirm: true`. Maps to TikTok's
+        `/custom_conversion/delete/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1842225270315074)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post. Deletions cannot be undone.
+
+        ``POST /api/uploadposts/ads/tiktok/custom-conversions/{custom_conversion_id}/delete``
+
+        Args:
+            custom_conversion_id: Custom conversion ID.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            confirm: Must be `true`: the deletion cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("deleteTiktokAdsCustomConversion", params, custom_conversion_id=custom_conversion_id, confirm=confirm)
+
+    def get_tiktok_ads_diagnoses(self, **params) -> Dict:
+        """TikTok Ads diagnoses of ad groups.
+
+        TikTok's suggestions per ad group (bid and budget, creative, event tracking...).
+        `diagnoses`: TikTok's `results`.
+
+        ``GET /api/uploadposts/ads/tiktok/diagnoses``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            filtering (Union[str, Dict[str, Any]], optional): Filtering conditions.
+                JSON-encoded (object).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsDiagnoses", params)
+
+    def get_tiktok_ads_search_health(self, **params) -> Dict:
+        """TikTok Ads Search Ads campaign health.
+
+        Search Ads health diagnosis (bid and budget, keyword relevance, search volume)
+        of an ad group or ads.
+
+        ``GET /api/uploadposts/ads/tiktok/diagnoses/search-health``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            adgroup_id (str, optional): Ad group ID. Specify this field if you want
+                to get the diagnoses for an existing ad group.
+            ad_ids (Union[str, List[str]], optional): A list of ad IDs. Specify this
+                field if you want to get the diagnoses for existing ads The ad IDs must
+                belong to the same ad group. Max size: 50.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsSearchHealth", params)
+
+    def report_tiktok_ads_events(self, event_source: str, event_source_id: str, data: List[Dict[str, Any]], **params) -> Dict:
+        """Report events (Events API 2.0).
+
+        Reports web, app, offline or CRM conversion events to TikTok (TikTok's
+        `/event/track/`,
+        [reference](https://business-api.tiktok.com/portal/docs?id=1771101303285761)).
+        Customer identifiers sent in clear are hashed with SHA-256 by Upload-Post before
+        they leave; event payloads are never logged or stored. Reporting App events
+        through Events API 2.0 is an allowlist feature of TikTok. Events API 1.0
+        (`pixel/track`, `pixel/batch`, `app/track`, `app/batch`, `offline/track`,
+        `offline/batch`) is available through `POST
+        /uploadposts/ads/tiktok/api/{endpoint}` with the same hashing.
+
+        ``POST /api/uploadposts/ads/tiktok/events``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            event_source
+            event_source_id: Pixel code (`web`), TikTok App ID (`app`), offline
+                event set ID (`offline`) or CRM event set ID (`crm`).
+            test_event_code (str, optional): Test event code from TikTok Events
+                Manager: the events show up under Test Events instead of being counted.
+            data: Up to 1,000 events.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("reportTiktokAdsEvents", params, event_source=event_source, event_source_id=event_source_id, data=data)
+
+    def get_tiktok_ads_music_authorization(self, item_id: str, identity_id: str, identity_type: str, locations: str, start_time: str, end_time: str, **params) -> Dict:
+        """Music authorization of a TikTok post.
+
+        Whether the music of a TikTok post can be used in ads in some locations and
+        dates (`/identity/music/authorization/`). TikTok's parameters go unchanged (same
+        names and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740218495869954
+
+        ``GET /api/uploadposts/ads/tiktok/identities/music-authorization``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            item_id: TikTok parameter.
+            identity_id: TikTok parameter.
+            identity_type: TikTok parameter.
+            identity_authorized_bc_id (str, optional): TikTok parameter.
+            locations: TikTok parameter (string[]), JSON-encoded.
+            start_time: TikTok parameter.
+            end_time: TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetMusicAuthorization", params, item_id=item_id, identity_id=identity_id, identity_type=identity_type, locations=locations, start_time=start_time, end_time=end_time)
+
+    def get_tiktok_ads_identity(self, identity_id: str, identity_type: str, **params) -> Dict:
+        """Get a TikTok identity.
+
+        Details of an identity (`/identity/info/`; `identity_type` required). TikTok's
+        parameters go unchanged (same names and nesting); the ad account is added by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740218453385217
+
+        ``GET /api/uploadposts/ads/tiktok/identities/{identity_id}``
+
+        Args:
+            identity_id: TikTok `identity_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            identity_type: TikTok parameter.
+            identity_authorized_bc_id (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetIdentity", params, identity_id=identity_id, identity_type=identity_type)
+
+    def delete_tiktok_ads_identity(self, identity_id: str, identity_type: str, **params) -> Dict:
+        """Delete a TikTok custom identity.
+
+        Deletes a custom identity (`/identity/delete/`). Cannot be undone: send
+        `confirm: true`. TikTok's parameters go unchanged (same names and nesting); the
+        ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1759155939236865
+
+        ``POST /api/uploadposts/ads/tiktok/identities/{identity_id}/delete``
+
+        Args:
+            identity_id: TikTok `identity_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            identity_type
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteIdentity", params, identity_id=identity_id, identity_type=identity_type)
+
+    def list_tiktok_ads_identity_lives(self, identity_id: str, identity_type: str, **params) -> Dict:
+        """LIVE videos of a TikTok identity.
+
+        LIVE videos of an identity, for LIVE ads (`/identity/live/get/`; page with
+        `cursor`). TikTok's parameters go unchanged (same names and nesting); the ad
+        account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1785238052792321
+
+        ``GET /api/uploadposts/ads/tiktok/identities/{identity_id}/lives``
+
+        Args:
+            identity_id: TikTok `identity_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            identity_type: TikTok parameter.
+            identity_authorized_bc_id (str, optional): TikTok parameter.
+            cursor (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListIdentityLives", params, identity_id=identity_id, identity_type=identity_type)
+
+    def list_tiktok_ads_message_event_sets(self, messaging_app_type: str, messaging_app_account_id: str, **params) -> Dict:
+        """List message event sets (click to message).
+
+        Message event sets of a messaging app account, for click-to-message ads. Maps to
+        TikTok's `/ctm/message_event_set/get/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1816979158055937)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/message-event-sets``
+
+        Args:
+            messaging_app_type: TikTok parameter.
+            messaging_app_account_id: TikTok parameter.
+            message_event_name (str, optional): TikTok parameter.
+            message_event_set_ids (str, optional): TikTok parameter, as JSON (e.g.
+                `["1","2"]` / `{"key":"value"}`).
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsMessageEventSets", params, messaging_app_type=messaging_app_type, messaging_app_account_id=messaging_app_account_id)
+
+    def list_tiktok_ads_mmm_requests(self, from_date: str, end_date: str, **params) -> Dict:
+        """History of TikTok MMM data requests.
+
+        `requests`: TikTok's `historical_requests`, each JSON string decoded (and its
+        `Message`), field names unchanged.
+
+        ``GET /api/uploadposts/ads/tiktok/mmm/requests``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            from_date: Start date, in the format of `YYYY-MM-DD` (UTC+0 time). The
+                start date cannot be earlier than four years ago.
+            end_date: End date, in the format of `YYYY-MM-DD` (UTC+0 time).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsMmmRequests", params, from_date=from_date, end_date=end_date)
+
+    def create_tiktok_ads_mmm_request(self, request_info: Dict[str, Any], **params) -> Dict:
+        """Request TikTok Media Mix Modeling data.
+
+        Asks TikTok for MMM data of the ad account (processing can take up to 24 hours).
+        `advertiser_ids` defaults to the chosen ad account and may only list ad accounts
+        reachable with the same connection.
+
+        ``POST /api/uploadposts/ads/tiktok/mmm/requests``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            request_info: Details of the data request.
+            email (str, optional): The email address to receive the notification
+                when the data is ready for download.
+            advertiser_ids (List[str], optional): Default: the chosen ad account.
+            idempotency_key (str, optional): A repeat with the same key within 10
+                minutes answers 409.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createTiktokAdsMmmRequest", params, request_info=request_info)
+
+    def get_tiktok_ads_mmm_request(self, mmm_request_id: str, **params) -> Dict:
+        """Status of a TikTok MMM data request.
+
+        `request.status`: `request received`, `in progress`, `completed - ready for
+        download` or `failed` (with `message`).
+
+        ``GET /api/uploadposts/ads/tiktok/mmm/requests/{mmm_request_id}``
+
+        Args:
+            mmm_request_id: Id returned by `POST /mmm/requests`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsMmmRequest", params, mmm_request_id=mmm_request_id)
+
+    def download_tiktok_ads_mmm_request(self, mmm_request_id: str, **params) -> Dict:
+        """Download TikTok MMM data.
+
+        TikTok's `download_url` of the compressed CSV (valid for seven days; call again
+        for a new one). With `stream=true` the file itself, only when TikTok serves it
+        from its own hosts.
+
+        ``GET /api/uploadposts/ads/tiktok/mmm/requests/{mmm_request_id}/download``
+
+        Args:
+            mmm_request_id: Id returned by `POST /mmm/requests`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            stream (bool, optional): Fetch the file and return it instead of the
+                URL.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("downloadTiktokAdsMmmRequest", params, mmm_request_id=mmm_request_id)
+
+    def list_tiktok_ads_negative_keywords(self, object_type: str, object_id: str, **params) -> Dict:
+        """List TikTok Search Ads negative keywords.
+
+        Negative keywords of a campaign or ad group
+        (`/search_ad/negative_keyword/get/`). TikTok's parameters go unchanged (same
+        names and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1775104887052289
+
+        ``GET /api/uploadposts/ads/tiktok/negative-keywords``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            object_type: TikTok parameter.
+            object_id: TikTok parameter.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListNegativeKeywords", params, object_type=object_type, object_id=object_id)
+
+    def add_tiktok_ads_negative_keywords(self, object_type: str, object_ids: List[str], keywords: List[Dict[str, Any]], **params) -> Dict:
+        """Add TikTok Search Ads negative keywords.
+
+        Adds negative keywords to campaigns or ad groups
+        (`/search_ad/negative_keyword/add/`). TikTok's parameters go unchanged (same
+        names and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1775104895291393
+
+        ``POST /api/uploadposts/ads/tiktok/negative-keywords``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            object_type
+            object_ids
+            replace (bool, optional)
+            keywords
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsAddNegativeKeywords", params, object_type=object_type, object_ids=object_ids, keywords=keywords)
+
+    def update_tiktok_ads_negative_keyword(self, object_type: str, object_id: str, old_keyword_id: str, keyword: Dict[str, Any], **params) -> Dict:
+        """Update a TikTok Search Ads negative keyword.
+
+        Replaces a negative keyword (`/search_ad/negative_keyword/update/`);
+        `result.new_keyword_id` is the new id. TikTok's parameters go unchanged (same
+        names and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1775104902283266
+
+        ``PATCH /api/uploadposts/ads/tiktok/negative-keywords``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            object_type
+            object_id
+            old_keyword_id
+            keyword
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateNegativeKeyword", params, object_type=object_type, object_id=object_id, old_keyword_id=old_keyword_id, keyword=keyword)
+
+    def delete_tiktok_ads_negative_keywords(self, object_type: str, object_id: str, keyword_ids: List[str], **params) -> Dict:
+        """Delete TikTok Search Ads negative keywords.
+
+        Deletes negative keywords of a campaign or ad group
+        (`/search_ad/negative_keyword/delete/`). Cannot be undone: send `confirm: true`.
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1775104910010369
+
+        ``POST /api/uploadposts/ads/tiktok/negative-keywords/delete``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            object_type
+            object_id
+            keyword_ids
+            keyword_info_to_delete (List[Dict[str, Any]], optional)
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteNegativeKeywords", params, object_type=object_type, object_id=object_id, keyword_ids=keyword_ids)
+
+    def download_tiktok_ads_negative_keywords(self, object_type: str, object_id: str, **params) -> bytes:
+        """Download TikTok Search Ads negative keywords.
+
+        The negative keywords of a campaign or ad group as an xlsx file
+        (`/search_ad/negative_keyword/download/`). TikTok's parameters go unchanged
+        (same names and nesting); the ad account is added by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1775104916876290
+
+        ``GET /api/uploadposts/ads/tiktok/negative-keywords/download``
+        Returns the file as bytes.
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            object_type: TikTok parameter.
+            object_id: TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDownloadNegativeKeywords", params, object_type=object_type, object_id=object_id)
+
+    def list_tiktok_ads_offline_event_sets(self, **params) -> Dict:
+        """List offline event sets.
+
+        Offline event sets of the ad account (in-store conversions). Maps to TikTok's
+        `/offline/get/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1765596808589313)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/offline-event-sets``
+
+        Args:
+            event_set_ids (str, optional): TikTok parameter, as JSON (e.g.
+                `["1","2"]` / `{"key":"value"}`).
+            name (str, optional): TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsOfflineEventSets", params)
+
+    def create_tiktok_ads_offline_event_set(self, name: str, **params) -> Dict:
+        """Create an offline event set.
+
+        Creates an offline event set to report in-store conversions. Maps to TikTok's
+        `/offline/create/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1758427576470529)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/offline-event-sets``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            name
+            description (str, optional)
+            auto_tracking (bool, optional)
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createTiktokAdsOfflineEventSet", params, name=name)
+
+    def update_tiktok_ads_offline_event_set(self, event_set_id: str, **params) -> Dict:
+        """Update an offline event set.
+
+        Renames an offline event set or changes `auto_tracking`. Maps to TikTok's
+        `/offline/update/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1765596741157889)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``PATCH /api/uploadposts/ads/tiktok/offline-event-sets/{event_set_id}``
+
+        Args:
+            event_set_id: Offline event set ID.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            name (str, optional)
+            auto_tracking (bool, optional)
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("updateTiktokAdsOfflineEventSet", params, event_set_id=event_set_id)
+
+    def delete_tiktok_ads_offline_event_set(self, event_set_id: str, confirm: bool, **params) -> Dict:
+        """Delete an offline event set.
+
+        Deletes an offline event set. Needs `confirm: true`. Maps to TikTok's
+        `/offline/delete/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1765596790860802)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post. Deletions cannot be undone.
+
+        ``POST /api/uploadposts/ads/tiktok/offline-event-sets/{event_set_id}/delete``
+
+        Args:
+            event_set_id: Offline event set ID.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            confirm: Must be `true`: the deletion cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("deleteTiktokAdsOfflineEventSet", params, event_set_id=event_set_id, confirm=confirm)
+
+    def list_tiktok_ads_instant_page_events(self, objective_type: str, optimization_goal: str, **params) -> Dict:
+        """Instant Page events.
+
+        Optimization events available for Instant Pages by objective and optimization
+        goal. Maps to TikTok's `/pixel/instant_page/event/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740898639412226)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/pixels/instant-page-events``
+
+        Args:
+            objective_type: TikTok parameter.
+            optimization_goal: TikTok parameter.
+            is_retargeting (bool, optional): TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsInstantPageEvents", params, objective_type=objective_type, optimization_goal=optimization_goal)
+
+    def update_tiktok_ads_pixel(self, pixel_id: str, pixel_name: str, **params) -> Dict:
+        """Update a pixel.
+
+        Renames a pixel and changes its matching settings (advanced matching,
+        first-party cookies, expanded data sharing). Maps to TikTok's `/pixel/update/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740858799524865)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``PATCH /api/uploadposts/ads/tiktok/pixels/{pixel_id}``
+
+        Args:
+            pixel_id: Pixel ID (`pixel_id` in `GET /uploadposts/ads/tiktok/pixels`).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            pixel_name
+            advanced_matching_fields (Dict[str, Any], optional)
+            automatic_advanced_matching_fields (Dict[str, Any], optional)
+            enable_first_party_cookies (bool, optional)
+            enable_expanded_data_sharing (bool, optional)
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("updateTiktokAdsPixel", params, pixel_id=pixel_id, pixel_name=pixel_name)
+
+    def create_tiktok_ads_pixel_events(self, pixel_id: str, pixel_events: List[Dict[str, Any]], **params) -> Dict:
+        """Create pixel events.
+
+        Creates conversion events (`pixel_events`) on the pixel. Maps to TikTok's
+        `/pixel/event/create/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740858807646209)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/pixels/{pixel_id}/events``
+
+        Args:
+            pixel_id: Pixel ID (`pixel_id` in `GET /uploadposts/ads/tiktok/pixels`).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            pixel_events
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createTiktokAdsPixelEvents", params, pixel_id=pixel_id, pixel_events=pixel_events)
+
+    def update_tiktok_ads_pixel_event(self, pixel_id: str, event_id: str, event_name: str, **params) -> Dict:
+        """Update a pixel event.
+
+        Updates one event of the pixel (`event_id` and `event_name` in the body; TikTok
+        identifies the event by `event_id`). Maps to TikTok's `/pixel/event/update/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740858823774210)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``PATCH /api/uploadposts/ads/tiktok/pixels/{pixel_id}/events``
+
+        Args:
+            pixel_id: Pixel ID (`pixel_id` in `GET /uploadposts/ads/tiktok/pixels`).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            currency_value (str, optional)
+            currency (str, optional)
+            event_id
+            event_name
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("updateTiktokAdsPixelEvent", params, pixel_id=pixel_id, event_id=event_id, event_name=event_name)
+
+    def delete_tiktok_ads_pixel_event(self, pixel_id: str, event_id: str, confirm: bool, **params) -> Dict:
+        """Delete a pixel event.
+
+        Deletes one event of the pixel (`event_id` in the body). Needs `confirm: true`.
+        Maps to TikTok's `/pixel/event/delete/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740858862104578)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post. Deletions cannot be undone.
+
+        ``POST /api/uploadposts/ads/tiktok/pixels/{pixel_id}/events/delete``
+
+        Args:
+            pixel_id: Pixel ID (`pixel_id` in `GET /uploadposts/ads/tiktok/pixels`).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            event_id
+            confirm: Must be `true`: the deletion cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("deleteTiktokAdsPixelEvent", params, pixel_id=pixel_id, event_id=event_id, confirm=confirm)
+
+    def get_tiktok_ads_pixel_stats(self, pixel_id: str, date_range: str, **params) -> Dict:
+        """Pixel event statistics.
+
+        Event counts of the pixel (attributed, browser and server events) for
+        `date_range` (JSON object
+        `{"start_date":"YYYY-MM-DD","end_date":"YYYY-MM-DD"}`). Maps to TikTok's
+        `/pixel/event/stats/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740858904557570)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/pixels/{pixel_id}/stats``
+
+        Args:
+            pixel_id: Pixel ID (`pixel_id` in `GET /uploadposts/ads/tiktok/pixels`).
+            date_range: TikTok parameter, as JSON (e.g. `["1","2"]` /
+                `{"key":"value"}`).
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsPixelStats", params, pixel_id=pixel_id, date_range=date_range)
+
+    def create_tiktok_ads_reach_frequency_adgroup(self, campaign_id: str, adgroup_name: str, promotion_type: str, location_ids: List[str], rf_purchased_type: str, budget: float, purchased_impression: float, purchased_reach: float, schedule_start_time: str, schedule_end_time: str, frequency: float, frequency_schedule: float, optimization_goal: str, **params) -> Dict:
+        """Create a TikTok Reach & Frequency ad group.
+
+        Creates a Reach & Frequency ad group, which books a reservation order
+        (`/adgroup/rf/create/`). It commits ad spend: it needs `confirm: true` and is
+        switched off in Upload-Post for now (`403 tiktok_ads_spend_ops_disabled`).
+        TikTok's `request_id` is generated when you do not send it. TikTok's parameters
+        go unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738235338194945
+
+        ``POST /api/uploadposts/ads/tiktok/reach-frequency/adgroups``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            request_id (str, optional): TikTok's idempotency id (string of a 64-bit
+                integer). Generated by Upload-Post when missing.
+            campaign_id
+            share_disabled (bool, optional)
+            adgroup_name
+            promotion_type
+            optimization_event (str, optional)
+            app_id (str, optional)
+            comment_disabled (bool, optional)
+            audience_ids (List[str], optional)
+            excluded_audience_ids (List[str], optional)
+            age_groups (List[str], optional)
+            gender (str, optional)
+            languages (List[str], optional)
+            location_ids
+            is_hfss (bool, optional)
+            operating_systems (List[str], optional)
+            network_types (List[str], optional)
+            device_model_ids (List[str], optional)
+            device_price_ranges (List[float], optional)
+            carrier_ids (List[str], optional)
+            interest_category_ids (List[str], optional)
+            rf_purchased_type
+            budget
+            purchased_impression
+            purchased_reach
+            schedule_start_time
+            schedule_end_time
+            frequency
+            frequency_schedule
+            optimization_goal
+            cpv_video_duration (str, optional)
+            brand_safety_type (str, optional)
+            brand_safety_partner (str, optional)
+            category_exclusion_ids (List[str], optional)
+            video_download_disabled (bool, optional)
+            feed_type (str, optional)
+            delivery_mode (str, optional)
+            schedule_infos (List[Dict[str, Any]], optional)
+            contextual_tag_ids (List[str], optional)
+            confirm (bool, optional): Must be `true`: the operation commits or moves
+                money.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateReachFrequencyAdgroup", params, campaign_id=campaign_id, adgroup_name=adgroup_name, promotion_type=promotion_type, location_ids=location_ids, rf_purchased_type=rf_purchased_type, budget=budget, purchased_impression=purchased_impression, purchased_reach=purchased_reach, schedule_start_time=schedule_start_time, schedule_end_time=schedule_end_time, frequency=frequency, frequency_schedule=frequency_schedule, optimization_goal=optimization_goal)
+
+    def get_tiktok_ads_reach_frequency_estimates(self, adgroup_ids: str, **params) -> Dict:
+        """Estimates of TikTok Reach & Frequency ad groups.
+
+        Estimated delivery of existing Reach & Frequency ad groups
+        (`/adgroup/rf/estimated/info/`; `adgroup_ids` JSON-encoded). TikTok's parameters
+        go unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740489551354881
+
+        ``GET /api/uploadposts/ads/tiktok/reach-frequency/adgroups/estimates``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            adgroup_ids: TikTok parameter (string[]), JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetReachFrequencyEstimates", params, adgroup_ids=adgroup_ids)
+
+    def update_tiktok_ads_reach_frequency_adgroup(self, adgroup_id: str, **params) -> Dict:
+        """Update a TikTok Reach & Frequency ad group.
+
+        Updates a Reach & Frequency ad group and its order (`/adgroup/rf/update/`). It
+        can change committed spend: it needs `confirm: true` and is switched off in
+        Upload-Post for now (`403 tiktok_ads_spend_ops_disabled`). TikTok's parameters
+        go unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738235402874882
+
+        ``PATCH /api/uploadposts/ads/tiktok/reach-frequency/adgroups/{adgroup_id}``
+
+        Args:
+            adgroup_id: TikTok `adgroup_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            share_disabled (bool, optional)
+            adgroup_name (str, optional)
+            comment_disabled (bool, optional)
+            audience_ids (List[str], optional)
+            excluded_audience_ids (List[str], optional)
+            age_groups (List[str], optional)
+            gender (str, optional)
+            languages (List[str], optional)
+            location_ids (List[str], optional)
+            is_hfss (bool, optional)
+            operating_systems (List[str], optional)
+            network_types (List[str], optional)
+            device_model_ids (List[str], optional)
+            device_price_ranges (List[float], optional)
+            carrier_ids (List[str], optional)
+            interest_category_ids (List[str], optional)
+            rf_purchased_type (str, optional)
+            budget (float, optional)
+            purchased_impression (float, optional)
+            purchased_reach (float, optional)
+            schedule_start_time (str, optional)
+            schedule_end_time (str, optional)
+            frequency (float, optional)
+            frequency_schedule (float, optional)
+            feed_type (str, optional)
+            delivery_mode (str, optional)
+            schedule_infos (List[Dict[str, Any]], optional)
+            contextual_tag_ids (List[str], optional)
+            brand_safety_type (str, optional)
+            category_exclusion_ids (List[str], optional)
+            confirm (bool, optional): Must be `true`: the operation commits or moves
+                money.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateReachFrequencyAdgroup", params, adgroup_id=adgroup_id)
+
+    def get_tiktok_ads_reach_frequency_contract(self, included_date: str, **params) -> Dict:
+        """TikTok Reach & Frequency contract.
+
+        Whether the ad account has a valid Reach & Frequency contract for a date
+        (`/rf/contract/query/`). TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740489855138818
+
+        ``GET /api/uploadposts/ads/tiktok/reach-frequency/contracts``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            included_date: TikTok parameter.
+            rf_campaign_type (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetReachFrequencyContract", params, included_date=included_date)
+
+    def estimate_tiktok_ads_reach_frequency(self, audience_info: str, schedule_start_time: str, schedule_end_time: str, frequency: float, frequency_schedule: float, objective_type: str, **params) -> Dict:
+        """Estimate TikTok Reach & Frequency inventory.
+
+        Estimated reach, impressions and cost of a Reach & Frequency buy
+        (`/rf/inventory/estimate/`). Changes nothing; object parameters
+        (`audience_info`) go JSON-encoded in the query. TikTok's parameters go unchanged
+        (same names and nesting); the ad account is added by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1738235487941633
+
+        ``GET /api/uploadposts/ads/tiktok/reach-frequency/estimate``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            audience_info: TikTok parameter (object), JSON-encoded.
+            schedule_start_time: TikTok parameter.
+            schedule_end_time: TikTok parameter.
+            frequency: TikTok parameter.
+            frequency_schedule: TikTok parameter.
+            objective_type: TikTok parameter.
+            cpv_video_duration (str, optional): TikTok parameter.
+            feed_type (str, optional): TikTok parameter.
+            rf_purchased_type (str, optional): TikTok parameter.
+            budget (float, optional): TikTok parameter.
+            purchased_impression (float, optional): TikTok parameter.
+            purchased_reach (float, optional): TikTok parameter.
+            rf_campaign_type (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsEstimateReachFrequency", params, audience_info=audience_info, schedule_start_time=schedule_start_time, schedule_end_time=schedule_end_time, frequency=frequency, frequency_schedule=frequency_schedule, objective_type=objective_type)
+
+    def cancel_tiktok_ads_reach_frequency_orders(self, adgroup_ids: List[str], **params) -> Dict:
+        """Cancel TikTok Reach & Frequency orders.
+
+        Withdraws the reservation orders of Reach & Frequency ad groups and stops their
+        delivery (`/rf/order/cancel/`). It changes committed spend: it needs `confirm:
+        true` and is switched off in Upload-Post for now (`403
+        tiktok_ads_spend_ops_disabled`). TikTok's parameters go unchanged (same names
+        and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740489099367425
+
+        ``POST /api/uploadposts/ads/tiktok/reach-frequency/orders/cancel``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            adgroup_ids
+            confirm (bool, optional): Must be `true`: the operation commits or moves
+                money.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCancelReachFrequencyOrders", params, adgroup_ids=adgroup_ids)
+
+    def get_tiktok_ads_reach_frequency_timezones(self, region_codes: str, **params) -> Dict:
+        """TikTok Reach & Frequency delivery time zones.
+
+        Delivery time zones of regions for Reach & Frequency (`/rf/delivery/timezone/`;
+        `region_codes` JSON-encoded). TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740490147129345
+
+        ``GET /api/uploadposts/ads/tiktok/reach-frequency/timezones``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            region_codes: TikTok parameter (string[]), JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetReachFrequencyTimezones", params, region_codes=region_codes)
+
+    def get_tiktok_ads_ad_benchmarks(self, dimensions: Union[str, List[str]], filtering: Union[str, Dict[str, Any]], **params) -> Dict:
+        """TikTok Ads benchmarks of your ads.
+
+        How your ads compare with similar ads (Creative Insights). Cached for a few
+        minutes per ad account and query.
+
+        ``GET /api/uploadposts/ads/tiktok/reports/ad-benchmarks``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            compare_time_window (str, optional): Time window for comparison (in
+                days). Enum: `7` (default), `14`, `30`, `60`
+            dimensions: List of dimensions to compare. 1-4 dimensions are allowed.
+                Enum: `LOCATION`, `AD_CATEGORY`, `EXTERNAL_ACTION`, `PLACEMENT`
+                JSON-encoded (string[]).
+            metrics_fields (Union[str, List[str]], optional): Metrics that you want
+                to get. By default, all metrics will be returned. See the Supported
+                metrics section for supported metrics. JSON-encoded (string[]).
+            filtering: Filtering conditions. You must specify one and only one out
+                of the three conditions allowed JSON-encoded (object).
+            sort_field (str, optional): Field to sort by. By default, results will
+                be sorted by `CREATE_TIME`
+            sort_type (str, optional): Sorting type. Enum: `ASC` (starting from the
+                one that was created earliest), `DES` (starting from the one that was
+                created latest)
+            page (float, optional): Page number
+            page_size (float, optional): Page size
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsAdBenchmarks", params, dimensions=dimensions, filtering=filtering)
+
+    def get_tiktok_ads_bid_protection(self, data_level: str, query_ids: Union[str, List[str]], **params) -> Dict:
+        """TikTok Ads bid protection statuses.
+
+        Bid protection (compensation) status of campaigns or ad groups.
+
+        ``GET /api/uploadposts/ads/tiktok/reports/bid-protection``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            data_level: The data level you want to query. Enum values: - `CAMPAIGN`:
+                Campaign level. - `ADGROUP`: Ad group level.
+            query_ids: The list of IDs you want to query. Max size: 200. - When
+                `data_level` is `CAMPAIGN`, specify a list of Upgraded Smart+ Campaign
+                IDs. - To retrieve these IDs, use /smart_plus/campaign/get/.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsBidProtection", params, data_level=data_level, query_ids=query_ids)
+
+    def get_tiktok_ads_bid_protection_history(self, data_level: str, query_ids: Union[str, List[str]], start_date: str, end_date: str, **params) -> Dict:
+        """TikTok Ads bid protection history.
+
+        Bid protection records of campaigns or ad groups in a date range.
+
+        ``GET /api/uploadposts/ads/tiktok/reports/bid-protection/history``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            data_level: The data level. Enum values: - `CAMPAIGN`: Campaign level. -
+                `ADGROUP`: Ad group level.
+            query_ids: The list of IDs to query. The maximum allowed size is 200
+                divided by the time range you define using `start_date` and `end_date`.
+            start_date: The start date for your bid protection history query, in the
+                format of `YYYY-MM-DD` (ad account timezone). Ensure the start date is
+                within the past 60 days and is earlier than or equal to your `end_date`.
+            end_date: The end date for your bid protection history query, in the
+                format of `YYYY-MM-DD` (ad account timezone). Ensure the end date is
+                within 60 days after your `start_date` and is later than or equal to the
+                `start_date`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsBidProtectionHistory", params, data_level=data_level, query_ids=query_ids, start_date=start_date, end_date=end_date)
+
+    def get_tiktok_ads_creative_report(self, material_type: str, **params) -> Dict:
+        """TikTok Ads creative report.
+
+        Basic and Video Insights metrics per video or image creative. Cached for a few
+        minutes per ad account and query.
+
+        ``GET /api/uploadposts/ads/tiktok/reports/creative``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            material_type: Material type. Enum values: `VIDEO`, `IMAGE`,
+                `INSTANT_PAGE`.
+            lifetime (bool, optional): Whether to query all data. If this field is
+                set to `true`, you do not need to specify `start_date` and `end_date`.
+                Supported values: `true`, `false`. Default value: `false`.
+            start_date (str, optional): Required when `lifetime` is set to `false`.
+                Start time, closed interval. Format such as: 2020-01-01 (advertiser time
+                zone).
+            end_date (str, optional): Required when `lifetime` is set to `false`.
+                End time, closed interval. Format such as: 2020-01-01 (advertiser time
+                zone).
+            info_fields (Union[str, List[str]], optional): Information you want to
+                get about creatives. The default value is [`material_id`, `video_id`,
+                `image_id`, `page_id`]. Allowed values: All data fields that are shown
+                under `info` in the response. JSON-encoded (string[]).
+            metrics_fields (Union[str, List[str]], optional): The metrics or
+                dimension data that you need. The default value is: [`impressions` ,
+                `spend`]. Value range: all fields under `metrics` in the response.
+                JSON-encoded (string[]).
+            filtering (Union[str, Dict[str, Any]], optional): Filtering criteria
+                JSON-encoded (object).
+            sort_field (str, optional): Field to sort by. Support sorting according
+                to the creation time of the material and all the index data. Not sorted
+                by default.
+            sort_type (str, optional): Sorting order. Enum values: `ASC`, `DESC`.
+                Default value: `DESC`.
+            page (float, optional): Current number of pages. Default value: 1,
+                range: ≥ 1
+            page_size (float, optional): Page size. Default value: 10, range: 1-1000
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsCreativeReport", params, material_type=material_type)
+
+    def get_tiktok_ads_creative_fatigue(self, adgroup_id: str, ad_material_ids: Union[str, List[str]], filtering: Union[str, Dict[str, Any]], **params) -> Dict:
+        """TikTok Ads creative fatigue detection.
+
+        Whether the creatives of an ad group show fatigue. `adgroup_id` and
+        `ad_material_ids` are required. Cached for a few minutes per ad account and
+        query.
+
+        ``GET /api/uploadposts/ads/tiktok/reports/creative-fatigue``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            ad_id (str, optional): The ID of the ad that you want to get Creative
+                Fatigue detection results for.
+            adgroup_id: Ad group ID. To obtain ad group IDs, use
+                /smart_plus/adgroup/get/.
+            ad_material_ids: A list of ad material IDs for creatives to operate on.
+                An ad material ID is an ad-specific material ID generated when a
+                particular creative is used in an ad.
+            filtering: Filtering conditions. JSON-encoded (object).
+            page (float, optional): Current page number. Default value: 1. Value
+                range: ≥ 1.
+            page_size (float, optional): Page size. Default value: 10. Value range:
+                [1, 500].
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsCreativeFatigue", params, adgroup_id=adgroup_id, ad_material_ids=ad_material_ids, filtering=filtering)
+
+    def get_tiktok_ads_gmv_max_report(self, **params) -> Dict:
+        """TikTok Ads GMV Max campaign report.
+
+        Report of GMV Max (TikTok Shop) campaigns. `total_metrics` only with
+        `enable_total_metrics=true`. Cached for a few minutes per ad account and query.
+
+        ``GET /api/uploadposts/ads/tiktok/reports/gmv-max``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            store_ids (Union[str, List[str]], optional): A list of TikTok Shop IDs.
+                Max size: 1. To obtain TikTok Shops that are available for GMV Max
+                Campaigns, use /gmv_max/store/list/ and confirm that the returned
+                `is_gmv_max_available` is `true`. JSON-encoded (string[]).
+            start_date (str, optional): Query start date (closed interval) in the
+                format of `YYYY-MM-DD`. The date is based on the ad account time zone.
+                Example: `2025-01-01`.
+            end_date (str, optional): Query end date (closed interval) in the format
+                of `YYYY-MM-DD`. The date is based on the ad account time zone. Example:
+                `2025-02-01`.
+            metrics (Union[str, List[str]], optional): Metrics to query. To learn
+                about the different types of metrics that you can query for all GMV Max
+                Campaigns, for Product GMV Max Campaigns, or for LIVE GMV Max Campaigns,
+                see Metrics in GMV Max Campaign reports.
+            enable_total_metrics (bool, optional): Whether to enable the total
+                added-up data for your requested metrics. When `enable_total_metrics` is
+                enabled, we will provide the aggregate data for all pages as you query
+                different pages.
+            dimensions (Union[str, List[str]], optional): Dimension groupings. Enum
+                values: - `advertiser_id`: Group by advertiser ID. - `campaign_id`:
+                Group by campaign ID. - `stat_time_day`: Group by day. -
+                `stat_time_hour`: Group by hour. - `item_group_id`: Group by SPU ID.
+            filtering (Union[str, Dict[str, Any]], optional): Filtering conditions.
+                To learn about the available filters for your desired metrics type, see
+                Metrics in GMV Max Campaign reports. JSON-encoded (object).
+            sort_field (str, optional): Sorting field. Not sorted by default. We
+                recommend using a sorting field to ensure the results are sorted in a
+                logical order. To find the available fields, see Supported sorting
+                fields.
+            sort_type (str, optional): Sorting order. Enum values: `ASC`, `DESC`.
+                Default value: `DESC`.
+            page (int, optional): Current page number. Value range: ≥1. Default
+                value: 1.
+            page_size (int, optional): Page size. Value range: 1-1,000. Default
+                value: 10.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsGmvMaxReport", params)
+
+    def get_tiktok_ads_smart_plus_report(self, dimensions: Union[str, List[str]], **params) -> Dict:
+        """TikTok Ads Upgraded Smart+ creative overview report.
+
+        Creative overview report of Upgraded Smart+ campaigns. Cached for a few minutes
+        per ad account and query.
+
+        ``GET /api/uploadposts/ads/tiktok/reports/smart-plus``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            dimensions: Dimension grouping conditions. For example,
+                `&#91;"campaign_id", "main_material_id"&#93;` indicates that both
+                `campaign_id` and `main_material_id` are grouped.
+            metrics (Union[str, List[str]], optional): Metrics to query. Default
+                value: `&#91;"spend", "impressions"&#93;`. Note that the amount of
+                currency metrics is based on the currency of the ad account
+                (`advertiser_id`).
+            filtering (Union[str, Dict[str, Any]], optional): Filtering conditions.
+                JSON-encoded (object).
+            query_lifetime (bool, optional): Whether to request lifetime metrics.
+                Supported values: `true`, `false`. Default value: `false`. If you set
+                `query_lifetime` to `true`, the parameters `start_date` and `end_date`
+                will be ignored.
+            start_date (str, optional): Required when `query_lifetime` is `false` or
+                not specified. Query start date (closed interval) in the format of
+                `YYYY-MM-DD`. The date is based on the ad account time zone.
+            end_date (str, optional): Required when `query_lifetime` is `false` or
+                not specified. Query end date (closed interval) in the format of
+                `YYYY-MM-DD`. The date is based on the ad account time zone.
+            sort_field (str, optional): Sorting field. Default sorting field:
+                `spend`. All supported metrics (excluding attribute metrics) support
+                sorting.
+            sort_type (str, optional): Sorting order. Enum values: `ASC`
+                (ascending), `DESC`(descending). Default value: `DESC`.
+            page (float, optional): Current page number. Value range: ≥1. Default
+                value: 1.
+            page_size (float, optional): Page size. Value range: 1-100. Default
+                value: 10.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsSmartPlusReport", params, dimensions=dimensions)
+
+    def get_tiktok_ads_smart_plus_breakdown(self, dimensions: Union[str, List[str]], start_date: str, end_date: str, **params) -> Dict:
+        """TikTok Ads Upgraded Smart+ creative breakdown report.
+
+        Creative breakdown report of Upgraded Smart+ campaigns. Cached for a few minutes
+        per ad account and query.
+
+        ``GET /api/uploadposts/ads/tiktok/reports/smart-plus/breakdown``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            dimensions: Dimension grouping conditions. For example,
+                `&#91;"main_material_id","stat_time_day"&#93;` indicates that both
+                `main_material_id` and `stat_time_day` are grouped.
+            metrics (Union[str, List[str]], optional): Metrics to query. Default
+                value: `&#91;"spend", "impressions"&#93;`. Note that the amount of
+                currency metrics is based on the currency of the ad account
+                (`advertiser_id`).
+            filtering (Union[str, Dict[str, Any]], optional): Filtering conditions.
+                JSON-encoded (object).
+            start_date: Query start date (closed interval) in the format of
+                `YYYY-MM-DD`. The date is based on the ad account time zone.
+            end_date: Query end date (closed interval) in the format of
+                `YYYY-MM-DD`. The date is based on the ad account time zone. Note: - The
+                time difference between `start_date` and `end_date` must be equal to or
+                less than 365 days.
+            sort_field (str, optional): Sorting field. Default sorting field:
+                `spend`. All supported metrics (excluding attribute metrics) support
+                sorting.
+            sort_type (str, optional): Sorting order. Enum values: `ASC`
+                (ascending), `DESC`(descending). Default value: `DESC`.
+            page (float, optional): Current page number. Value range: ≥1. Default
+                value: 1.
+            page_size (float, optional): Page size. Value range: 1-100. Default
+                value: 10.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsSmartPlusBreakdown", params, dimensions=dimensions, start_date=start_date, end_date=end_date)
+
+    def create_tiktok_ads_report_task(self, report_type: str, dimensions: List[str], **params) -> Dict:
+        """Create an asynchronous TikTok Ads report task.
+
+        Starts a report TikTok builds in the background (large date ranges, many
+        dimensions). Poll `GET /reports/tasks/{task_id}` until `status` is `SUCCESS`,
+        then download it.
+
+        ``POST /api/uploadposts/ads/tiktok/reports/tasks``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            advertiser_ids (List[str], optional): Either `advertiser_id` or
+                `advertiser_ids` has to be set. If you pass in both `advertiser_id` and
+                `advertiser_ids`, `advertiser_id` will be ignored. A list of advertiser
+                IDs. Max size: 5.
+            service_type (str, optional): Ad service type. Enum values: - `AUCTION`:
+                auction ads, or both auction ads and reservation ads. - `RESERVATION`
+                (deprecated) : reservation ads. Default value: `AUCTION`.
+            report_type: Report type. Enum values: `BASIC` (basic report),
+                `AUDIENCE` (audience report), `PLAYABLE_MATERIAL` (playable ads report),
+                `CATALOG` (DSA report).
+            data_level (str, optional): The data level that you'd like to query in
+                reports. Required when `report_type` is `BASIC`,`AUDIENCE` or `CATALOG`.
+                Enum values: - `AUCTION_AD`: auction ads or both auction ads and
+                reservation ads, ad level.
+            dimensions: Grouping conditions. For example: `&#91;"campaign_id",
+                "stat_time_day"&#93;` indicates that both `campaign_id` and
+                `stat_time_day` (days) are grouped. Different report types support
+                different dimensions.
+            metrics (List[str], optional): Metrics to query. Different report types
+                support different metrics. For supported metrics for each report type,
+                see the corresponding articles under Report types. Default value:
+                `["spend", "impressions"]`.
+            start_date (str, optional): This field is required when `query_lifetime`
+                is `false` or not specified. Query start date (closed interval) in the
+                format of `YYYY-MM-DD`. The date is based on the ad account time zone.
+            end_date (str, optional): This field is required when `query_lifetime`
+                is `false` or not specified. Query end date (closed interval) in the
+                format of `YYYY-MM-DD`. The date is based on the ad account time zone.
+            query_lifetime (bool, optional): Whether to request the lifetime
+                metrics. Default value: `false`. If `query_lifetime` = `true`, the
+                `start_date` and `end_date` parameters will be ignored. The lifetime
+                metric name is the same as the normal one.
+            order_field (str, optional): Sorting field. All supported metrics
+                (excluding attribute metrics) support sorting. Not sorting by default.
+            order_type (str, optional): Sorting order. Enum values: `ASC`, `DESC`.
+                Default value: `DESC`.
+            enable_report_title_translation (bool, optional): Whether to enable the
+                translation of the title row of the asynchronous report (including
+                dimension names and metric names).
+            output_format (str, optional): Format of output. Enum values:
+                `CSV_STRING`, `CSV_DOWNLOAD`, `XLSX_DOWNLOAD`. Default value:
+                `CSV_STRING`.
+            file_name (str, optional): Customized download file name, which is
+                optional to pass when `output_format` is `CSV_DOWNLOAD` or
+                `XLSX_DOWNLOAD`. The maximum length is 255 characters.
+            filtering (List[Dict[str, Any]], optional): Filtering conditions.
+                Supported filtering conditions vary based on `service_type` and
+                `data_level`. For filters supported in different report types, refer to
+                the articles under Report types.
+            idempotency_key (str, optional): A repeat with the same key within 10
+                minutes answers 409.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createTiktokAdsReportTask", params, report_type=report_type, dimensions=dimensions)
+
+    def get_tiktok_ads_report_task(self, task_id: str, **params) -> Dict:
+        """Status of a TikTok Ads report task.
+
+        `task.status`: TikTok's status of the task (`QUEUING`, `PROCESSING`, `SUCCESS`,
+        `FAILED`, `CANCELED`...).
+
+        ``GET /api/uploadposts/ads/tiktok/reports/tasks/{task_id}``
+
+        Args:
+            task_id: Id returned by `POST /reports/tasks`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsReportTask", params, task_id=task_id)
+
+    def cancel_tiktok_ads_report_task(self, task_id: str, **params) -> Dict:
+        """Cancel a TikTok Ads report task.
+
+        Cancels a task that has not finished.
+
+        ``POST /api/uploadposts/ads/tiktok/reports/tasks/{task_id}/cancel``
+
+        Args:
+            task_id: Id returned by `POST /reports/tasks`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            idempotency_key (str, optional): A repeat with the same key within 10
+                minutes answers 409.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("cancelTiktokAdsReportTask", params, task_id=task_id)
+
+    def download_tiktok_ads_report_task(self, task_id: str, **params) -> Dict:
+        """Download a TikTok Ads report task.
+
+        Tasks created with `output_format` `CSV_STRING` (TikTok's default) answer the
+        CSV file itself (`Content-Disposition: attachment`). `CSV_DOWNLOAD` /
+        `XLSX_DOWNLOAD` tasks answer TikTok's `download_url` (valid for about 1 hour;
+        call again for a new one), or the file itself with `stream=true`.
+
+        ``GET /api/uploadposts/ads/tiktok/reports/tasks/{task_id}/download``
+
+        Args:
+            task_id: Id returned by `POST /reports/tasks`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            stream (bool, optional): With a `download_url` answer: fetch the file
+                and return it instead of the URL.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("downloadTiktokAdsReportTask", params, task_id=task_id)
+
+    def get_tiktok_ads_video_performance(self, filtering: Union[str, Dict[str, Any]], **params) -> Dict:
+        """TikTok Ads in-second video performance.
+
+        Second-by-second retention of video ads (Creative Insights). Cached for a few
+        minutes per ad account and query.
+
+        ``GET /api/uploadposts/ads/tiktok/reports/video-performance``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            report_type (str, optional): Report type. Enum values: - `AD`
+                to-be-deprecated: A report that provides in-seconds performance data on
+                ads. - `VIDEO`: A Video Insights report on a video. Default value: `AD`.
+            metrics_fields (Union[str, List[str]], optional): Metrics that you want
+                to get. By default, all metrics supported for the `report_type` that you
+                specify will be returned. See the Supported metrics section for
+                supported metrics. JSON-encoded (string[]).
+            filtering: Filtering conditions. - When `report_type` is set to `AD` or
+                not passed, you need to specify `ad_ids`, `adgroup_ids`, or
+                `campaign_ids`.
+            sort_field (str, optional): Field to sort by. By default, results will
+                be sorted by `CREATE_TIME`.
+            sort_type (str, optional): Sorting type. Enum values: `ASC` (starting
+                from the one that was created earliest), `DES` (starting from the one
+                that was created latest).
+            page (float, optional): Page number. Default value: 1.
+            page_size (float, optional): Page size. Value range: 1-500. Default
+                value: 10.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsVideoPerformance", params, filtering=filtering)
+
+    def get_tiktok_ads_reviews(self, level: str, **params) -> Dict:
+        """TikTok Ads review info (why an ad was rejected).
+
+        Review status, rejection reasons and suggestions. One TikTok operation per
+        `level`: `adgroup` → `GET /adgroup/review_info/` (`adgroup_ids`); `ad` → `GET
+        /ad/review_info/` (`ad_ids`); `smart_plus_ad` → `GET
+        /smart_plus/ad/review_info/` (`smart_plus_ad_ids`); `smart_plus_material` → `GET
+        /smart_plus/material/review_info/` (`ad_material_ids`). `review_info`: TikTok's
+        `data`, unchanged. Parameters keep TikTok's names.
+
+        ``GET /api/uploadposts/ads/tiktok/reviews``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            level
+            adgroup_ids (Union[str, List[str]], optional): Required with
+                `level=adgroup`. The list of ad group IDs. Currently, we support a
+                maximum of 20 ad group IDs in the request. JSON-encoded (string[]), or
+                comma-separated ids.
+            lang (str, optional): Language.
+            ad_ids (Union[str, List[str]], optional): Required with `level=ad`. The
+                list of ad IDs. Quantity: 1-100. JSON-encoded (string[]), or
+                comma-separated ids.
+            smart_plus_ad_ids (Union[str, List[str]], optional): Required with
+                `level=smart_plus_ad`. A list of Ad IDs. Max size: 100. To obtain ad
+                IDs, use /smart_plus/ad/get/. JSON-encoded (string[]), or
+                comma-separated ids.
+            extra_info_setting (Union[str, Dict[str, Any]], optional): Additional
+                settings. JSON-encoded (object).
+            ad_material_ids (Union[str, List[str]], optional): Required with
+                `level=smart_plus_material`. A list of ad material IDs for creatives to
+                operate on. An ad material ID is an ad-specific material ID generated
+                when a particular creative is used in an ad.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsReviews", params, level=level)
+
+    def appeal_tiktok_ads_review(self, **params) -> Dict:
+        """Appeal a TikTok Ads review rejection.
+
+        Asks TikTok to review a rejected ad group (`level=adgroup` → `POST
+        /adgroup/appeal/`) or Upgraded Smart+ ad (`level=smart_plus_ad` → `POST
+        /smart_plus/ad/appeal/`) again. Parameters keep TikTok's names.
+
+        ``POST /api/uploadposts/ads/tiktok/reviews/appeal``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then `advertiser_id` in the JSON body,
+                the account linked to `profile_username`, the only one, or the default
+                one (several and no default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            adgroup_id (str, optional): Required with `level=adgroup`. Ad group ID.
+            ad_id (str, optional): Ad ID. Optional.
+            appeal_reason (str, optional): The reason for the appeal.
+            attachment_list (List[str], optional): List of attachment links.
+            smart_plus_ad_id (str, optional): Required with `level=smart_plus_ad`.
+                Ad ID. To obtain ad IDs, use /smart_plus/ad/get/.
+            level (str, optional)
+            idempotency_key (str, optional): A repeat with the same key within 10
+                minutes answers 409.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("appealTiktokAdsReview", params)
+
+    def get_tiktok_ads_search_keyword_ideas(self, keywords: str, **params) -> Dict:
+        """TikTok Search Ads keyword ideas.
+
+        Keyword ideas with search volume (`/tool/search_keyword/keyword_idea/`;
+        `keywords` JSON-encoded). Cached for a while. TikTok's parameters go unchanged
+        (same names and nesting); the ad account is added by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1855460985594881
+
+        ``GET /api/uploadposts/ads/tiktok/search-keywords/ideas``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            keywords: TikTok parameter (string[]), JSON-encoded.
+            order_field (str, optional): TikTok parameter.
+            order_type (str, optional): TikTok parameter.
+            brand_type (str, optional): TikTok parameter.
+            country_codes (str, optional): TikTok parameter (string[]),
+                JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetSearchKeywordIdeas", params, keywords=keywords)
+
+    def recommend_tiktok_ads_search_keywords(self, regions: str, **params) -> Dict:
+        """Recommended TikTok Search Ads keywords.
+
+        Keyword recommendations for Search Ads (`/tool/search_keyword/recommend/`; list
+        parameters JSON-encoded). Cached for a while. TikTok's parameters go unchanged
+        (same names and nesting); the ad account is added by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1838630375757825
+
+        ``GET /api/uploadposts/ads/tiktok/search-keywords/recommendations``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            search_queries (str, optional): TikTok parameter (string[]),
+                JSON-encoded.
+            ad_ids (str, optional): TikTok parameter (string[]), JSON-encoded.
+            landing_page_urls (str, optional): TikTok parameter (string[]),
+                JSON-encoded.
+            regions: TikTok parameter (string[]), JSON-encoded.
+            order_field (str, optional): TikTok parameter.
+            order_type (str, optional): TikTok parameter.
+            total_size (float, optional): TikTok parameter.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsRecommendSearchKeywords", params, regions=regions)
+
+    def list_tiktok_ads_series(self, identity_id: str, identity_type: str, **params) -> Dict:
+        """TikTok series of an identity.
+
+        Series (paid collections) of a TikTok identity (`/identity/native_series/get/`;
+        page with `cursor`). TikTok's parameters go unchanged (same names and nesting);
+        the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1863332009162754
+
+        ``GET /api/uploadposts/ads/tiktok/series``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            identity_id: TikTok parameter.
+            identity_type: TikTok parameter.
+            identity_authorized_bc_id (str, optional): TikTok parameter.
+            cursor (int, optional): TikTok parameter.
+            count (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListSeries", params, identity_id=identity_id, identity_type=identity_type)
+
+    def list_tiktok_ads_smart_creative(self, adgroup_ids: str, **params) -> Dict:
+        """Get Smart Creative materials.
+
+        Smart Creative (Automated Creative Optimization) combines the materials of an ad
+        group (videos, images, titles, calls to action) into ads. Materials of the ad
+        groups in `adgroup_ids`.
+
+        ``GET /api/uploadposts/ads/tiktok/smart-creative``
+
+        Args:
+            adgroup_ids: A list of ad group IDs. Quantity: 1-100. JSON-encoded in
+                the query string.
+            exclude_field_types_in_response (str, optional): The type of fields that
+                you want to remove from the response. Allowed enum values: `NULL_FIELD`:
+                Fields with null values.; JSON-encoded in the query string.
+            advertiser_id (str, optional): Connected TikTok ad account (also
+                accepted in the JSON body of writes).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListSmartCreative", params, adgroup_ids=adgroup_ids)
+
+    def create_tiktok_ads_smart_creative(self, adgroup_id: str, media_info_list: List[Dict[str, Any]], **params) -> Dict:
+        """Create Smart Creative ads.
+
+        Smart Creative (Automated Creative Optimization) combines the materials of an ad
+        group (videos, images, titles, calls to action) into ads. TikTok has no status
+        field here: the ad group's status decides whether they deliver (ad groups
+        created through Upload-Post start paused).
+
+        ``POST /api/uploadposts/ads/tiktok/smart-creative``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            adgroup_id: Ad group ID. Note: The ID should be of the ad group that you
+                will enable Smart Creative for, and `creative_material_mode` for the ad
+                group must be `SMART_CREATIVE`.
+            media_info_list: List of media information. Max size: 30.
+            title_list (List[Dict[str, Any]], optional): List of ad titles (also
+                called ad texts). Ad titles are shown to your audience as part of your
+                ad creative, to deliver the message you intend to communicate to them.
+            call_to_action_list (List[Dict[str, Any]], optional): Call-to-action
+                list. Note: For TikTok ads, either this field or `call_to_action_id`
+                must be specified.
+            deeplink_list (List[Dict[str, Any]], optional): List of deeplinks.
+                Length range: [0,1]. Note: Only one `deeplink` and corresponding
+                `deeplink_type` can be submitted in each `deeplink_list` object.
+            display_name_list (List[Dict[str, Any]], optional): Display names. Note:
+                You can pass only one `app_name` or `landing_page_name` into each
+                `display_name_list` object.
+            page_list (List[Dict[str, Any]], optional): Page ID list.
+            card_list (List[Dict[str, Any]], optional): Card ID list. Length range:
+                [0,1].
+            landing_page_urls (List[Dict[str, Any]], optional): Multiple landing
+                page URLs. You can pass only one `landing_page_url` into each
+                `landing_page_urls` object. Note: Once set, this field cannot be
+                updated.
+            common_material (Dict[str, Any], optional): Common material.
+            idempotency_key (str, optional): A retry with the same key within 10
+                minutes answers 409 instead of applying it twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateSmartCreative", params, adgroup_id=adgroup_id, media_info_list=media_info_list)
+
+    def update_tiktok_ads_smart_creative(self, adgroup_id: str, **params) -> Dict:
+        """Update Smart Creative materials.
+
+        Updates the materials of an ad group's Smart Creative ads (`patch_update: true`
+        adds to the existing ones).
+
+        ``PATCH /api/uploadposts/ads/tiktok/smart-creative``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            adgroup_id: Ad group ID. Note: Pass the ID of an ad group that you have
+                enabled Smart Creative for. The `creative_material_mode` for the ad
+                group should be `SMART_CREATIVE`.
+            patch_update (bool, optional): Whether to use incremental update mode.
+                For example, to update the ad texts by using incremental update mode,
+                configure the following settings only: Set `patch_update` to `true`.;
+                Set `title_list` to the new ad texts.; P...
+            media_info_list (List[Dict[str, Any]], optional): List of media
+                information.
+            title_list (List[Dict[str, Any]], optional): List of ad titles (also
+                called ad texts). Ad titles are shown to your audience as part of your
+                ad creative, to deliver the message you intend to communicate to them.
+            call_to_action_list (List[Dict[str, Any]], optional): Call-to-action
+                list. Note: You can include at most three call-to-action texts
+                (`call_to_action`) in each `call_to_action_list` object.
+            deeplink_list (List[Dict[str, Any]], optional): List of deeplinks.
+                Length range: [0,1]. Note: Only one `deeplink` and corresponding
+                `deeplink_type` can be submitted in each `deeplink_list` object.
+            display_name_list (List[Dict[str, Any]], optional): Display names. Note:
+                You can pass only one `app_name` or `landing_page_name` into each
+                `display_name_list` object.
+            avatar_icon_list (List[Dict[str, Any]], optional): Avatar image list.
+                Note: When you pass in `identity_id` in `media_info` or
+                `common_material`, you don't need to pass in this object, and when you
+                do, it'll be ignored.
+            page_list (List[Dict[str, Any]], optional): Page ID list.
+            card_list (List[Dict[str, Any]], optional): Card ID list. Length range:
+                [0,1].
+            common_material (Dict[str, Any], optional): Common material.
+            idempotency_key (str, optional): A retry with the same key within 10
+                minutes answers 409 instead of applying it twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateSmartCreative", params, adgroup_id=adgroup_id)
+
+    def update_tiktok_ads_smart_creative_material_status(self, ad_group_id: str, material_ids: List[str], material_status: str, **params) -> Dict:
+        """Enable or disable a Smart Creative material.
+
+        Turns one material of an ad group on (`ENABLE`) or off (`DISABLE`).
+
+        ``POST /api/uploadposts/ads/tiktok/smart-creative/materials/status``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            ad_group_id: Ad group ID. Note: Pass the ID of an ad group that you have
+                enabled Smart Creative for. The `creative_material_mode` for the ad
+                group should be `SMART_CREATIVE`.
+            material_ids: Material IDs. You can pass in only one Material ID.
+            material_status: Status of the material. Enum values: `ENABLE` (the
+                material can be used), `DISABLE`(the material cannot be used).
+            idempotency_key (str, optional): A retry with the same key within 10
+                minutes answers 409 instead of applying it twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateSmartCreativeMaterialStatus", params, ad_group_id=ad_group_id, material_ids=material_ids, material_status=material_status)
+
+    def list_tiktok_ads_smart_plus_adgroups(self, **params) -> Dict:
+        """List Upgraded Smart+ ad groups.
+
+        Lists the Upgraded Smart+ ad groups of the ad account (TikTok's `filtering`,
+        `fields`, `page`, `page_size`).
+
+        ``GET /api/uploadposts/ads/tiktok/smart-plus/adgroups``
+
+        Args:
+            fields (str, optional): Fields that you want to get. When this field is
+                not specified, all fields are returned by default. For allowed fields,
+                see the fields under `list` in the Response section. JSON-encoded in the
+                query string.
+            include_effective_status (bool, optional): Whether to include the
+                parameter `effective_status` in the response. Supported values: `true`,
+                `false`. Default value: `false`.
+            filtering (str, optional): Filtering conditions. Example:
+                `filtering={"objective_type":"APP_PROMOTION"}` JSON-encoded in the query
+                string.
+            page (float, optional): Current page number. Default value: 1. Value
+                range: ≥ 1.
+            page_size (float, optional): Page size. Default value: 10. Value range:
+                1-1,000.
+            advertiser_id (str, optional): Connected TikTok ad account (also
+                accepted in the JSON body of writes).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListSmartPlusAdgroups", params)
+
+    def create_tiktok_ads_smart_plus_adgroup(self, campaign_id: str, adgroup_name: str, promotion_type: str, optimization_goal: str, bid_type: str, billing_event: str, targeting_spec: Dict[str, Any], schedule_type: str, schedule_start_time: str, **params) -> Dict:
+        """Create an Upgraded Smart+ ad group.
+
+        Creates an ad group in an Upgraded Smart+ campaign (targeting in
+        `targeting_spec`). Created **paused** (`operation_status: DISABLE`) unless you
+        send `operation_status`: nothing starts spending by default. `request_id`
+        (TikTok's idempotency id, a string of a 64-bit integer) is optional here:
+        Upload-Post generates one, derived from `idempotency_key` when you send it.
+
+        ``POST /api/uploadposts/ads/tiktok/smart-plus/adgroups``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            request_id (str, optional): Request ID with which you can create ad
+                groups with duplicate names. It also supports idempotency to prevent you
+                from sending the same request twice.
+            campaign_id: The ID of the campaign that the ad group belongs to.
+            operation_status (str, optional): The status of the ad group when
+                created. Enum values:`ENABLE` : The ad group is enabled when created.;
+                `DISABLE` : The ad group is disabled when created.; Default value:
+                `ENABLE`.
+            adgroup_name: Ad group name. Length limit: 512 characters. Emoji is not
+                supported.
+            catalog_id (str, optional): Required when `catalog_enabled` is `true` at
+                the campaign level. The ID of the catalog to use in the ad group. To
+                retrieve the catalogs within your Business Center, use /catalog/get/.
+            catalog_authorized_bc_id (str, optional): Required when
+                `catalog_enabled` is `true`. The ID of the Business Center that the
+                catalog (`catalog_id`) belongs to.
+            product_source (str, optional): Required when the following conditions
+                are met at the campaign level:`objective_type` is `APP_PROMOTION`.;
+                `catalog_enabled` is `true`.; `catalog_type` is `ONLINE_TO_OFFLINE` or
+                `TRAVEL_ENTERTAINMENT`.
+            promotion_type: Promotion type (Optimization location). You can decide
+                where you'd like to promote your products using this field.
+            promotion_target_type (str, optional): Valid when `objective_type` is
+                `LEAD_GENERATION`. The optimization location for Lead Generation
+                objective. Enum values:`INSTANT_PAGE`: Instant Form.
+            optimization_goal: The measurable results you'd like to drive with your
+                campaigns.
+            optimization_locations (List[Dict[str, Any]], optional): Required when
+                `promotion_type` is `LEAD_GENERATION_MULTI_DESTINATION`. A list of
+                optimization locations for the Lead Generation ad group. You need to
+                specify at least two optimization locations in this field.
+            app_id (str, optional): Required when the following conditions are both
+                met: At the campaign level:`objective_type` is`APP_PROMOTION` and
+                `app_promotion_type` is `APP_INSTALL` or `APP_RETARGETING`, or
+                `objective_type` is`WEB_CONVERSIONS` and `s...
+            gaming_ad_compliance_agreement (str, optional): Valid in any of the
+                following scenarios:Scenario 1: When the following conditions are both
+                met at the campaign level:`objective_type` is `APP_PROMOTION`.;
+                `app_promotion_type` is `APP_RETARGETING`.;; Scenario 2: When the...
+            pixel_id (str, optional): Required when the following conditions are
+                met:At the campaign level: `objective_type` is `WEB_CONVERSIONS` or
+                `LEAD_GENERATION`.; At the ad group level: `optimization_goal` is set to
+                `CONVERT` or `VALUE`.;; Not supporte...
+            app_config (List[Dict[str, Any]], optional): Required when
+                `sales_destination` is `WEB_AND_APP` at the campaign level. Details of
+                the app or apps to promote. Max size: 2.
+            minis_id (str, optional): Required when `promotion_type` is `MINI_APP`
+                or `MINI_GAME`. The ID of a TikTok Mini.When `promotion_type` is
+                `MINI_APP`, specify a TikTok Mini ID of the mini series type.; When
+                `promotion_type` is `MINI_GAME`, specify a...
+            optimization_event (str, optional): Required in any of the following
+                scenarios:`pixel_id` is specified.; `pixel_id` is not specified and
+                `optimization_goal` is `IN_APP_EVENT` or `VALUE`.; `pixel_id` is not
+                specified and `minis_id` is specified.; Conversion...
+            custom_conversion_id (str, optional): The ID of the Custom Conversion to
+                use in the ad group. Valid only when the following conditions are all
+                met:Either `pixel_id` or `app_id` is specified.; A Custom Conversion has
+                been configured for the `pixel_id` or `app...
+            deep_funnel_optimization_status (str, optional): Valid only when
+                `promotion_type` is `LEAD_GENERATION`. The status of deep funnel
+                optimization. Deep funnel optimization optimizes both your upper funnel
+                events and deeper funnel events.
+            deep_funnel_event_source (str, optional): Required when
+                `deep_funnel_optimization_status` is `ON`. The event source type. Enum
+                values:`PIXEL`: Pixel.; `OFFLINE`: Offline Event Set.; `CRM`: CRM Event
+                Set.;
+            deep_funnel_event_source_id (str, optional): Required when
+                `deep_funnel_optimization_status` is `ON`. Event Source ID.When
+                `deep_funnel_event_source` is `PIXEL`, specify a Pixel ID via this
+                field.To obtain a list of Pixels, use /pixel/list/.;; When
+                `deep_funnel_eve...
+            deep_funnel_optimization_event (str, optional): Required when
+                `deep_funnel_optimization_status` is `ON`. Deep funnel optimization
+                event.
+            app_attribution_source (str, optional): Required when the following
+                conditions are all met:At the campaign level, `objective_type` is
+                `APP_PROMOTION` and `app_promotion_type` is `APP_INSTALL` or
+                `APP_RETARGETING`.; The mobile app is eligible for Attribution So...
+            app_data_source (str, optional): Required when the following conditions
+                are all met:At the campaign level, `objective_type` is `APP_PROMOTION`
+                and `app_promotion_type` is `APP_INSTALL` or `APP_RETARGETING`.; The
+                mobile app is eligible for Attribution So...
+            identity_id (str, optional): Valid only in any of the following
+                scenarios: Scenario 1: When `promotion_type` is `NATIVE_SERIES`.;
+                Scenario 2: When `promotion_type` is
+                `LEAD_GEN_CLICK_TO_TT_DIRECT_MESSAGE` and your ad account is allowlisted
+                for selec...
+            identity_type (str, optional): Valid only in any of the following
+                scenarios: Scenario 1: When `promotion_type` is `NATIVE_SERIES`.;
+                Scenario 2: When `promotion_type` is
+                `LEAD_GEN_CLICK_TO_TT_DIRECT_MESSAGE` and your ad account is allowlisted
+                for selec...
+            identity_authorized_bc_id (str, optional): Required when `identity_type`
+                is `BC_AUTH_TT`. ID of the Business Center that a TikTok Account User in
+                Business Center identity is associated with. Note: Once set, this field
+                cannot be updated.
+            native_series_id (str, optional): When `promotion_type` is
+                `NATIVE_SERIES`, either `native_series_id` or `drama_selling_setting` is
+                required. The ID of a TikTok Drama Series. Series offers exclusive and
+                premium video packages produced by creators.
+            drama_selling_setting (Dict[str, Any], optional): When `promotion_type`
+                is `NATIVE_SERIES`, either `native_series_id` or `drama_selling_setting`
+                is required. Distribution setting details for a Drama Series.
+            messaging_app_type (str, optional): Valid only when `promotion_type` is
+                `LEAD_GEN_CLICK_TO_SOCIAL_MEDIA_APP_MESSAGE`.When `optimization_goal` is
+                `CONVERSATION`, this field is required.; When `optimization_goal` is
+                `CLICK`, the default value for this field...
+            zalo_id_type (str, optional): Required when `messaging_app_type` is
+                `ZALO`. The type of Zalo contact format. Enum
+                values:`ZALO_OFFICIAL_ACCOUNT`: Zalo Official Account ID.
+            messaging_app_account_id (str, optional): Required and valid in any of
+                the following scenarios:When `messaging_app_type` is `MESSENGER` or
+                `LINE`.; When `messaging_app_type` is `ZALO` and `zalo_id_type` is
+                `ZALO_OFFICIAL_ACCOUNT`.; The ID of the instant messagin...
+            message_event_set_id (str, optional): Required when the following
+                conditions are met:`promotion_type` is
+                `LEAD_GEN_CLICK_TO_SOCIAL_MEDIA_APP_MESSAGE`.; `optimization_goal` is
+                `CONVERSATION`.; The instant messaging app account in your ad group
+                settings doesn'...
+            phone_info (Dict[str, Any], optional): Required in any of the following
+                scenarios:When `messaging_app_type` is `WHATSAPP`; When
+                `messaging_app_type` is `ZALO` and `zalo_id_type` is
+                `ZALO_PHONE_ACCOUNT`.; Details of WhatsApp or Zalo phone number.
+            bid_type: Bidding strategy that determines how the system manages your
+                cost per result, spends your budget, and how it delivers campaigns.
+            bid_price (float, optional): Required when the following conditions are
+                met:`optimization_goal` is `CLICK`.; `bid_type` is `BID_TYPE_CUSTOM`.;
+                The target cost per click.
+            conversion_bid_price (float, optional): Required when the following
+                conditions are met:`optimization_goal` is
+                `CONVERT`,`TRAFFIC_LANDING_PAGE_VIEW` , `INSTALL`, or `IN_APP_EVENT`.;
+                `bid_type` is `BID_TYPE_CUSTOM`.; The target cost per conversion or cost
+                per la...
+            deep_bid_type (str, optional): Required when `optimization_goal` is
+                `VALUE`. Bidding strategy for in-app events. Enum values: `DEFAULT`,
+                `AEO`, `VO_MIN_ROAS`, and `VO_HIGHEST_VALUE`.
+            roas_bid (float, optional): Required when `deep_bid_type` is
+                `VO_MIN_ROAS`. Target ROAS for Value-Based Optimization. Value range:
+                0.01-1,000.
+            value_rule_set_id (str, optional): ID of the value rule set to associate
+                with the ad group. Value rules let you adjust bids. For example, bid
+                more for iOS users. You'll likely get more outcomes, but overall cost
+                per result may increase.
+            vbo_window (str, optional): The time window of the specified bidding
+                strategy for VBO IAA (Value-Based Optimization for in-app advertising)
+                or VBO IAP (Value-Based Optimization for in-app purchase).
+            click_attribution_window (str, optional): Click-through window. This
+                attribution window is the time between when a person clicks your ad and
+                then takes an action. Use this field to define the timeframe during
+                which conversions can be attributed to the ad group.
+            engaged_view_attribution_window (str, optional): Engaged view-through
+                window. This attribution window is the time after someone watches at
+                least 6 seconds of your video ad that a conversion is counted.
+            view_attribution_window (str, optional): View-through window. This
+                attribution window is the time between when a person views your ad and
+                then takes an action. Use this field to define the timeframe during
+                which conversions can be attributed to the ad group.
+            attribution_event_count (str, optional): Event count (Statistic type).
+                The way that people\\'s actions are counted after only viewing or
+                clicking an ad. Enum values:`UNSET`: Unset.; `EVERY`: Every.
+            billing_event: Events that you want to pay for. For enum values, see
+                Enumeration - Billing Event.
+            automated_keywords_enabled (bool, optional): Valid only when at the
+                campaign level `is_search_campaign` is `true`. Whether to enable
+                automated keywords and let the system find relevant keywords to expand
+                reach and improve results.
+            search_keywords (List[Dict[str, Any]], optional): Required for Search
+                Ads Campaigns (`is_search_campaign` is `true` at the campaign level).;
+                Not supported for non-Search Ads Campaigns (`is_search_campaign` is
+                `false` at the campaign level).; A list of search keywords, t...
+            targeting_optimization_mode (str, optional): Audience targeting
+                optimization mode. `AUTOMATIC`: Automatic targeting. You can use
+                automatic targeting to leverage real-time data and machine learning to
+                target audiences most likely to engage with your ads.
+            suggestion_audience_enabled (bool, optional): Valid only when
+                `targeting_optimization_mode` is `AUTOMATIC`. Whether to enable audience
+                suggestions. Audience suggestions guide automatic targeting by
+                specifying additional audience settings.
+            targeting_spec: Targeting settings. The targeting settings that you can
+                specify vary based on the values for `targeting_optimization_mode` and
+                `suggestion_audience_enabled`.
+            budget_mode (str, optional): Required when Campaign Budget Optimization
+                (CBO) is disabled (`budget_optimize_on` is `false`) at the campaign
+                level.; Ignored when CBO is enabled (`budget_optimize_on` is `true`) at
+                the campaign level.; Ad group budget...
+            budget_auto_adjust_strategy (str, optional): The ad group budget
+                strategy for custom ad group budget. Enum values:
+                `AUTO_BUDGET_INCREASE`: To enable Goal-based budget increase.
+            budget (float, optional): Required when Campaign Budget Optimization
+                (CBO) is disabled (`budget_optimize_on` is `false`) at the campaign
+                level.; Ignored when CBO is enabled (`budget_optimize_on` is `true`) at
+                the campaign level.; Fixed ad group b...
+            scale_budget_setting (Dict[str, Any], optional): Required when
+                `budget_auto_adjust_strategy` is `SCALE_BUDGET`. Safe budget increase
+                settings.
+            min_budget (float, optional): Valid only when the following conditions
+                are all met:At the campaign level:`budget_optimize_on` is `true`;
+                `budget_mode` is `BUDGET_MODE_DYNAMIC_DAILY_BUDGET`;; At the ad group
+                level:`bid_type` is `BID_TYPE_NO_BID`;; Ad...
+            schedule_type: Schedule type. Enum values:`SCHEDULE_FROM_NOW`: To run
+                the ad group continuously after the scheduled start time.You can only
+                set `schedule_type` to `SCHEDULE_FROM_NOW` in any of the following
+                scenarios:At the campaign le...
+            schedule_start_time: Schedule start time, in the format of`YYYY-MM-DD
+                HH:MM:SS` (UTC+0). The start time can be up to 12 hours earlier than the
+                current time, but cannot be later than `2028-01-01 00:00:00`.
+            schedule_end_time (str, optional): Required when `schedule_type` is
+                `SCHEDULE_START_END`. Schedule end time, in the format of `YYYY-MM-DD
+                HH:MM:SS` (UTC+0). The end time cannot be later than `2038-01-01
+                00:00:00`.
+            movie_premiere_date (str, optional): Valid when the following conditions
+                are all met:At the campaign level:`objective_type` is `APP_PROMOTION`.;
+                `app_promotion_type` is `APP_INSTALL`.; `is_promotional_campaign` is
+                `true`.;;; You are allowlisted to use promo...
+            dayparting (str, optional): Ad delivery arrangement, in the format of a
+                string that consists of 48 x 7 characters. Each character is mapped to a
+                30-minute timeframe from Monday to Sunday. Each character can be set to
+                either 0 or 1.
+            is_hfss (bool, optional): Valid only when `targeting_optimization_mode`
+                is `MANUAL`. Whether the promoted content is HFSS (High Fat, Salt,
+                Sugar) Product/Brand.
+            is_lhf_compliance (bool, optional): When the targeting locations include
+                locations in the UK and `is_hfss` is `true`, this field is required and
+                must be set to `true`. Whether the promoted content complies with LHF
+                (Less Healthy Foods) regulations.
+            placement_type (str, optional): The placement strategy that decides
+                where your ads will be shown. Enum values:`PLACEMENT_TYPE_AUTOMATIC`:
+                Automatic Placement.
+            placements (List[str], optional): When `placement_type` is
+                `PLACEMENT_TYPE_NORMAL`, this field is required.; When `placement_type`
+                is `PLACEMENT_TYPE_AUTOMATIC`, this field is ignored and overwritten to
+                the combination of ad placements that the TikTok ad...
+            tiktok_subplacements (List[str], optional): Valid only when the
+                following conditions are met:At the campaign level: `objective_type` is
+                `APP_PROMOTION`, `LEAD_GENERATION`, or `WEB_CONVERSIONS`.; At the ad
+                group level: `placement_type` is `PLACEMENT_TYPE_NORMAL` an...
+            organic_comment_disabled (bool, optional): Valid only in any of the
+                following scenarios:Scenario 1: `placement_type` is
+                `PLACEMENT_TYPE_AUTOMATIC`.; Scenario 2: `placement_type` is
+                `PLACEMENT_TYPE_NORMAL` and `placements` includes `PLACEMENT_TIKTOK`.;
+                Whether to...
+            comment_disabled (bool, optional): Whether to disallow comments on your
+                ads on TikTok. Ad comments are from people who interacted with your
+                content after seeing it through paid ad delivery.
+            share_disabled (bool, optional): Whether to disable sharing of the ad to
+                third-party platforms. Supported values: `true`, `false`. Default value:
+                `false`.
+            video_download_disabled (bool, optional): Whether to disallow
+                downloading your video ads on TikTok. Supported values: `true`, `false`.
+                Default value: `false`.
+            compensation_activity (str, optional): The rebate offer setting for the
+                ad group. Enum value:`SMB_GUARANTEED_PACKAGE`: To apply the rebate offer
+                to the ad group to protect your learning phase.
+            smb_compensation_conversion (int, optional): Required when
+                `compensation_activity` is `SMB_GUARANTEED_PACKAGE`. The target
+                conversion benchmark. If the target isn't reached, you may receive ad
+                credits for the difference.
+            idempotency_key (str, optional): A retry with the same key within 10
+                minutes answers 409 instead of applying it twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateSmartPlusAdgroup", params, campaign_id=campaign_id, adgroup_name=adgroup_name, promotion_type=promotion_type, optimization_goal=optimization_goal, bid_type=bid_type, billing_event=billing_event, targeting_spec=targeting_spec, schedule_type=schedule_type, schedule_start_time=schedule_start_time)
+
+    def update_tiktok_ads_smart_plus_adgroup_budgets(self, **params) -> Dict:
+        """Update the budgets of Upgraded Smart+ ad groups.
+
+        Sets new budgets (`budget`) or scheduled budget changes (`scheduled_budget`) for
+        up to 20 ad groups.
+
+        ``POST /api/uploadposts/ads/tiktok/smart-plus/adgroups/budgets``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            budget (List[Dict[str, Any]], optional): Either `budget` or
+                `scheduled_budget` has to be set.To update the budgets of one or more ad
+                groups, specify `budget`.; To set a scheduled budget change to the
+                budgets of one or more ad groups, specify `scheduled_budget`....
+            scheduled_budget (List[Dict[str, Any]], optional): Either `budget` or
+                `scheduled_budget` has to be set.To update the budgets of one or more ad
+                groups, specify `budget`.; To set a scheduled budget change to the
+                budgets of one or more ad groups, specify `scheduled_budget`....
+            idempotency_key (str, optional): A retry with the same key within 10
+                minutes answers 409 instead of applying it twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateSmartPlusAdgroupBudgets", params)
+
+    def update_tiktok_ads_smart_plus_adgroup(self, adgroup_id: str, **params) -> Dict:
+        """Update an Upgraded Smart+ ad group.
+
+        Updates the editable fields of the ad group (name, bids, schedule, targeting,
+        budget...). The status is changed with `/pause`, `/resume` or `/delete`.
+
+        ``PATCH /api/uploadposts/ads/tiktok/smart-plus/adgroups/{adgroup_id}``
+
+        Args:
+            adgroup_id: Upgraded Smart+ ad group id.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            adgroup_name (str, optional): Ad group name. Length limit: 512
+                characters. Emoji is not supported.
+            bid_price (float, optional): Valid when the following conditions are
+                met:`optimization_goal` is `CLICK`.; `bid_type` is `BID_TYPE_CUSTOM`.;
+                The target cost per click.
+            conversion_bid_price (float, optional): Valid when the following
+                conditions are met:`optimization_goal` is `CONVERT`,
+                `TRAFFIC_LANDING_PAGE_VIEW`, `INSTALL`, or `IN_APP_EVENT`.; `bid_type`
+                is `BID_TYPE_CUSTOM`.; The target cost per conversion or cost per
+                landi...
+            roas_bid (float, optional): Valid when `deep_bid_type` is `VO_MIN_ROAS`.
+                Target ROAS for Value-Based Optimization. Value range: 0.01-1,000.
+            value_rule_set_id (str, optional): ID of the value rule set to associate
+                with the ad group. Value rules let you adjust bids. For example, bid
+                more for iOS users. You'll likely get more outcomes, but overall cost
+                per result may increase.
+            automated_keywords_enabled (bool, optional): Valid only when at the
+                campaign level `is_search_campaign` is `true`. Whether to enable
+                automated keywords and let the system find relevant keywords to expand
+                reach and improve results. Supported values: `true`, `false`.
+            search_keywords (List[Dict[str, Any]], optional): Valid only when at the
+                campaign level `is_search_campaign` is `true`. A list of search
+                keywords, that is, words or phrases that are used to match your ads with
+                the terms people are searching for. Max size: 1,000.
+            organic_comment_disabled (bool, optional): Valid only in any of the
+                following scenarios:Scenario 1: `placement_type` is
+                `PLACEMENT_TYPE_AUTOMATIC`.; Scenario 2: `placement_type` is
+                `PLACEMENT_TYPE_NORMAL` and `placements` includes `PLACEMENT_TIKTOK`.;
+                Whether to...
+            comment_disabled (bool, optional): Whether to disallow comments on your
+                ads on TikTok. Ad comments are from people who interacted with your
+                content after seeing it through paid ad delivery.
+            share_disabled (bool, optional): Whether to disable sharing of the ad to
+                third-party platforms. Supported values: `true`, `false`.
+            schedule_type (str, optional): Schedule type. Enum
+                values:`SCHEDULE_FROM_NOW`: To run the ad group continuously after the
+                scheduled start time.; `SCHEDULE_START_END`: To run the ad group between
+                the scheduled start time and end time.; You can only set...
+            schedule_start_time (str, optional): Schedule start time, in the format
+                of `YYYY-MM-DD HH:MM:SS` (UTC+0). The start time can be up to 12 hours
+                earlier than the current time, but cannot be later than `2028-01-01
+                00:00:00`.
+            schedule_end_time (str, optional): Valid when `schedule_type` is
+                `SCHEDULE_START_END`. Schedule end time, in the format of `YYYY-MM-DD
+                HH:MM:SS` (UTC+0). The end time cannot be later than `2038-01-01
+                00:00:00`.
+            dayparting (str, optional): Ad delivery arrangement, in the format of a
+                string that consists of 48 x 7 characters. Each character is mapped to a
+                30-minute timeframe from Monday to Sunday. Each character can be set to
+                either 0 or 1.
+            is_hfss (bool, optional): Valid only when `targeting_optimization_mode`
+                is `MANUAL`. Whether the promoted content is HFSS (High Fat, Salt,
+                Sugar) Product/Brand.
+            is_lhf_compliance (bool, optional): When the targeting locations include
+                locations in the UK and `is_hfss` is `true`, this field is required and
+                must be set to `true`. Whether the promoted content complies with LHF
+                (Less Healthy Foods) regulations.
+            targeting_optimization_mode (str, optional): Audience targeting
+                optimization mode.`AUTOMATIC`: Automatic targeting.
+            suggestion_audience_enabled (bool, optional): Valid only when
+                `targeting_optimization_mode` is `AUTOMATIC`. Whether to enable audience
+                suggestions. Audience suggestions guide automatic targeting by
+                specifying additional audience settings.
+            targeting_spec (Dict[str, Any], optional): Targeting settings.
+            budget_auto_adjust_strategy (str, optional): The ad group budget
+                strategy for custom ad group budget. Enum values:
+                `AUTO_BUDGET_INCREASE`: To enable Goal-based budget increase.
+            budget_mode (str, optional): Ad group budget mode. Enum
+                values:`BUDGET_MODE_DYNAMIC_DAILY_BUDGET`: Dynamic daily budget. It is
+                the average daily budget over a week. Daily costs will not exceed 125%
+                of the average daily budget.
+            budget (float, optional): Fixed ad group budget or initial ad group
+                budget.When `budget_auto_adjust_strategy` is `UNSET`, this field
+                represents your fixed ad group budget.; When
+                `budget_auto_adjust_strategy` is `AUTO_BUDGET_INCREASE`, this field...
+            scale_budget_setting (Dict[str, Any], optional): Valid when
+                `budget_auto_adjust_strategy` is `SCALE_BUDGET`. Safe budget increase
+                settings.
+            idempotency_key (str, optional): A retry with the same key within 10
+                minutes answers 409 instead of applying it twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateSmartPlusAdgroup", params, adgroup_id=adgroup_id)
+
+    def delete_tiktok_ads_smart_plus_adgroup(self, adgroup_id: str, confirm: bool, **params) -> Dict:
+        """Delete an Upgraded Smart+ ad group.
+
+        Sets the ad group to `DELETE`. Deleting cannot be undone: send `confirm: true`.
+
+        ``POST /api/uploadposts/ads/tiktok/smart-plus/adgroups/{adgroup_id}/delete``
+
+        Args:
+            adgroup_id: Upgraded Smart+ ad group id.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            confirm: Must be `true`: this cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteSmartPlusAdgroup", params, adgroup_id=adgroup_id, confirm=confirm)
+
+    def pause_tiktok_ads_smart_plus_adgroup(self, adgroup_id: str, **params) -> Dict:
+        """Pause an Upgraded Smart+ ad group.
+
+        Sets the ad group to `DISABLE`.
+
+        ``POST /api/uploadposts/ads/tiktok/smart-plus/adgroups/{adgroup_id}/pause``
+
+        Args:
+            adgroup_id: Upgraded Smart+ ad group id.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsPauseSmartPlusAdgroup", params, adgroup_id=adgroup_id)
+
+    def resume_tiktok_ads_smart_plus_adgroup(self, adgroup_id: str, **params) -> Dict:
+        """Resume an Upgraded Smart+ ad group.
+
+        Sets the ad group to `ENABLE`.
+
+        ``POST /api/uploadposts/ads/tiktok/smart-plus/adgroups/{adgroup_id}/resume``
+
+        Args:
+            adgroup_id: Upgraded Smart+ ad group id.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsResumeSmartPlusAdgroup", params, adgroup_id=adgroup_id)
+
+    def list_tiktok_ads_smart_plus_ads(self, **params) -> Dict:
+        """List Upgraded Smart+ ads.
+
+        Lists the Upgraded Smart+ ads of the ad account (TikTok's `filtering`, `fields`,
+        `page`, `page_size`).
+
+        ``GET /api/uploadposts/ads/tiktok/smart-plus/ads``
+
+        Args:
+            fields (str, optional): Fields that you want to get. When not specified,
+                all fields are returned by default.
+            include_effective_status (bool, optional): Whether to include the
+                parameter `effective_status` in the response. Supported values: `true`,
+                `false`. Default value: `false`.
+            filtering (str, optional): Filtering conditions. Example:
+                `filtering={"objective_type":"APP_PROMOTION"}` JSON-encoded in the query
+                string.
+            page (float, optional): Current page number. Value range: ≥ 1. Default
+                value: 1.
+            page_size (float, optional): Page size. Value range: 1-100. Default
+                value: 10.
+            advertiser_id (str, optional): Connected TikTok ad account (also
+                accepted in the JSON body of writes).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListSmartPlusAds", params)
+
+    def create_tiktok_ads_smart_plus_ad(self, adgroup_id: str, **params) -> Dict:
+        """Create an Upgraded Smart+ ad.
+
+        Creates an ad (creatives, texts, calls to action, landing pages...) in an
+        Upgraded Smart+ ad group. Created **paused** (`operation_status: DISABLE`)
+        unless you send `operation_status`: nothing starts spending by default.
+
+        ``POST /api/uploadposts/ads/tiktok/smart-plus/ads``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            adgroup_id: Ad group ID. To obtain ad group IDs, use
+                /smart_plus/adgroup/get/.
+            ad_name (str, optional): Ad name. To make the ad name automatically
+                generated, set this field to `""`(empty string). The format of the
+                auto-generated ad name is ad ID (`ad_id`). Length limit: 512 and cannot
+                contain emojis.
+            operation_status (str, optional): The status of the ad when created.
+                Enum values:`ENABLE` : The ad is enabled when created.; `DISABLE` : The
+                ad is disabled when created.; Default value: `ENABLE`.
+            creative_list (List[Dict[str, Any]], optional): Required for Single
+                Video, Standard Carousel, Catalog Image Carousel, and Catalog Video
+                Carousel formats.; Not needed for the Multi-Show format.; A list of
+                creatives. Size range: 1-50.
+            playable_list (List[Dict[str, Any]], optional): Valid only in any of the
+                following scenarios:Scenario 1:At the campaign level, `objective_type`
+                is `APP_PROMOTION` and `app_promotion_type` is `APP_INSTALL`.; At the ad
+                group level, the placement is not Global Apple Bund...
+            ad_text_list (List[Dict[str, Any]], optional): Required when
+                `tiktok_item_id` is not specified. List of ad texts. Ad texts are shown
+                to your audience as part of your ad creatives, to deliver the message
+                you intend to communicate to them. Max size: 5.
+            auto_message_list (List[Dict[str, Any]], optional): Required when
+                `promotion_type` is `LEAD_GEN_CLICK_TO_TT_DIRECT_MESSAGE` at the ad
+                group level. Details of the automatic message to use in a TikTok Direct
+                Messaging Ad. Max size: 1.
+            call_to_action_list (List[Dict[str, Any]], optional): Call-to-action
+                list. Max size: 3. Whether this field is required varies by ad type.
+                Refer to the Upgraded Smart+ Campaign Use Case Guide to see the exact
+                scenarios where this field is required.
+            interactive_add_on_list (List[Dict[str, Any]], optional): A list of
+                interactive add-on (creative portfolio) IDs. Size range: 0-1.
+            end_card_list (List[Dict[str, Any]], optional): A list of end cards. An
+                end card is an interactive card at the end of your ad to encourage
+                audiences to take action. Size range: 1–10.
+            page_list (List[Dict[str, Any]], optional): A list of pages. Size range:
+                0-3.
+            landing_page_url_list (List[Dict[str, Any]], optional): Landing page URL
+                list. Size range: 0-1.
+            custom_product_page_list (List[Dict[str, Any]], optional): Valid only
+                when the following conditions are all met:At the campaign
+                level:`objective_type` is `APP_PROMOTION`.; `app_promotion_type` is
+                `APP_RETARGETING`.; `is_search_campaign` is `false`.;; At the ad group
+                level:An iOS...
+            deeplink_list (List[Dict[str, Any]], optional): A list of deeplinks.
+                Size range: 0-1.
+            multi_dest_list (List[Dict[str, Any]], optional): Required and valid
+                only when `promotion_type` is `LEAD_GENERATION_MULTI_DESTINATION` is
+                specified at the ad group level. A list of destinations for the Lead
+                Generation ad.
+            disclaimer (Dict[str, Any], optional): Valid only when the following
+                conditions are both met:At the campaign level, `objective_type` is
+                `APP_PROMOTION` or `WEB_CONVERSIONS`, or `objective_type` is
+                `LEAD_GENERATION` and `catalog_enabled` is `false` or not spec...
+            ad_configuration (Dict[str, Any], optional): Additional configurations.
+            idempotency_key (str, optional): A retry with the same key within 10
+                minutes answers 409 instead of applying it twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateSmartPlusAd", params, adgroup_id=adgroup_id)
+
+    def preview_tiktok_ads_smart_plus_ad(self, preview_type: str, **params) -> Dict:
+        """Preview an Upgraded Smart+ ad.
+
+        Preview link of an existing ad (`preview_type: AD` + `smart_plus_ad_id`) or of
+        an ad from its creation parameters (`preview_type: ADS_CREATION`). Changes
+        nothing.
+
+        ``POST /api/uploadposts/ads/tiktok/smart-plus/ads/preview``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            preview_type: Preview type. Enum value: `ADS_CREATION`: Preview an ad by
+                ad creation parameters.;
+            catalog_enabled (bool, optional): Whether to use catalog in the
+                campaign. Supported values: `true`, `false`.
+            catalog_id (str, optional): Required when `catalog_enabled` is `true`.
+                The ID of the catalog to use in the ad group. To retrieve the catalogs
+                within your Business Center, use /catalog/get/.
+            catalog_authorized_bc_id (str, optional): Required when
+                `catalog_enabled` is `true`. The ID of the Business Center that the
+                catalog (`catalog_id`) belongs to.
+            creative_list (List[Dict[str, Any]], optional): A list of creatives.
+                Size range: 1- 31.
+            ad_text_list (List[Dict[str, Any]], optional): Required when
+                `tiktok_item_id` is not specified. List of ad texts. Ad texts are shown
+                to your audience as part of your ad creatives, to deliver the message
+                you intend to communicate to them. Max size: 5.
+            call_to_action_list (List[Dict[str, Any]], optional): Call-to-action
+                list. Max size: 3. Note:This field is not supported for Upgraded Smart+
+                Lead Generation Campaigns.; The preview link will only display the first
+                call-to-action in this list.; `call_to_action_list` and `cal...
+            interactive_add_on_list (List[Dict[str, Any]], optional): A list of
+                interactive add-on creative portfolio IDs. Size range: 0-1.
+            disclaimer (Dict[str, Any], optional): Valid only when the following
+                conditions are both met:The TikTok placement is included.
+            ad_configuration (Dict[str, Any], optional): Additional configurations.
+            smart_plus_ad_id (str, optional): ID of the Upgraded Smart+ Ad that you
+                want to preview. To obtain a list of Upgraded Smart+ Ad IDs, use
+                /smart_plus/ad/get/.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsPreviewSmartPlusAd", params, preview_type=preview_type)
+
+    def update_tiktok_ads_smart_plus_ad(self, ad_id: str, **params) -> Dict:
+        """Update an Upgraded Smart+ ad.
+
+        Updates the ad (name, creatives, texts...): a list you send replaces the ad's
+        list. The status is changed with `/pause`, `/resume` or `/delete`.
+
+        ``PATCH /api/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}``
+
+        Args:
+            ad_id: Upgraded Smart+ ad id (TikTok's `smart_plus_ad_id`).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            ad_name (str, optional): Ad name. Length limit: 512 and cannot contain
+                emojis. Each word in Chinese or Japanese counts as two characters, while
+                each letter in English counts as one character.
+            creative_list (List[Dict[str, Any]], optional): A list of creatives.
+                Size range: 1-50. Note: The `creative_list` parameter uses a
+                full-replacement update mode, meaning your request completely overwrites
+                the existing list.
+            playable_list (List[Dict[str, Any]], optional): Valid only in any of the
+                following scenarios:Scenario 1:At the campaign level, `objective_type`
+                is `APP_PROMOTION`.; At the ad group level, the placement is not Global
+                Apple Bundle-only (with `placement_type` as `PLACEME...
+            ad_text_list (List[Dict[str, Any]], optional): List of ad texts. Ad
+                texts are shown to your audience as part of your ad creatives, to
+                deliver the message you intend to communicate to them. Max size: 5.
+            call_to_action_list (List[Dict[str, Any]], optional): Call-to-action
+                list. Max size: 3. Whether this field is supported varies by ad type.
+                Refer to the Upgraded Smart+ Campaign Use Case Guide to see the exact
+                scenarios where this field is supported.
+            interactive_add_on_list (List[Dict[str, Any]], optional): A list of
+                interactive add-on (creative portfolio) IDs. Size range: 0-1.
+            end_card_list (List[Dict[str, Any]], optional): A list of end cards. An
+                end card is an interactive card at the end of your ad to encourage
+                audiences to take action. Size range: 1–10.
+            page_list (List[Dict[str, Any]], optional): A list of pages. Size range:
+                0-3.
+            landing_page_url_list (List[Dict[str, Any]], optional): Landing page URL
+                list. Size range: 0-1.
+            custom_product_page_list (List[Dict[str, Any]], optional): Valid only
+                when the following conditions are all met:At the campaign
+                level:`objective_type` is `APP_PROMOTION`.; `app_promotion_type` is
+                `APP_RETARGETING`.; `is_search_campaign` is `false`.;; At the ad group
+                level:An iOS...
+            deeplink_list (List[Dict[str, Any]], optional): A list of deeplinks.
+                Size range: 0-1.
+            multi_dest_list (List[Dict[str, Any]], optional): Valid only when
+                `promotion_type` is `LEAD_GENERATION_MULTI_DESTINATION` is specified at
+                the ad group level. A list of destinations for the Lead Generation ad.
+            disclaimer (Dict[str, Any], optional): Valid only when the following
+                conditions are both met:At the campaign level, `objective_type` is
+                `APP_PROMOTION`, `WEB_CONVERSIONS`, or `objective_type` is
+                `LEAD_GENERATION` and `catalog_enabled` is `false` or not specif...
+            ad_configuration (Dict[str, Any], optional): Additional configurations.
+            idempotency_key (str, optional): A retry with the same key within 10
+                minutes answers 409 instead of applying it twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateSmartPlusAd", params, ad_id=ad_id)
+
+    def list_tiktok_ads_smart_plus_ad_creatives(self, ad_id: str, **params) -> Dict:
+        """List the creatives of an Upgraded Smart+ ad.
+
+        Creatives of the ad, with cursor pagination (`cursor`, `count`).
+
+        ``GET /api/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/creatives``
+
+        Args:
+            ad_id: Upgraded Smart+ ad id (TikTok's `smart_plus_ad_id`).
+            cursor (float, optional): Cursor for pagination. If the response
+                parameter `has_more` is `true`, pass the returned `cursor` in this
+                parameter in the subsequent request to receive the next page of results.
+                For your first call, omit this field.
+            count (float, optional): The maximum number of creatives to return for
+                each page. Value range: 1-100. Default value: 20.
+            advertiser_id (str, optional): Connected TikTok ad account (also
+                accepted in the JSON body of writes).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListSmartPlusAdCreatives", params, ad_id=ad_id)
+
+    def update_tiktok_ads_smart_plus_ad_creatives_status(self, ad_id: str, ad_material_ids: List[str], operation_status: str, **params) -> Dict:
+        """Enable or disable creatives of an Upgraded Smart+ ad.
+
+        Turns up to 20 creatives of the ad (`ad_material_ids`) on (`ENABLE`) or off
+        (`DISABLE`).
+
+        ``POST /api/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/creatives/status``
+
+        Args:
+            ad_id: Upgraded Smart+ ad id (TikTok's `smart_plus_ad_id`).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            ad_material_ids: A list of ad material IDs for creatives to operate on.
+                An ad material ID is an ad-specific material ID generated when a
+                particular creative is used in an ad.
+            operation_status: The operation to perform on the creatives. Enum
+                values: `DISABLE` (pause), `ENABLE` (enable).
+            idempotency_key (str, optional): A retry with the same key within 10
+                minutes answers 409 instead of applying it twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateSmartPlusAdCreativesStatus", params, ad_id=ad_id, ad_material_ids=ad_material_ids, operation_status=operation_status)
+
+    def delete_tiktok_ads_smart_plus_ad(self, ad_id: str, confirm: bool, **params) -> Dict:
+        """Delete an Upgraded Smart+ ad.
+
+        Sets the ad to `DELETE`. Deleting cannot be undone: send `confirm: true`.
+
+        ``POST /api/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/delete``
+
+        Args:
+            ad_id: Upgraded Smart+ ad id (TikTok's `smart_plus_ad_id`).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            confirm: Must be `true`: this cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteSmartPlusAd", params, ad_id=ad_id, confirm=confirm)
+
+    def pause_tiktok_ads_smart_plus_ad(self, ad_id: str, **params) -> Dict:
+        """Pause an Upgraded Smart+ ad.
+
+        Sets the ad to `DISABLE`.
+
+        ``POST /api/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/pause``
+
+        Args:
+            ad_id: Upgraded Smart+ ad id (TikTok's `smart_plus_ad_id`).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsPauseSmartPlusAd", params, ad_id=ad_id)
+
+    def resume_tiktok_ads_smart_plus_ad(self, ad_id: str, **params) -> Dict:
+        """Resume an Upgraded Smart+ ad.
+
+        Sets the ad to `ENABLE`.
+
+        ``POST /api/uploadposts/ads/tiktok/smart-plus/ads/{ad_id}/resume``
+
+        Args:
+            ad_id: Upgraded Smart+ ad id (TikTok's `smart_plus_ad_id`).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsResumeSmartPlusAd", params, ad_id=ad_id)
+
+    def list_tiktok_ads_smart_plus_campaigns(self, **params) -> Dict:
+        """List Upgraded Smart+ campaigns.
+
+        Upgraded Smart+ is TikTok's automated campaign type, and from 2027-01-01 the
+        only way to create Sales, App Promotion and Lead Generation campaigns (except
+        Search). Lists the campaigns of the ad account (TikTok's `filtering`, `fields`,
+        `page`, `page_size`).
+
+        ``GET /api/uploadposts/ads/tiktok/smart-plus/campaigns``
+
+        Args:
+            fields (str, optional): Fields that you want to get. When not specified,
+                all fields are returned by default. For allowed fields, see the fields
+                under `list` in the Response section. JSON-encoded in the query string.
+            page (int, optional): Current page number. Default value: 1. Value
+                range: ≥ 1.
+            page_size (int, optional): Page size. Default value: 10. Value range:
+                1-1,000.
+            include_effective_status (bool, optional): Whether to include the
+                parameter `effective_status` in the response. Supported values: `true`,
+                `false`. Default value: `false`.
+            filtering (str, optional): Filtering conditions. Example:
+                `filtering={"objective_type":"APP_PROMOTION"}` JSON-encoded in the query
+                string.
+            advertiser_id (str, optional): Connected TikTok ad account (also
+                accepted in the JSON body of writes).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListSmartPlusCampaigns", params)
+
+    def create_tiktok_ads_smart_plus_campaign(self, objective_type: str, campaign_name: str, **params) -> Dict:
+        """Create an Upgraded Smart+ campaign.
+
+        Upgraded Smart+ is TikTok's automated campaign type, and from 2027-01-01 the
+        only way to create Sales, App Promotion and Lead Generation campaigns (except
+        Search). Created **paused** (`operation_status: DISABLE`) unless you send
+        `operation_status`: nothing starts spending by default. `request_id` (TikTok's
+        idempotency id, a string of a 64-bit integer) is optional here: Upload-Post
+        generates one, derived from `idempotency_key` when you send it. Check `GET
+        /uploadposts/ads/tiktok/smart-plus/quota` first: an enabled campaign needs free
+        quota.
+
+        ``POST /api/uploadposts/ads/tiktok/smart-plus/campaigns``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            request_id (str, optional): Request ID with which you can create
+                campaigns with duplicate names. It also supports idempotency to prevent
+                you from sending the same request twice.
+            operation_status (str, optional): The status of the campaign when
+                created. Enum values:`ENABLE`: The campaign is enabled when created.;
+                `DISABLE`: The campaign is disabled when created.; Default value:
+                `ENABLE`.
+            objective_type: Advertising objective. Currently, we support
+                `APP_PROMOTION`, `WEB_CONVERSIONS`, and `LEAD_GENERATION`. For detailed
+                explanation of enum values, see Enumeration-Advertising Objective.
+            app_promotion_type (str, optional): Required when `objective_type` is
+                `APP_PROMOTION`. App promotion type. Enum value:`APP_INSTALL`: App
+                install. Get new users to install your app.; `APP_RETARGETING`: App
+                retargeting.
+            sales_destination (str, optional): Required when `objective_type` is
+                `WEB_CONVERSIONS`. Sales destination, the destination where you want to
+                drive your sales. Enum values:`WEBSITE`: Website. Drive sales on your
+                website.; `APP`: App.
+            is_search_campaign (bool, optional): Valid only when `objective_type` is
+                `APP_PROMOTION`, `WEB_CONVERSIONS`, or `LEAD_GENERATION`. Whether to
+                create a Search Ads Campaign.
+            catalog_enabled (bool, optional): Valid only when `objective_type` is
+                `WEB_CONVERSIONS`, `LEAD_GENERATION`, or `APP_PROMOTION`. Whether to use
+                catalog in the campaign. Supported values: `true`, `false`.
+            catalog_type (str, optional): Required in any of the following
+                scenarios:When `objective_type` is `WEB_CONVERSIONS` and
+                `catalog_enabled` is `true`.; When `objective_type` is
+                `LEAD_GENERATION`, `catalog_enabled` is `true`, and you want to create
+                Upgr...
+            customer_lifecycle_strategy (str, optional): Valid when the following
+                conditions are both met:`sales_destination` is `WEBSITE`, `APP`, or
+                `WEB_AND_APP`.; `catalog_type` is `ECOMMERCE`.; The Customer Lifecycle
+                Strategy of the campaign.
+            excluded_audience_ids (List[str], optional): Required when
+                `customer_lifecycle_strategy` is `ACQUIRE_NEW_CUSTOMERS`. A list of
+                existing audience IDs for you to exclude. You need to specify at least
+                one audience ID.
+            campaign_type (str, optional): Campaign type. Enum values:
+                `REGULAR_CAMPAIGN`, `IOS14_CAMPAIGN`. Default value: `REGULAR_CAMPAIGN`.
+            is_promotional_campaign (bool, optional): Valid in any of the following
+                scenarios:Scenario 1: `objective_type` is `APP_PROMOTION` and
+                `app_promotion_type` is `APP_INSTALL`.; Scenario 2: `objective_type` is
+                `WEB_CONVERSIONS` and `sales_destination` is `WEBSITE`.;...
+            app_id (str, optional): Required when the following conditions are both
+                met:`objective_type` is `APP_PROMOTION` and `app_promotion_type` is
+                `APP_INSTALL`, or `objective_type` is `WEB_CONVERSIONS` and
+                `sales_destination` is `APP`.; `camapign_typ...
+            gaming_ad_compliance_agreement (str, optional): Valid only when the
+                following conditions are all met:`objective_type` is `APP_PROMOTION`.;
+                `app_promotion_type` is `APP_INSTALL`.; `campaign_type` is
+                `IOS14_CAMPAIGN`.; Whether to agree to the Compliance Assurance
+                Policy...
+            campaign_app_profile_page_state (str, optional): Whether to use app
+                profile page to optimize delivery. Enum values: `ON`, `OFF`. Default
+                value: `OFF`.
+            disable_skan_campaign (bool, optional): Valid only when the following
+                conditions are all met:`objective_type` is `APP_PROMOTION` and
+                `app_promotion_type` is `APP_INSTALL`, or `objective_type` is
+                `WEB_CONVERSIONS` and `sales_destination` is `APP`.; `campaign_ty...
+            campaign_name: Campaign name. Length limit: 512 characters. Emoji is not
+                supported. Each word in Chinese or Japanese counts as two characters,
+                while each letter in English counts as one character.
+            special_industries (List[str], optional): Ad categories. Enum
+                values:`HOUSING`: Ads for real estate listings, homeowners insurance,
+                mortgage loans or other related opportunities.; `EMPLOYMENT`: Ads for
+                job offers, internships, professional certification programs...
+            budget_optimize_on (bool, optional): Whether to enable Campaign Budget
+                Optimization (CBO). Supported values: `true` (enabled), `false`
+                (disabled). Default value: `true`.
+            budget_mode (str, optional): Budget mode.When `budget_optimize_on` is
+                `true` or not specified, this field represents the campaign budget mode.
+                The enum values are:`BUDGET_MODE_DYNAMIC_DAILY_BUDGET`: Dynamic daily
+                budget.
+            budget_auto_adjust_strategy (str, optional): The campaign budget
+                strategy for automatic daily campaign budget. Enum values:
+                `AUTO_BUDGET_INCREASE`: To enable Goal-based budget increase.
+            budget (float, optional): Required when `budget_mode` is set to
+                `BUDGET_MODE_DYNAMIC_DAILY_BUDGET`, `BUDGET_MODE_TOTAL`, or
+                `BUDGET_MODE_DAY`.When `budget_optimize_on` is `true` or not specified,
+                this field represents fixed campaign budget or ini...
+            scale_budget_setting (Dict[str, Any], optional): Required when
+                `budget_auto_adjust_strategy` is `SCALE_BUDGET`. Safe budget increase
+                settings.
+            postback_window_mode (str, optional): Valid only when `campaign_type` is
+                `IOS14_CAMPAIGN` and `operation_status` is `DISABLE`.
+            po_number (str, optional): PO (purchase order) number. PO numbers are
+                useful for invoice tracking and reconciliation. Learn more about PO
+                numbers on monthly invoices.
+            rta_id (str, optional): Realtime API (RTA) ID, the RTA strategy
+                identifier. The RTA enables you to integrate real-time audience data to
+                customize ad auction and targeting, thereby delivering better
+                performance.
+            rta_bid_enabled (bool, optional): Whether to use RTA bid. Supported
+                values:`true`: enabled.; `false`: not enabled.; Default value: `false`.
+            rta_product_selection_enabled (bool, optional): Whether to use RTA to
+                automatically select products. Enum values:`true`: enabled.; `false`:
+                not enabled.; Default value: `false`.
+            idempotency_key (str, optional): A retry with the same key within 10
+                minutes answers 409 instead of applying it twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateSmartPlusCampaign", params, objective_type=objective_type, campaign_name=campaign_name)
+
+    def update_tiktok_ads_smart_plus_campaign(self, campaign_id: str, **params) -> Dict:
+        """Update an Upgraded Smart+ campaign.
+
+        Updates name, budget and the other editable fields of the campaign. The status
+        is changed with `/pause`, `/resume` or `/delete`.
+
+        ``PATCH /api/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}``
+
+        Args:
+            campaign_id: Upgraded Smart+ campaign id.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            campaign_name (str, optional): Campaign name. Length limit: 512
+                characters. Emoji is not supported. Each word in Chinese or Japanese
+                counts as two characters, while each letter in English counts as one
+                character.
+            is_promotional_campaign (bool, optional): Valid in the following
+                scenario:`objective_type` is `APP_PROMOTION` and `app_promotion_type` is
+                `APP_INSTALL`.; Whether to use promotion campaign settings.
+            budget_auto_adjust_strategy (str, optional): The campaign budget
+                strategy for automatic daily campaign budget. Enum values:
+                `AUTO_BUDGET_INCREASE`: To enable Goal-based budget increase.
+            budget_mode (str, optional): Valid when `budget_optimize_on` is `true`
+                or not specified. Campaign budget mode. Enum
+                values:`BUDGET_MODE_DYNAMIC_DAILY_BUDGET`: Dynamic daily budget. It is
+                the average daily budget over a week.
+            budget (float, optional): Fixed campaign budget or initial campaign
+                budget.When `budget_auto_adjust_strategy` is `UNSET`, this field
+                represents your fixed campaign budget.; When
+                `budget_auto_adjust_strategy` is `AUTO_BUDGET_INCREASE`, this field...
+            scale_budget_setting (Dict[str, Any], optional): Required when
+                `budget_auto_adjust_strategy` is `SCALE_BUDGET`. Safe budget increase
+                settings.
+            excluded_audience_ids (List[str], optional): Valid when
+                `customer_lifecycle_strategy` is `ACQUIRE_NEW_CUSTOMERS`. A list of
+                existing audience IDs for you to exclude. You need to specify at least
+                one audience ID.
+            po_number (str, optional): PO (purchase order) number. PO numbers are
+                useful for invoice tracking and reconciliation. Learn more about PO
+                numbers on monthly invoices.
+            idempotency_key (str, optional): A retry with the same key within 10
+                minutes answers 409 instead of applying it twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateSmartPlusCampaign", params, campaign_id=campaign_id)
+
+    def copy_tiktok_ads_smart_plus_campaign(self, campaign_id: str, **params) -> Dict:
+        """Copy an Upgraded Smart+ campaign (asynchronous).
+
+        Starts an asynchronous copy of the campaign; follow it with `GET
+        /uploadposts/ads/tiktok/smart-plus/copy-tasks/{task_id}`. The new campaign, and
+        the ad groups and ads of `adgroup_list` / `ad_list` (custom copy), are created
+        **paused** unless you send their `operation_status`. `request_id` (TikTok's
+        idempotency id, a string of a 64-bit integer) is optional here: Upload-Post
+        generates one, derived from `idempotency_key` when you send it. TikTok offers
+        this to allow-listed ad accounts only.
+
+        ``POST /api/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}/copy``
+
+        Args:
+            campaign_id: Upgraded Smart+ campaign id.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            request_id (str, optional): Request ID that supports idempotency to
+                prevent you from sending the same request twice. If you retry requests
+                with the same request ID multiple times within the 10-second cache time,
+                then only one request will succeed.
+            operation_status (str, optional): The status of the new campaign when
+                created. Enum values:`ENABLE`: The campaign is enabled when created.;
+                `DISABLE`: The campaign is disabled when created.; Default value:
+                `DISABLE`.
+            campaign_name (str, optional): The name for the new campaign. Length
+                limit: 512 characters. Emojis are not supported. Each word in Chinese or
+                Japanese counts as two characters, while each letter in English counts
+                as one character.
+            budget (float, optional): The budget for the new campaign or the budget
+                limit for all ad groups under the new campaign.When `budget_optimize_on`
+                of the source campaign is `true`, this field represents the fixed budget
+                or initial budget for the ne...
+            schedule_type (str, optional): Specify this field only when you want to
+                set the same schedule for all ad groups in the new campaign.; If you
+                want to use schedules of the source ad groups in the new campaign, leave
+                this field unspecified.; Schedule typ...
+            schedule_start_time (str, optional): Required when `schedule_type` is
+                passed. Schedule start time (UTC+0) for all new ad groups, in the format
+                of `YYYY-MM-DD HH:MM:SS`.
+            schedule_end_time (str, optional): Required when `schedule_type` is
+                `SCHEDULE_START_END`.; Not supported when `schedule_type` is
+                `SCHEDULE_FROM_NOW`.; Schedule end time (UTC+0) for all new ad groups,
+                in the format of `YYYY-MM-DD HH:MM:SS`.
+            dayparting (str, optional): Specify this field only when you want to set
+                the same ad delivery arrangement for all ad groups in the new campaign.;
+                If you want to use the same ad delivery arrangements of the source ad
+                groups in the new campaign, leav...
+            deep_copy_mode (str, optional): The copying mode determining how you
+                create ad groups and ads (asset groups) in the new campaign. Enum
+                values:`DEFAULT`: The default copy mode.
+            adgroup_list (List[Dict[str, Any]], optional): When `deep_copy_mode` is
+                set to `DEFAULT` or not passed, this field is ignored.; When
+                `deep_copy_mode` is set to `CUSTOM`, this field is required.; The
+                customized settings for ad groups in the new campaign. Max size: 10.
+            idempotency_key (str, optional): A retry with the same key within 10
+                minutes answers 409 instead of applying it twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCopySmartPlusCampaign", params, campaign_id=campaign_id)
+
+    def delete_tiktok_ads_smart_plus_campaign(self, campaign_id: str, confirm: bool, **params) -> Dict:
+        """Delete an Upgraded Smart+ campaign.
+
+        Sets the campaign to `DELETE`. Deleting cannot be undone: send `confirm: true`.
+
+        ``POST /api/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}/delete``
+
+        Args:
+            campaign_id: Upgraded Smart+ campaign id.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            confirm: Must be `true`: this cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteSmartPlusCampaign", params, campaign_id=campaign_id, confirm=confirm)
+
+    def pause_tiktok_ads_smart_plus_campaign(self, campaign_id: str, **params) -> Dict:
+        """Pause an Upgraded Smart+ campaign.
+
+        Sets the campaign to `DISABLE`.
+
+        ``POST /api/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}/pause``
+
+        Args:
+            campaign_id: Upgraded Smart+ campaign id.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            postback_window_mode (str, optional): Dedicated (iOS 14) campaigns only:
+                SKAN 4.0 postback to secure (`POSTBACK_WINDOW_MODE1` ...).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsPauseSmartPlusCampaign", params, campaign_id=campaign_id)
+
+    def resume_tiktok_ads_smart_plus_campaign(self, campaign_id: str, **params) -> Dict:
+        """Resume an Upgraded Smart+ campaign.
+
+        Sets the campaign to `ENABLE`.
+
+        ``POST /api/uploadposts/ads/tiktok/smart-plus/campaigns/{campaign_id}/resume``
+
+        Args:
+            campaign_id: Upgraded Smart+ campaign id.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsResumeSmartPlusCampaign", params, campaign_id=campaign_id)
+
+    def get_tiktok_ads_smart_plus_copy_task(self, task_id: str, **params) -> Dict:
+        """Get an Upgraded Smart+ campaign copy task.
+
+        Status and result of a campaign copy (`task_status`, `task_info`,
+        `task_result`).
+
+        ``GET /api/uploadposts/ads/tiktok/smart-plus/copy-tasks/{task_id}``
+
+        Args:
+            task_id: Copy task id.
+            advertiser_id (str, optional): Connected TikTok ad account (also
+                accepted in the JSON body of writes).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetSmartPlusCopyTask", params, task_id=task_id)
+
+    def get_tiktok_ads_smart_plus_quota(self, **params) -> Dict:
+        """Get the Upgraded Smart+ campaign quota.
+
+        How many enabled Upgraded Smart+ campaigns the ad account may have
+        (`total_quota`, `used_quota`, `available_quota`, `used_campaign_ids`). Paused
+        campaigns do not use quota.
+
+        ``GET /api/uploadposts/ads/tiktok/smart-plus/quota``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account (also
+                accepted in the JSON body of writes).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetSmartPlusQuota", params)
+
+    def list_tiktok_ads_smart_plus_recommended_creatives(self, adgroup_id: str, channel_type: str, **params) -> Dict:
+        """Recommended creatives for an Upgraded Smart+ ad group.
+
+        Creatives TikTok recommends for an ad group (`channel_type`: your own content,
+        creator content or auto-generated), with cursor pagination.
+
+        ``GET /api/uploadposts/ads/tiktok/smart-plus/recommended-creatives``
+
+        Args:
+            adgroup_id: The ID of an Upgraded Smart+ Ad Group. To retrieve existing
+                Upgraded Smart+ Ad Groups within an ad account, use
+                /smart_plus/adgroup/get/.
+            channel_type: The category of recommended creatives you want to
+                retrieve. Enum values:`OWN_CONTENT`: Your own content.
+            ad_configuration (str, optional): The ad-level creative configuration.
+                JSON-encoded in the query string.
+            landing_page_url_list (str, optional): A list of landing page URLs. Size
+                range: 0-1. JSON-encoded in the query string.
+            page_id_list (str, optional): A list of page IDs. Size range: 0-3.To
+                obtain pages within your ad account, use /page/get/.; To create instant
+                pages, use Instant Page Editor SDK.; JSON-encoded in the query string.
+            need_preview_info (bool, optional): Whether to return creative details
+                for previews. Supported values: `true`, `false`. Default value: `false`.
+            cursor (str, optional): Cursor for pagination. If the response parameter
+                `has_more` is `true`, pass the returned `cursor` in this parameter in
+                the subsequent request to receive the next page of results.
+            count (float, optional): The maximum number of recommended creatives to
+                return for each page. Value range: 1-100.
+            advertiser_id (str, optional): Connected TikTok ad account (also
+                accepted in the JSON body of writes).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListSmartPlusRecommendedCreatives", params, adgroup_id=adgroup_id, channel_type=channel_type)
+
+    def list_tiktok_ads_smart_plus_value_rule_sets(self, **params) -> Dict:
+        """List value rule sets.
+
+        Value rule sets of the ad account (bid adjustments by audience value used by
+        Upgraded Smart+ ad groups through `value_rule_set_id`).
+
+        ``GET /api/uploadposts/ads/tiktok/smart-plus/value-rules``
+
+        Args:
+            with_rules (bool, optional): Whether to return rule details (the object
+                array `rules`) in the response. Supported values: `true`, `false`.
+                Default value: `false`.
+            value_rule_set_ids (str, optional): A list of rule set IDs to filter the
+                results by. No max size. JSON-encoded in the query string.
+            advertiser_id (str, optional): Connected TikTok ad account (also
+                accepted in the JSON body of writes).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListSmartPlusValueRuleSets", params)
+
+    def save_tiktok_ads_smart_plus_value_rule_set(self, operation_type: str, value_rule_set: Dict[str, Any], **params) -> Dict:
+        """Create, update or delete a value rule set.
+
+        `operation_type` `CREATE` (answers 201), `UPDATE` or `DELETE` (needs `confirm:
+        true`).
+
+        ``POST /api/uploadposts/ads/tiktok/smart-plus/value-rules``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            operation_type: Operation type. Enum values:`CREATE`: To create a new
+                rule set.; `UPDATE`: To update an existing rule set.; `DELETE`: To
+                delete an existing rule set.;
+            value_rule_set: Details of the rule set.
+            idempotency_key (str, optional): A retry with the same key within 10
+                minutes answers 409 instead of applying it twice.
+            confirm (bool, optional): Must be `true` with `operation_type: DELETE`:
+                deleting cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsSaveSmartPlusValueRuleSet", params, operation_type=operation_type, value_rule_set=value_rule_set)
+
+    def unbind_tiktok_ads_spark_post(self, item_id: str, **params) -> Dict:
+        """Unbind a TikTok Spark Ads post.
+
+        Removes an authorized post (expired or revoked authorization) from the ad
+        account's Spark Ads posts (`/tt_video/unbind/`). Cannot be undone: send
+        `confirm: true`. TikTok's parameters go unchanged (same names and nesting); the
+        ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738376509936641
+
+        ``POST /api/uploadposts/ads/tiktok/spark/posts/unbind``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            item_id
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUnbindSparkPost", params, item_id=item_id)
+
+    def create_tiktok_ads_split_test(self, start_time: str, end_time: str, **params) -> Dict:
+        """Create a TikTok split test.
+
+        Creates a Super Split Test between ad groups or campaigns
+        (`/split_test/create/`). TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1742666471475201
+
+        ``POST /api/uploadposts/ads/tiktok/split-tests``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            split_test_level (str, optional)
+            object_ids (List[str], optional)
+            cells (List[Dict[str, Any]], optional)
+            test_variable (str, optional)
+            key_metric (str, optional)
+            budget (float, optional)
+            start_time
+            end_time
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateSplitTest", params, start_time=start_time, end_time=end_time)
+
+    def update_tiktok_ads_split_test(self, split_test_id: str, start_time: str, end_time: str, **params) -> Dict:
+        """Update the schedule of a TikTok split test.
+
+        Changes the start and end time of a split test (`/split_test/update/`). TikTok's
+        parameters go unchanged (same names and nesting); the ad account is added by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1742666501911553
+
+        ``PATCH /api/uploadposts/ads/tiktok/split-tests/{split_test_id}``
+
+        Args:
+            split_test_id: TikTok `split_test_group_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            start_time
+            end_time
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateSplitTest", params, split_test_id=split_test_id, start_time=start_time, end_time=end_time)
+
+    def end_tiktok_ads_split_test(self, split_test_id: str, **params) -> Dict:
+        """End a TikTok split test.
+
+        Ends a split test now (`/split_test/end/`). Cannot be undone: send `confirm:
+        true`. TikTok's parameters go unchanged (same names and nesting); the ad account
+        is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1742666522399746
+
+        ``POST /api/uploadposts/ads/tiktok/split-tests/{split_test_id}/end``
+
+        Args:
+            split_test_id: TikTok `split_test_group_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsEndSplitTest", params, split_test_id=split_test_id)
+
+    def promote_tiktok_ads_split_test(self, split_test_id: str, winning_object_id: str, **params) -> Dict:
+        """Promote the winner of a TikTok split test.
+
+        Keeps delivering the winning ad group or campaign of a finished split test
+        (`/split_test/promote/`). It commits ad spend: it needs `confirm: true` and is
+        switched off in Upload-Post for now (`403 tiktok_ads_spend_ops_disabled`).
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1742666543736834
+
+        ``POST /api/uploadposts/ads/tiktok/split-tests/{split_test_id}/promote``
+
+        Args:
+            split_test_id: TikTok `split_test_group_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            winning_object_id
+            confirm (bool, optional): Must be `true`: the operation commits or moves
+                money.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsPromoteSplitTest", params, split_test_id=split_test_id, winning_object_id=winning_object_id)
+
+    def get_tiktok_ads_split_test_results(self, split_test_id: str, **params) -> Dict:
+        """Results of a TikTok split test.
+
+        Status, cells, key metric and statistical significance of a split test
+        (`/split_test/result/get/`). TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1742666557045761
+
+        ``GET /api/uploadposts/ads/tiktok/split-tests/{split_test_id}/results``
+
+        Args:
+            split_test_id: TikTok `split_test_group_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetSplitTestResults", params, split_test_id=split_test_id)
+
+    def get_tiktok_ads_url_validation(self, url: str, **params) -> Dict:
+        """Validate a URL.
+
+        TikTok's verification of a landing page or deep link URL. Maps to TikTok's
+        `/tool/url_validate/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1774487686007810)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/url-validation``
+
+        Args:
+            url: TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsUrlValidation", params, url=url)
+
+    def get_tiktok_ads_vbo_status(self, objective_type: str, promotion_type: str, placements: str, **params) -> Dict:
+        """Value-Based Optimization eligibility.
+
+        Whether Value-Based Optimization is available for the given settings, and its
+        minimums. Maps to TikTok's `/tool/vbo_status/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1770016073586753)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/vbo-status``
+
+        Args:
+            objective_type: TikTok parameter.
+            app_promotion_type (str, optional): TikTok parameter.
+            campaign_type (str, optional): TikTok parameter.
+            is_advanced_dedicated_campaign (bool, optional): TikTok parameter.
+            disable_skan_campaign (bool, optional): TikTok parameter.
+            bid_align_type (str, optional): TikTok parameter.
+            promotion_type: TikTok parameter.
+            placements: TikTok parameter, as JSON (e.g. `["1","2"]` /
+                `{"key":"value"}`).
+            ios14_quota_type (str, optional): TikTok parameter.
+            campaign_app_profile_page_state (str, optional): TikTok parameter.
+            pixel_id (str, optional): TikTok parameter.
+            app_id (str, optional): TikTok parameter.
+            optimization_event (str, optional): TikTok parameter.
+            store_id (str, optional): TikTok parameter.
+            is_smart_performance_campaign (bool, optional): TikTok parameter.
+            campaign_automation_type (str, optional): TikTok parameter.
+            budget_optimize_on (bool, optional): TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsVboStatus", params, objective_type=objective_type, promotion_type=promotion_type, placements=placements)
+
+    def apply_tiktok_ads_audience(self, custom_audience_id: str, adgroup_ids: List[str], action_mode: str, **params) -> Dict:
+        """Apply a TikTok audience to ad groups.
+
+        Includes or excludes an audience in ad groups (`action_mode`)
+        (`/dmp/custom_audience/apply/`). TikTok's parameters go unchanged (same names
+        and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1758615097524225
+
+        ``POST /api/uploadposts/ads/tiktok/audiences/apply``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            custom_audience_id
+            adgroup_ids
+            action_mode
+            usage_mode (str, optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsApplyAudience", params, custom_audience_id=custom_audience_id, adgroup_ids=adgroup_ids, action_mode=action_mode)
+
+    def get_tiktok_ads_audience_apply_log(self, custom_audience_ids: str, **params) -> Dict:
+        """Get the application log of TikTok audiences.
+
+        Ad groups the audiences were applied to (`/dmp/custom_audience/apply/log/`).
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1758615737388033
+
+        ``GET /api/uploadposts/ads/tiktok/audiences/apply-log``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            custom_audience_ids: TikTok parameter (string[]), JSON-encoded.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            timezone (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetAudienceApplyLog", params, custom_audience_ids=custom_audience_ids)
+
+    def get_tiktok_ads_audience_insights(self, dimensions: List[str], **params) -> Dict:
+        """Get TikTok audience insights.
+
+        Demographics of a potential audience by `dimensions`
+        (`/audience/insight/info/`). Changes nothing; never cached. TikTok's parameters
+        go unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1797016593782785
+
+        ``POST /api/uploadposts/ads/tiktok/audiences/insights``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            custom_audience_id (str, optional)
+            locations (List[Dict[str, Any]], optional)
+            dimensions
+            selected_audience (Dict[str, Any], optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetAudienceInsights", params, dimensions=dimensions)
+
+    def get_tiktok_ads_audience_overlap(self, benchmark_custom_audience_id: str, **params) -> Dict:
+        """Get the overlap of TikTok audiences.
+
+        Overlap between a benchmark audience and others (`/audience/insight/overlap/`).
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1797023590780930
+
+        ``GET /api/uploadposts/ads/tiktok/audiences/overlap``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            benchmark_custom_audience_id: TikTok parameter.
+            comparison_custom_audience_ids (str, optional): TikTok parameter
+                (string[]), JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetAudienceOverlap", params, benchmark_custom_audience_id=benchmark_custom_audience_id)
+
+    def create_tiktok_ads_rule_audience(self, custom_audience_name: str, audience_type: str, rule_spec: Dict[str, Any], **params) -> Dict:
+        """Create a TikTok audience by rule.
+
+        Creates an engagement, app activity, website traffic, lead or shop audience from
+        a rule (`/dmp/custom_audience/rule/create/`). TikTok's parameters go unchanged
+        (same names and nesting); the ad account is added by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1739940509849601
+
+        ``POST /api/uploadposts/ads/tiktok/audiences/rule``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            custom_audience_name
+            audience_type
+            audience_sub_type (str, optional)
+            retention_in_days (int, optional)
+            is_auto_refresh (bool, optional)
+            identity_id (str, optional)
+            identity_type (str, optional)
+            identity_authorized_bc_id (str, optional)
+            rule_spec
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateRuleAudience", params, custom_audience_name=custom_audience_name, audience_type=audience_type, rule_spec=rule_spec)
+
+    def segment_tiktok_ads_audience(self, **params) -> Dict:
+        """Create or delete a TikTok audience segment.
+
+        Streaming API (allow-listed by TikTok) audience segment (`/segment/audience/`):
+        `action: create` (default) answers 201 with `audience_id`; `action: delete` +
+        `delete_audience_id` needs `confirm: true` and answers 200. TikTok's parameters
+        go unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739940583739393
+
+        ``POST /api/uploadposts/ads/tiktok/audiences/segments``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            action (str, optional)
+            custom_audience_name (str, optional)
+            delete_audience_id (str, optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            confirm (bool, optional): Must be `true` with `action: delete` (deleting
+                a segment cannot be undone).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsSegmentAudience", params)
+
+    def map_tiktok_ads_audience_segments(self, id_schema: List[str], batch_data: List[List[Dict[str, Any]]], **params) -> Dict:
+        """Add or remove TikTok audience segment mappings.
+
+        Adds or removes users or devices in Streaming API segments
+        (`/segment/mapping/`). Each `batch_data[][].id` is normalised and hashed by
+        Upload-Post for the `id_schema` of its position (`EMAIL_SHA256`, `PHONE_SHA256`
+        in E.164, `IDFA_SHA256` / `IDFA_MD5` uppercase, `AAID_SHA256` / `AAID_MD5`
+        lowercase); values already hashed pass through and an id that cannot be
+        normalised is dropped (sent as `{}`). Never stored or logged. `advertiser_ids`
+        defaults to the resolved ad account. TikTok's parameters go unchanged (same
+        names and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739940585975809
+
+        ``POST /api/uploadposts/ads/tiktok/audiences/segments/mappings``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            action (str, optional)
+            id_schema
+            batch_data
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsMapAudienceSegments", params, id_schema=id_schema, batch_data=batch_data)
+
+    def get_tiktok_ads_audience(self, custom_audience_id: str, **params) -> Dict:
+        """Get a TikTok audience.
+
+        Details of a custom audience (`/dmp/custom_audience/get/`, the first item of
+        TikTok's `list`; 404 when TikTok returns none). TikTok's parameters go unchanged
+        (same names and nesting); the ad account is added by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1739940507792385
+
+        ``GET /api/uploadposts/ads/tiktok/audiences/{custom_audience_id}``
+
+        Args:
+            custom_audience_id: TikTok `custom_audience_ids`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            history_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetAudience", params, custom_audience_id=custom_audience_id)
+
+    def update_tiktok_ads_audience(self, custom_audience_id: str, **params) -> Dict:
+        """Update a TikTok audience.
+
+        Renames an audience, changes its sub type, or changes the file of a Customer
+        File audience (`/dmp/custom_audience/update/`). Send `identifiers` +
+        `identifier_type` (emails, or phones in E.164; in clear or already SHA-256):
+        Upload-Post normalises and SHA-256 hashes them, uploads the file
+        (`/dmp/custom_audience/file/upload/`) and adds its path to `file_paths` with
+        TikTok's `action` (`APPEND` by default, `REMOVE`, `REPLACE`). Identifiers are
+        never stored or logged. TikTok allows 24 updates per audience per day and one
+        `REPLACE`. TikTok's parameters go unchanged (same names and nesting); the ad
+        account is added by Upload-Post.
+
+        ``PATCH /api/uploadposts/ads/tiktok/audiences/{custom_audience_id}``
+
+        Args:
+            custom_audience_id: TikTok `custom_audience_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            custom_audience_name (str, optional)
+            audience_sub_type (str, optional)
+            file_paths (List[str], optional)
+            action (str, optional)
+            identifiers (List[str], optional): Emails or phones (E.164) in clear or
+                SHA-256; hashed by Upload-Post.
+            identifier_type (str, optional): Required with `identifiers`.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateAudience", params, custom_audience_id=custom_audience_id)
+
+    def refresh_tiktok_ads_lookalike_audience(self, custom_audience_id: str, **params) -> Dict:
+        """Refresh a TikTok lookalike audience.
+
+        Refreshes a lookalike audience (`/dmp/custom_audience/lookalike/update/`).
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1758616888158209
+
+        ``POST /api/uploadposts/ads/tiktok/audiences/{custom_audience_id}/refresh``
+
+        Args:
+            custom_audience_id: TikTok `custom_audience_ids`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsRefreshLookalikeAudience", params, custom_audience_id=custom_audience_id)
+
+    def share_tiktok_ads_audience(self, custom_audience_id: str, shared_advertiser_ids: List[str], **params) -> Dict:
+        """Share a TikTok audience.
+
+        Shares an audience with other ad accounts (`shared_advertiser_ids`)
+        (`/dmp/custom_audience/share/`). TikTok's parameters go unchanged (same names
+        and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740245803888706
+
+        ``POST /api/uploadposts/ads/tiktok/audiences/{custom_audience_id}/share``
+
+        Args:
+            custom_audience_id: TikTok `custom_audience_ids`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            shared_advertiser_ids
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsShareAudience", params, custom_audience_id=custom_audience_id, shared_advertiser_ids=shared_advertiser_ids)
+
+    def get_tiktok_ads_audience_share_log(self, custom_audience_id: str, **params) -> Dict:
+        """Get the sharing log of a TikTok audience.
+
+        Ad accounts the audience is shared with (`/dmp/custom_audience/share/log/`).
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740245827044354
+
+        ``GET /api/uploadposts/ads/tiktok/audiences/{custom_audience_id}/share-log``
+
+        Args:
+            custom_audience_id: TikTok `custom_audience_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetAudienceShareLog", params, custom_audience_id=custom_audience_id)
+
+    def cancel_tiktok_ads_audience_sharing(self, custom_audience_id: str, shared_advertiser_id: str, **params) -> Dict:
+        """Stop sharing a TikTok audience.
+
+        Stops sharing an audience with an ad account
+        (`/dmp/custom_audience/share/cancel/`). Cannot be undone: send `confirm: true`.
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740245829978113
+
+        ``POST /api/uploadposts/ads/tiktok/audiences/{custom_audience_id}/share/cancel``
+
+        Args:
+            custom_audience_id: TikTok `custom_audience_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            shared_advertiser_id
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCancelAudienceSharing", params, custom_audience_id=custom_audience_id, shared_advertiser_id=shared_advertiser_id)
+
+    def suggest_tiktok_ads_bid(self, objective_type: str, location_ids: List[str], **params) -> Dict:
+        """Get a suggested TikTok bid.
+
+        Suggested bid for an objective and locations (`/tool/bid/recommend/`). Changes
+        nothing; never cached. TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1737107845597186
+
+        ``POST /api/uploadposts/ads/tiktok/bids/suggestion``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            campaign_id (str, optional)
+            objective_type
+            location_ids
+            external_action (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsSuggestBid", params, objective_type=objective_type, location_ids=location_ids)
+
+    def list_tiktok_ads_catalogs(self, bc_id: str, **params) -> Dict:
+        """List TikTok catalogs.
+
+        Catalogs of a Business Center (`/catalog/get/`). The Business Center (`bc_id`,
+        required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1740315452868610
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            catalog_id (str, optional): TikTok parameter.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListCatalogs", params, bc_id=bc_id)
+
+    def create_tiktok_ads_catalog(self, bc_id: str, name: str, catalog_type: str, catalog_conf: Dict[str, Any], **params) -> Dict:
+        """Create a TikTok catalog.
+
+        Creates a catalog in a Business Center (`/catalog/create/`). The Business Center
+        (`bc_id`, required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1740306481704961
+
+        ``POST /api/uploadposts/ads/tiktok/catalogs``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            name
+            catalog_type
+            catalog_conf
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateCatalog", params, bc_id=bc_id, name=name, catalog_type=catalog_type, catalog_conf=catalog_conf)
+
+    def get_tiktok_ads_catalog_available_regions(self, bc_id: str, **params) -> Dict:
+        """Regions available for TikTok catalogs.
+
+        Regions where catalogs of the Business Center can be used
+        (`/catalog/available_country/get/`). The Business Center (`bc_id`, required)
+        must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1740491257516034
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/available-regions``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCatalogAvailableRegions", params, bc_id=bc_id)
+
+    def get_tiktok_ads_catalog_locations_currencies(self, **params) -> Dict:
+        """Locations and currencies of TikTok catalogs.
+
+        Locations supported by the Catalog Management API and the currencies of each
+        (`/catalog/location_currency/get/`). No `bc_id` needed. TikTok's parameters go
+        unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740491571747841
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/locations-currencies``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCatalogLocationsCurrencies", params)
+
+    def get_tiktok_ads_catalog(self, catalog_id: str, bc_id: str, **params) -> Dict:
+        """Get a TikTok catalog.
+
+        One catalog (`/catalog/get/` with `catalog_id`; 404 when TikTok lists none). The
+        Business Center (`bc_id`, required) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's parameters
+        go unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740315452868610
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCatalog", params, catalog_id=catalog_id, bc_id=bc_id)
+
+    def update_tiktok_ads_catalog(self, catalog_id: str, bc_id: str, name: str, **params) -> Dict:
+        """Rename a TikTok catalog.
+
+        Changes the name of a catalog (`/catalog/update/`). The Business Center
+        (`bc_id`, required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1740306544966657
+
+        ``PATCH /api/uploadposts/ads/tiktok/catalogs/{catalog_id}``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            name
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateCatalog", params, catalog_id=catalog_id, bc_id=bc_id, name=name)
+
+    def delete_tiktok_ads_catalog(self, catalog_id: str, bc_id: str, **params) -> Dict:
+        """Delete a TikTok catalog.
+
+        Deletes a catalog (`/catalog/delete/`). Cannot be undone: send `confirm: true`.
+        The Business Center (`bc_id`, required) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's parameters
+        go unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740310064588801
+
+        ``POST /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/delete``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteCatalog", params, catalog_id=catalog_id, bc_id=bc_id)
+
+    def get_tiktok_ads_catalog_diagnostics(self, catalog_id: str, bc_id: str, **params) -> Dict:
+        """Product diagnostics of a TikTok catalog.
+
+        Product issues of a catalog (`/diagnostic/catalog/`; `filtering` JSON-encoded).
+        The Business Center (`bc_id`, required) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's parameters
+        go unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1771117232728066
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/diagnostics``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            feed_id (str, optional): TikTok parameter.
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            lang (str, optional): TikTok parameter.
+            page (int, optional): TikTok parameter.
+            page_size (int, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCatalogDiagnostics", params, catalog_id=catalog_id, bc_id=bc_id)
+
+    def create_tiktok_ads_catalog_diagnostic_task(self, catalog_id: str, bc_id: str, **params) -> Dict:
+        """Create a TikTok catalog diagnostics download task.
+
+        Starts an asynchronous file of the catalog's product issues
+        (`/diagnostic/catalog/product/task/create/`). Changes nothing in the catalog.
+        The Business Center (`bc_id`, required) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's parameters
+        go unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1771117279175682
+
+        ``POST /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/diagnostics/tasks``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            feed_id (str, optional)
+            lang (str, optional)
+            issue_id (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateCatalogDiagnosticTask", params, catalog_id=catalog_id, bc_id=bc_id)
+
+    def get_tiktok_ads_catalog_diagnostic_task(self, catalog_id: str, task_id: str, bc_id: str, **params) -> Dict:
+        """Status of a TikTok catalog diagnostics task.
+
+        Status of a diagnostics task and, when done, `task.diagnostic_file_url`
+        (`/diagnostic/catalog/product/task/get/`). The Business Center (`bc_id`,
+        required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1771117294731266
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/diagnostics/tasks/{task_id}``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            task_id: TikTok `task_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCatalogDiagnosticTask", params, catalog_id=catalog_id, task_id=task_id, bc_id=bc_id)
+
+    def list_tiktok_ads_catalog_event_sources(self, catalog_id: str, bc_id: str, **params) -> Dict:
+        """Event sources bound to a TikTok catalog.
+
+        Pixels and apps bound to a catalog (`/catalog/eventsource_bind/get/`). The
+        Business Center (`bc_id`, required) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's parameters
+        go unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740492531343362
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListCatalogEventSources", params, catalog_id=catalog_id, bc_id=bc_id)
+
+    def bind_tiktok_ads_catalog_event_source(self, catalog_id: str, bc_id: str, advertiser_id: str, **params) -> Dict:
+        """Bind an event source to a TikTok catalog.
+
+        Binds a pixel (`pixel_code`) or app (`app_id`) of the ad account
+        (`advertiser_id`) to a catalog (`/catalog/eventsource/bind/`). The Business
+        Center (`bc_id`, required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1740492491200513
+
+        ``POST /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources/bind``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id: Connected TikTok ad account. Without it: the
+                `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            app_id (str, optional)
+            pixel_code (str, optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsBindCatalogEventSource", params, catalog_id=catalog_id, bc_id=bc_id, advertiser_id=advertiser_id)
+
+    def get_tiktok_ads_catalog_event_source_issues(self, catalog_id: str, bc_id: str, event_source_type: str, **params) -> Dict:
+        """Event source issues of a TikTok catalog.
+
+        Diagnostic issues of a catalog's pixel or app events
+        (`/diagnostic/catalog/eventsource/issue/`; `time_range` JSON-encoded). The
+        Business Center (`bc_id`, required) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's parameters
+        go unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1780799405041665
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources/issues``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            event_source_type: TikTok parameter.
+            app_id (str, optional): TikTok parameter.
+            pixel_code (str, optional): TikTok parameter.
+            event_type (str, optional): TikTok parameter.
+            time_range (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCatalogEventSourceIssues", params, catalog_id=catalog_id, bc_id=bc_id, event_source_type=event_source_type)
+
+    def get_tiktok_ads_catalog_event_source_metrics(self, catalog_id: str, bc_id: str, event_source_type: str, **params) -> Dict:
+        """Event trends and match rate of a TikTok catalog.
+
+        Event trends and match rate of a catalog's pixel or app
+        (`/diagnostic/catalog/eventsource/metric/`; `time_range` JSON-encoded). The
+        Business Center (`bc_id`, required) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's parameters
+        go unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1780802101608450
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources/metrics``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            event_source_type: TikTok parameter.
+            app_id (str, optional): TikTok parameter.
+            pixel_code (str, optional): TikTok parameter.
+            event_type (str, optional): TikTok parameter.
+            time_range (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCatalogEventSourceMetrics", params, catalog_id=catalog_id, bc_id=bc_id, event_source_type=event_source_type)
+
+    def unbind_tiktok_ads_catalog_event_source(self, catalog_id: str, bc_id: str, advertiser_id: str, **params) -> Dict:
+        """Unbind an event source from a TikTok catalog.
+
+        Unbinds a pixel or app from a catalog (`/catalog/eventsource/unbind/`); catalog
+        ads stop getting its signals: send `confirm: true`. The Business Center
+        (`bc_id`, required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1740492512449538
+
+        ``POST /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/event-sources/unbind``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id: Connected TikTok ad account. Without it: the
+                `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            app_id (str, optional)
+            pixel_code (str, optional)
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUnbindCatalogEventSource", params, catalog_id=catalog_id, bc_id=bc_id, advertiser_id=advertiser_id)
+
+    def list_tiktok_ads_catalog_feeds(self, catalog_id: str, bc_id: str, **params) -> Dict:
+        """List the feeds of a TikTok catalog.
+
+        Feeds of a catalog (`/catalog/feed/get/`). The Business Center (`bc_id`,
+        required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1740665183073281
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            feed_id (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListCatalogFeeds", params, catalog_id=catalog_id, bc_id=bc_id)
+
+    def create_tiktok_ads_catalog_feed(self, catalog_id: str, bc_id: str, feed_name: str, update_mode: str, **params) -> Dict:
+        """Create a TikTok catalog feed.
+
+        Creates a scheduled feed that imports products from a file URL
+        (`/catalog/feed/create/`). The Business Center (`bc_id`, required) must be
+        reachable with this TikTok connection (`403 tiktok_ads_permission_denied`
+        otherwise). TikTok's parameters go unchanged (same names and nesting); the
+        account parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740665161957377
+
+        ``POST /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            feed_name
+            update_mode
+            feed_type (str, optional)
+            schedule_param (Dict[str, Any], optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateCatalogFeed", params, catalog_id=catalog_id, bc_id=bc_id, feed_name=feed_name, update_mode=update_mode)
+
+    def get_tiktok_ads_catalog_feed(self, catalog_id: str, feed_id: str, bc_id: str, **params) -> Dict:
+        """Get a TikTok catalog feed.
+
+        One feed (`/catalog/feed/get/` with `feed_id`; 404 when TikTok lists none). The
+        Business Center (`bc_id`, required) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's parameters
+        go unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740665183073281
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            feed_id: TikTok `feed_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCatalogFeed", params, catalog_id=catalog_id, feed_id=feed_id, bc_id=bc_id)
+
+    def update_tiktok_ads_catalog_feed(self, catalog_id: str, feed_id: str, bc_id: str, update_mode: str, **params) -> Dict:
+        """Update a TikTok catalog feed.
+
+        Updates the update mode and schedule of a feed (`/catalog/feed/update/`). The
+        Business Center (`bc_id`, required) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's parameters
+        go unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740665197662210
+
+        ``PATCH /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            feed_id: TikTok `feed_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            update_mode
+            schedule_param (Dict[str, Any], optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateCatalogFeed", params, catalog_id=catalog_id, feed_id=feed_id, bc_id=bc_id, update_mode=update_mode)
+
+    def delete_tiktok_ads_catalog_feed(self, catalog_id: str, feed_id: str, bc_id: str, **params) -> Dict:
+        """Delete a TikTok catalog feed.
+
+        Deletes a feed (`/catalog/feed/delete/`). Cannot be undone: send `confirm:
+        true`. The Business Center (`bc_id`, required) must be reachable with this
+        TikTok connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's
+        parameters go unchanged (same names and nesting); the account parameters are
+        checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740665210863617
+
+        ``POST /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}/delete``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            feed_id: TikTok `feed_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteCatalogFeed", params, catalog_id=catalog_id, feed_id=feed_id, bc_id=bc_id)
+
+    def get_tiktok_ads_catalog_feed_log(self, catalog_id: str, feed_id: str, bc_id: str, **params) -> Dict:
+        """Log of a TikTok catalog feed.
+
+        Import history of a feed (`/catalog/feed/log/`). The Business Center (`bc_id`,
+        required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1740665225631810
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}/log``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            feed_id: TikTok `feed_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCatalogFeedLog", params, catalog_id=catalog_id, feed_id=feed_id, bc_id=bc_id)
+
+    def switch_tiktok_ads_catalog_feed_schedule(self, catalog_id: str, feed_id: str, bc_id: str, status: str, **params) -> Dict:
+        """Turn the schedule of a TikTok catalog feed on or off.
+
+        Turns the scheduled imports of a feed on or off (`/catalog/feed/switch/`,
+        `status` `ON`/`OFF`). The Business Center (`bc_id`, required) must be reachable
+        with this TikTok connection (`403 tiktok_ads_permission_denied` otherwise).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1750349624999937
+
+        ``POST /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/feeds/{feed_id}/schedule``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            feed_id: TikTok `feed_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            status
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsSwitchCatalogFeedSchedule", params, catalog_id=catalog_id, feed_id=feed_id, bc_id=bc_id, status=status)
+
+    def get_tiktok_ads_catalog_trending_categories(self, catalog_id: str, bc_id: str, **params) -> Dict:
+        """Trending TikTok catalog product categories.
+
+        Trending product categories of a catalog (`/catalog/insight/category/get/`;
+        `filtering` JSON-encoded). The Business Center (`bc_id`, required) must be
+        reachable with this TikTok connection (`403 tiktok_ads_permission_denied`
+        otherwise). TikTok's parameters go unchanged (same names and nesting); the
+        account parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1805640900563969
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/insights/categories``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCatalogTrendingCategories", params, catalog_id=catalog_id, bc_id=bc_id)
+
+    def get_tiktok_ads_catalog_insight_filters(self, catalog_id: str, bc_id: str, filter_type: str, **params) -> Dict:
+        """Filters for TikTok catalog product insights.
+
+        Brands, availabilities and categories to filter catalog product insights by
+        (`/catalog/insight/filter/get/`). The Business Center (`bc_id`, required) must
+        be reachable with this TikTok connection (`403 tiktok_ads_permission_denied`
+        otherwise). TikTok's parameters go unchanged (same names and nesting); the
+        account parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1805640864553985
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/insights/filters``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            filter_type: TikTok parameter.
+            page (int, optional): TikTok parameter.
+            page_size (int, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCatalogInsightFilters", params, catalog_id=catalog_id, bc_id=bc_id, filter_type=filter_type)
+
+    def get_tiktok_ads_catalog_trending_products(self, catalog_id: str, bc_id: str, **params) -> Dict:
+        """Trending TikTok catalog products.
+
+        Trending products of a catalog (`/catalog/insight/product/get/`; `filtering`
+        JSON-encoded). The Business Center (`bc_id`, required) must be reachable with
+        this TikTok connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's
+        parameters go unchanged (same names and nesting); the account parameters are
+        checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1805640886872066
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/insights/products``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCatalogTrendingProducts", params, catalog_id=catalog_id, bc_id=bc_id)
+
+    def get_tiktok_ads_catalog_lexicon(self, catalog_id: str, bc_id: str, **params) -> Dict:
+        """Lexicon of a TikTok catalog.
+
+        Fields (lexicon) of a catalog (`/catalog/lexicon/get/`). The Business Center
+        (`bc_id`, required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1740488375815169
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/lexicon``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCatalogLexicon", params, catalog_id=catalog_id, bc_id=bc_id)
+
+    def migrate_tiktok_ads_catalog(self, catalog_id: str, bc_id: str, advertiser_id: str, **params) -> Dict:
+        """Migrate a TikTok catalog to a Business Center.
+
+        Moves a catalog of an ad account (`advertiser_id`, a connected ad account) into
+        a Business Center (`/catalog/capitalize/`). Cannot be undone: send `confirm:
+        true`. The Business Center (`bc_id`, required) must be reachable with this
+        TikTok connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's
+        parameters go unchanged (same names and nesting); the account parameters are
+        checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740490222539778
+
+        ``POST /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/migrate``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id: Connected TikTok ad account. Without it: the
+                `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsMigrateCatalog", params, catalog_id=catalog_id, bc_id=bc_id, advertiser_id=advertiser_id)
+
+    def get_tiktok_ads_catalog_overview(self, catalog_id: str, bc_id: str, **params) -> Dict:
+        """Overview of a TikTok catalog.
+
+        Approved, rejected and processing product counts of a catalog
+        (`/catalog/overview/`). The Business Center (`bc_id`, required) must be
+        reachable with this TikTok connection (`403 tiktok_ads_permission_denied`
+        otherwise). TikTok's parameters go unchanged (same names and nesting); the
+        account parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740492470201345
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/overview``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCatalogOverview", params, catalog_id=catalog_id, bc_id=bc_id)
+
+    def list_tiktok_ads_catalog_products(self, catalog_id: str, bc_id: str, **params) -> Dict:
+        """List the products of a TikTok catalog.
+
+        Products of a catalog (`/catalog/product/get/`; list and object parameters
+        JSON-encoded). The Business Center (`bc_id`, required) must be reachable with
+        this TikTok connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's
+        parameters go unchanged (same names and nesting); the account parameters are
+        checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740564136678402
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/products``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            product_ids (str, optional): TikTok parameter (string[]), JSON-encoded.
+            sku_ids (str, optional): TikTok parameter (string[]), JSON-encoded.
+            series_ids (str, optional): TikTok parameter (string[]), JSON-encoded.
+            product_set_ids (str, optional): TikTok parameter (string[]),
+                JSON-encoded.
+            product_available_type (str, optional): TikTok parameter.
+            order (str, optional): TikTok parameter (object), JSON-encoded.
+            conditions (str, optional): TikTok parameter (object), JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListCatalogProducts", params, catalog_id=catalog_id, bc_id=bc_id)
+
+    def upload_tiktok_ads_catalog_products(self, catalog_id: str, bc_id: str, **params) -> Dict:
+        """Upload products to a TikTok catalog.
+
+        Uploads products asynchronously: `products` (JSON schema,
+        `/catalog/product/upload/`) or `file_url` (a CSV/XML file TikTok downloads,
+        `/catalog/product/file/`; it wins when both are sent). Follow the result with
+        `GET /uploadposts/ads/tiktok/catalogs/{catalog_id}/products/log?feed_log_id=`.
+        The Business Center (`bc_id`, required) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's parameters
+        go unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740497429681153,
+        https://business-api.tiktok.com/portal/docs?id=1740496787164161
+
+        ``POST /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/products``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            feed_id (str, optional)
+            products (List[Dict[str, Any]], optional)
+            file_url (str, optional)
+            update_mode (str, optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUploadCatalogProducts", params, catalog_id=catalog_id, bc_id=bc_id)
+
+    def update_tiktok_ads_catalog_products(self, catalog_id: str, bc_id: str, products: List[Dict[str, Any]], **params) -> Dict:
+        """Update products of a TikTok catalog.
+
+        Updates products asynchronously (`/catalog/product/update/`). The Business
+        Center (`bc_id`, required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1740562287852546
+
+        ``PATCH /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/products``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            feed_id (str, optional)
+            products
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateCatalogProducts", params, catalog_id=catalog_id, bc_id=bc_id, products=products)
+
+    def delete_tiktok_ads_catalog_products(self, catalog_id: str, bc_id: str, **params) -> Dict:
+        """Remove products from a TikTok catalog.
+
+        Removes products by id (`/catalog/product/delete/`). Cannot be undone: send
+        `confirm: true`. The Business Center (`bc_id`, required) must be reachable with
+        this TikTok connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's
+        parameters go unchanged (same names and nesting); the account parameters are
+        checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740562489236481
+
+        ``POST /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/products/delete``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            sku_ids (List[str], optional)
+            hotel_ids (List[str], optional)
+            flight_ids (List[str], optional)
+            destination_ids (List[str], optional)
+            vehicle_ids (List[str], optional)
+            series_ids (List[str], optional)
+            item_ids (List[str], optional)
+            listing_ids (List[str], optional)
+            feed_id (str, optional)
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteCatalogProducts", params, catalog_id=catalog_id, bc_id=bc_id)
+
+    def get_tiktok_ads_catalog_product_log(self, catalog_id: str, bc_id: str, feed_log_id: str, **params) -> Dict:
+        """Product handling log of a TikTok catalog.
+
+        Result of a product upload, update or removal (`/catalog/product/log/`,
+        `feed_log_id`). The Business Center (`bc_id`, required) must be reachable with
+        this TikTok connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's
+        parameters go unchanged (same names and nesting); the account parameters are
+        checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740570027173889
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/products/log``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            feed_log_id: TikTok parameter.
+            language (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCatalogProductLog", params, catalog_id=catalog_id, bc_id=bc_id, feed_log_id=feed_log_id)
+
+    def list_tiktok_ads_catalog_sets(self, catalog_id: str, bc_id: str, **params) -> Dict:
+        """List the product sets of a TikTok catalog.
+
+        Product sets of a catalog (`/catalog/set/get/`). The Business Center (`bc_id`,
+        required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1740570556295169
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            product_set_id (str, optional): TikTok parameter.
+            return_product_count (bool, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListCatalogSets", params, catalog_id=catalog_id, bc_id=bc_id)
+
+    def create_tiktok_ads_catalog_set(self, catalog_id: str, bc_id: str, product_set_name: str, **params) -> Dict:
+        """Create a TikTok product set.
+
+        Creates a product set by `conditions` (JSON, `/catalog/set/create/`) or by a CSV
+        of SKU ids (`multipart/form-data` with `file`, `/catalog/set/upload/`;
+        `file_signature`, the MD5 of the file, is computed by Upload-Post when missing).
+        The Business Center (`bc_id`, required) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's parameters
+        go unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740572891104257,
+        https://business-api.tiktok.com/portal/docs?id=1846770644217858
+
+        ``POST /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            product_set_name
+            conditions (Dict[str, Any], optional)
+            file_signature (str, optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            file (Any, optional): CSV of SKU ids (max 5,000 rows).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateCatalogSet", params, catalog_id=catalog_id, bc_id=bc_id, product_set_name=product_set_name)
+
+    def delete_tiktok_ads_catalog_sets(self, catalog_id: str, bc_id: str, product_set_ids: List[str], **params) -> Dict:
+        """Delete TikTok product sets.
+
+        Deletes product sets (`/catalog/set/delete/`). Cannot be undone: send `confirm:
+        true`. The Business Center (`bc_id`, required) must be reachable with this
+        TikTok connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's
+        parameters go unchanged (same names and nesting); the account parameters are
+        checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740573143966722
+
+        ``POST /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets/delete``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            product_set_ids
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteCatalogSets", params, catalog_id=catalog_id, bc_id=bc_id, product_set_ids=product_set_ids)
+
+    def update_tiktok_ads_catalog_set(self, catalog_id: str, set_id: str, bc_id: str, **params) -> Dict:
+        """Update a TikTok product set.
+
+        Changes the name or conditions of a product set (`/catalog/set/update/`). The
+        Business Center (`bc_id`, required) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's parameters
+        go unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740572974725122
+
+        ``PATCH /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets/{set_id}``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            set_id: TikTok `product_set_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            product_set_name (str, optional)
+            conditions (Dict[str, Any], optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateCatalogSet", params, catalog_id=catalog_id, set_id=set_id, bc_id=bc_id)
+
+    def list_tiktok_ads_catalog_set_products(self, catalog_id: str, set_id: str, bc_id: str, **params) -> Dict:
+        """Products in a TikTok product set.
+
+        Products of a product set (`/catalog/set/product/get/`). The Business Center
+        (`bc_id`, required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1740571478441986
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/sets/{set_id}/products``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            set_id: TikTok `product_set_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListCatalogSetProducts", params, catalog_id=catalog_id, set_id=set_id, bc_id=bc_id)
+
+    def list_tiktok_ads_catalog_video_packages(self, catalog_id: str, bc_id: str, **params) -> Dict:
+        """Video packages of a TikTok catalog.
+
+        Video packages of a catalog (`/catalog/video_package/get/`; TikTok deprecated
+        creating them: the template operations are reachable through the gateway). The
+        Business Center (`bc_id`, required) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's parameters
+        go unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740574099715073
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/video-packages``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            shopping_ads_video_package_id (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListCatalogVideoPackages", params, catalog_id=catalog_id, bc_id=bc_id)
+
+    def list_tiktok_ads_catalog_videos(self, catalog_id: str, bc_id: str, **params) -> Dict:
+        """List the videos of a TikTok catalog.
+
+        Videos uploaded to a catalog (`/catalog/video/get/`). The Business Center
+        (`bc_id`, required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1803655082498050
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/videos``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            catalog_video_ids (str, optional): TikTok parameter (string[]),
+                JSON-encoded.
+            page (int, optional): TikTok parameter.
+            page_size (int, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListCatalogVideos", params, catalog_id=catalog_id, bc_id=bc_id)
+
+    def upload_tiktok_ads_catalog_videos(self, catalog_id: str, bc_id: str, **params) -> Dict:
+        """Upload videos to a TikTok catalog.
+
+        Uploads catalog videos from a CSV file URL (`/catalog/video/file/`),
+        asynchronously. `advertiser_ids` = ad accounts to sync the videos to (when
+        omitted, the resolved ad account). The Business Center (`bc_id`, required) must
+        be reachable with this TikTok connection (`403 tiktok_ads_permission_denied`
+        otherwise). TikTok's parameters go unchanged (same names and nesting); the
+        account parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1803655037415489
+
+        ``POST /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/videos``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            file_url (str, optional)
+            advertiser_ids (List[str], optional)
+            video_name (str, optional)
+            video_link (str, optional)
+            sku_id_list (List[str], optional)
+            category (str, optional)
+            brand (str, optional)
+            creator (str, optional)
+            video_type (str, optional)
+            description (str, optional)
+            landing_page_url (str, optional)
+            custom_label_0 (str, optional)
+            custom_label_1 (str, optional)
+            custom_label_2 (str, optional)
+            custom_label_3 (str, optional)
+            custom_label_4 (str, optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUploadCatalogVideos", params, catalog_id=catalog_id, bc_id=bc_id)
+
+    def delete_tiktok_ads_catalog_videos(self, catalog_id: str, bc_id: str, catalog_video_ids: List[str], **params) -> Dict:
+        """Delete videos of a TikTok catalog.
+
+        Deletes catalog videos (`/catalog/video/delete/`). Cannot be undone: send
+        `confirm: true`. The Business Center (`bc_id`, required) must be reachable with
+        this TikTok connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's
+        parameters go unchanged (same names and nesting); the account parameters are
+        checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1803655103069185
+
+        ``POST /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/videos/delete``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID; it must be reachable with this connection.
+            catalog_video_ids
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteCatalogVideos", params, catalog_id=catalog_id, bc_id=bc_id, catalog_video_ids=catalog_video_ids)
+
+    def get_tiktok_ads_catalog_video_log(self, catalog_id: str, bc_id: str, feed_log_id: str, **params) -> Dict:
+        """Video handling log of a TikTok catalog.
+
+        Result of a catalog video upload (`/catalog/video/log/`, `feed_log_id`). The
+        Business Center (`bc_id`, required) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's parameters
+        go unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1803655061642242
+
+        ``GET /api/uploadposts/ads/tiktok/catalogs/{catalog_id}/videos/log``
+
+        Args:
+            catalog_id: TikTok `catalog_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            feed_log_id: TikTok parameter.
+            language (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetCatalogVideoLog", params, catalog_id=catalog_id, bc_id=bc_id, feed_log_id=feed_log_id)
+
+    def list_tiktok_ads_cta_recommendations(self, **params) -> Dict:
+        """Recommended CTAs.
+
+        Call-to-action recommendations for the given settings. Maps to TikTok's
+        `/creative/cta/recommend/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1739362202742785)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/creatives/cta-recommendations``
+
+        Args:
+            new_version (bool, optional): TikTok parameter.
+            asset_type (str, optional): TikTok parameter.
+            content_type (str, optional): TikTok parameter.
+            objective_type (str, optional): TikTok parameter.
+            promotion_type (str, optional): TikTok parameter.
+            language (str, optional): TikTok parameter.
+            app_id (str, optional): TikTok parameter.
+            placements (str, optional): TikTok parameter, as JSON (e.g. `["1","2"]`
+                / `{"key":"value"}`).
+            region_codes (str, optional): TikTok parameter, as JSON (e.g.
+                `["1","2"]` / `{"key":"value"}`).
+            optimization_goal (str, optional): TikTok parameter.
+            ad_texts (str, optional): TikTok parameter, as JSON (e.g. `["1","2"]` /
+                `{"key":"value"}`).
+            landing_page_url (str, optional): TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsCtaRecommendations", params)
+
+    def delete_tiktok_ads_creatives(self, confirm: bool, **params) -> Dict:
+        """Delete creative assets.
+
+        Deletes library videos and images (`video_ids`, `image_ids`, up to 50 each).
+        Needs `confirm: true`. Maps to TikTok's `/creative/asset/delete/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1797202997456897)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post. Deletions cannot be undone.
+
+        ``POST /api/uploadposts/ads/tiktok/creatives/delete``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            video_ids (List[str], optional)
+            image_ids (List[str], optional)
+            confirm: Must be `true`: the deletion cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("deleteTiktokAdsCreatives", params, confirm=confirm)
+
+    def list_tiktok_ads_html_files(self, html_ids: str, **params) -> Dict:
+        """Statuses of HTML end card files.
+
+        Status of uploaded HTML end card files (`html_ids`). Maps to TikTok's
+        `/file/html/get/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1882378682436753)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/creatives/html``
+
+        Args:
+            html_ids: TikTok parameter, as JSON (e.g. `["1","2"]` /
+                `{"key":"value"}`).
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsHtmlFiles", params, html_ids=html_ids)
+
+    def upload_tiktok_ads_html_file(self, **params) -> Dict:
+        """Upload an HTML end card.
+
+        Uploads an HTML end card file (multipart `html_file`, `.html` up to 5 MB).
+        Multipart files up to 100 MB go through Upload-Post (`413`, `code`:
+        `tiktok_ads_file_too_large`, above it): bigger files are uploaded by URL with
+        `POST /uploadposts/ads/tiktok/files` (`upload_type: URL`) and used through their
+        `file_id`. Maps to TikTok's `/file/html/upload/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1882378678365314)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/creatives/html``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            file_name (str, optional)
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            html_file (Any, optional): The file (multipart). Up to 100 MB through
+                Upload-Post.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("uploadTiktokAdsHtmlFile", params)
+
+    def edit_tiktok_ads_image(self, image_id: str, width: float, height: float, **params) -> Dict:
+        """Resize an image.
+
+        Creates a resized copy of a library image (`width`, `height`, `edit_method`).
+        Maps to TikTok's `/creative/image/edit/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1739067107903489)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/creatives/images/edit``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            image_id
+            edit_method (str, optional)
+            width
+            height
+            image_name (str, optional)
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("editTiktokAdsImage", params, image_id=image_id, width=width, height=height)
+
+    def rename_tiktok_ads_image(self, image_id: str, file_name: str, **params) -> Dict:
+        """Rename a library image.
+
+        Changes the `file_name` of an image (1-100 characters). Maps to TikTok's
+        `/file/image/ad/update/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740039806891010)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``PATCH /api/uploadposts/ads/tiktok/creatives/images/{image_id}``
+
+        Args:
+            image_id: TikTok `image_id` (it may contain `/`, e.g.
+                `ad-site-i18n/2020...`).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            file_name
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("renameTiktokAdsImage", params, image_id=image_id, file_name=file_name)
+
+    def list_tiktok_ads_music(self, **params) -> Dict:
+        """List or search music.
+
+        Music available to the ad account (`music_scene`, `search_type`, `filtering`).
+        Maps to TikTok's `/file/music/get/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740053909509122)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/creatives/music``
+
+        Args:
+            music_scene (str, optional): TikTok parameter.
+            search_type (str, optional): TikTok parameter.
+            filtering (str, optional): TikTok parameter, as JSON (e.g. `["1","2"]` /
+                `{"key":"value"}`).
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsMusic", params)
+
+    def upload_tiktok_ads_music(self, **params) -> Dict:
+        """Upload music.
+
+        Uploads a piece of music (multipart `music_file`; `upload_type` defaults to
+        `UPLOAD_BY_FILE` and `music_signature` (MD5) is computed when missing), reuses
+        an uploaded file (`upload_type: UPLOAD_BY_FILE_ID` + `file_id`, JSON) or changes
+        the liked list (`material_action`). Multipart files up to 100 MB go through
+        Upload-Post (`413`, `code`: `tiktok_ads_file_too_large`, above it): bigger files
+        are uploaded by URL with `POST /uploadposts/ads/tiktok/files` (`upload_type:
+        URL`) and used through their `file_id`.
+
+        ``POST /api/uploadposts/ads/tiktok/creatives/music``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            music_scene (str, optional)
+            upload_type (str, optional)
+            material_action (str, optional)
+            music_signature (str, optional)
+            file_name (str, optional)
+            file_id (str, optional)
+            material_id (str, optional)
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            music_file (Any, optional): The file (multipart). Up to 100 MB through
+                Upload-Post.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("uploadTiktokAdsMusic", params)
+
+    def list_tiktok_ads_playables(self, **params) -> Dict:
+        """List playable ads.
+
+        Playable assets of the ad account. Maps to TikTok's `/playable/get/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1737732758495234)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/creatives/playables``
+
+        Args:
+            playable_id (str, optional): TikTok parameter.
+            playable_name (str, optional): TikTok parameter.
+            playable_url (str, optional): TikTok parameter.
+            status (str, optional): TikTok parameter.
+            operation_status (str, optional): TikTok parameter.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsPlayables", params)
+
+    def upload_tiktok_ads_playable(self, **params) -> Dict:
+        """Upload a playable.
+
+        Uploads a playable package (multipart `playable_package`, ZIP up to 5 MB) or
+        reuses an uploaded file (`upload_type: UPLOAD_BY_FILE_ID` + `file_id`, JSON).
+        Then check it with the validation route and save it. Multipart files up to 100
+        MB go through Upload-Post (`413`, `code`: `tiktok_ads_file_too_large`, above
+        it): bigger files are uploaded by URL with `POST /uploadposts/ads/tiktok/files`
+        (`upload_type: URL`) and used through their `file_id`. Maps to TikTok's
+        `/playable/upload/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1737730926765057)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/creatives/playables``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            upload_type (str, optional)
+            file_id (str, optional)
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            playable_package (Any, optional): The file (multipart). Up to 100 MB
+                through Upload-Post.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("uploadTiktokAdsPlayable", params)
+
+    def delete_tiktok_ads_playable(self, playable_id: str, confirm: bool, **params) -> Dict:
+        """Delete a playable.
+
+        Deletes a saved playable asset (`playable_id`). Needs `confirm: true`. Maps to
+        TikTok's `/playable/delete/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1737733368940546)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post. Deletions cannot be undone.
+
+        ``POST /api/uploadposts/ads/tiktok/creatives/playables/delete``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            playable_id
+            confirm: Must be `true`: the deletion cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("deleteTiktokAdsPlayable", params, playable_id=playable_id, confirm=confirm)
+
+    def save_tiktok_ads_playable(self, playable_id: str, playable_name: str, **params) -> Dict:
+        """Save a playable.
+
+        Saves a validated playable asset with its `playable_name`. Maps to TikTok's
+        `/playable/save/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1737732203851777)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/creatives/playables/{playable_id}/save``
+
+        Args:
+            playable_id: TikTok `playable_id`.
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            playable_name
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("saveTiktokAdsPlayable", params, playable_id=playable_id, playable_name=playable_name)
+
+    def get_tiktok_ads_playable_validation(self, playable_id: str, **params) -> Dict:
+        """Validation status of a playable.
+
+        Status of an uploaded playable asset. Maps to TikTok's `/playable/validate/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1737732054892545)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/creatives/playables/{playable_id}/validation``
+
+        Args:
+            playable_id: TikTok `playable_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsPlayableValidation", params, playable_id=playable_id)
+
+    def list_tiktok_ads_portfolios(self, **params) -> Dict:
+        """List portfolios and end cards.
+
+        Creative portfolios (CTA, cards, stickers, end cards...) of the ad account. Maps
+        to TikTok's `/creative/portfolio/list/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1766324010279938)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/creatives/portfolios``
+
+        Args:
+            filtering (str, optional): TikTok parameter, as JSON (e.g. `["1","2"]` /
+                `{"key":"value"}`).
+            page (int, optional): TikTok parameter.
+            page_size (int, optional): TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsPortfolios", params)
+
+    def create_tiktok_ads_portfolio(self, **params) -> Dict:
+        """Create a portfolio or end card.
+
+        Creates one creative portfolio (`creative_portfolio_type`, `portfolio_content`).
+        Maps to TikTok's `/creative/portfolio/create/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1739091950439426)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/creatives/portfolios``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            creative_portfolio_type (str, optional)
+            portfolio_content (List[Dict[str, Any]], optional)
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createTiktokAdsPortfolio", params)
+
+    def delete_tiktok_ads_portfolios(self, creative_portfolio_ids: List[str], confirm: bool, **params) -> Dict:
+        """Delete portfolios or end cards.
+
+        Deletes up to 100 portfolios (`creative_portfolio_ids`). Needs `confirm: true`.
+        Maps to TikTok's `/creative/portfolio/delete/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1834560049625089)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post. Deletions cannot be undone.
+
+        ``POST /api/uploadposts/ads/tiktok/creatives/portfolios/delete``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            creative_portfolio_ids
+            confirm: Must be `true`: the deletion cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("deleteTiktokAdsPortfolios", params, creative_portfolio_ids=creative_portfolio_ids, confirm=confirm)
+
+    def get_tiktok_ads_portfolio(self, creative_portfolio_id: str, **params) -> Dict:
+        """Get a portfolio or end card.
+
+        One creative portfolio. Maps to TikTok's `/creative/portfolio/get/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1739092113671170)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/creatives/portfolios/{creative_portfolio_id}``
+
+        Args:
+            creative_portfolio_id: TikTok `creative_portfolio_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsPortfolio", params, creative_portfolio_id=creative_portfolio_id)
+
+    def create_tiktok_ads_pre_review_task(self, material_list: List[Dict[str, Any]], location_codes: List[str], **params) -> Dict:
+        """Create a creative pre-review task.
+
+        Asks TikTok to pre-review up to 5 materials (videos, images, ad texts, landing
+        pages) for one location before they are used. Changes nothing in the ad account.
+        Maps to TikTok's `/creative/pre_review/task/create/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1874110632584577)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/creatives/pre-review``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            material_list
+            location_codes
+            is_ecommerce (bool, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createTiktokAdsPreReviewTask", params, material_list=material_list, location_codes=location_codes)
+
+    def get_tiktok_ads_pre_review_task(self, task_id: str, **params) -> Dict:
+        """Creative pre-review result.
+
+        Status and rejection reasons of a pre-review task. Maps to TikTok's
+        `/creative/pre_review/task/get/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1874110636550082)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/creatives/pre-review/{task_id}``
+
+        Args:
+            task_id: `task_id` from the create route.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsPreReviewTask", params, task_id=task_id)
+
+    def preview_tiktok_ads_creative(self, preview_type: str, **params) -> Dict:
+        """Preview an ad or creative.
+
+        Preview link and iframe of an ad, a creative being built or a card
+        (`preview_type`). Changes nothing in the ad account. Maps to TikTok's
+        `/creative/ads_preview/create/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1739403070695426)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/creatives/preview``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            preview_type
+            objective_type (str, optional)
+            is_smart_performance_campaign (bool, optional)
+            placement (str, optional)
+            tiktok_subplacement (str, optional)
+            preview_format (str, optional)
+            shopping_ads_type (str, optional)
+            product_source (str, optional)
+            store_id (str, optional)
+            store_authorized_bc_id (str, optional)
+            showcase_products (List[Dict[str, Any]], optional)
+            promotion_type (str, optional)
+            identity_id (str, optional)
+            identity_type (str, optional)
+            identity_authorized_bc_id (str, optional)
+            ad_format (str, optional)
+            video_id (str, optional)
+            image_ids (List[str], optional)
+            end_card_cta (str, optional)
+            music_id (str, optional)
+            tiktok_item_id (str, optional)
+            carousel_image_index (int, optional)
+            ad_text (str, optional)
+            call_to_action (str, optional)
+            call_to_action_id (str, optional)
+            card_id (str, optional)
+            landing_page_url (str, optional)
+            page_id (str, optional)
+            catalog_id (str, optional)
+            product_specific_type (str, optional)
+            item_group_ids (List[str], optional)
+            product_set_id (str, optional)
+            sku_ids (List[str], optional)
+            hotel_ids (List[str], optional)
+            flight_ids (List[str], optional)
+            destination_ids (List[str], optional)
+            vehicle_ids (List[str], optional)
+            auto_disclaimer_types (List[str], optional)
+            catalog_authorized_bc_id (str, optional)
+            dynamic_format (str, optional)
+            vertical_video_strategy (str, optional)
+            shopping_ads_video_template_id (str, optional)
+            shopping_ads_fallback_type (str, optional)
+            dynamic_destination (str, optional)
+            instant_product_page_used (bool, optional)
+            ad_id (str, optional)
+            device (List[str], optional)
+            language (str, optional)
+            thumbnail (str, optional)
+            profile_image (str, optional)
+            display_name (str, optional)
+            placements (List[str], optional)
+            image_id (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("previewTiktokAdsCreative", params, preview_type=preview_type)
+
+    def share_tiktok_ads_creatives(self, material_ids: List[str], shared_advertiser_ids: List[str], **params) -> Dict:
+        """Share creative assets.
+
+        Shares library videos, images or music (`material_ids`, up to 20) with other ad
+        accounts (`shared_advertiser_ids`, up to 10). Maps to TikTok's
+        `/creative/asset/share/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1773192725768193)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/creatives/share``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            asset_type (str, optional)
+            material_ids
+            shared_advertiser_ids
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("shareTiktokAdsCreatives", params, material_ids=material_ids, shared_advertiser_ids=shared_advertiser_ids)
+
+    def create_tiktok_ads_smart_fix_tasks(self, **params) -> Dict:
+        """Create Smart Fix tasks.
+
+        Checks up to 10 videos for issues and creates a fix task for each video with
+        issues (`fix_task_id`, `flaw_types`); videos without issues come back with their
+        `video_id`. Maps to TikTok's `/video/fix/task/create/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1741468875279361)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/creatives/smart-fix``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            tasks (List[Dict[str, Any]], optional)
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createTiktokAdsSmartFixTasks", params)
+
+    def get_tiktok_ads_smart_fix_task(self, task_id: str, **params) -> Dict:
+        """Smart Fix task result.
+
+        Status and fixed videos of a Smart Fix task. Maps to TikTok's
+        `/video/fix/task/get/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1741469487859714)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/creatives/smart-fix/{task_id}``
+
+        Args:
+            task_id: `fix_task_id` from the create route.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsSmartFixTask", params, task_id=task_id)
+
+    def generate_tiktok_ads_smart_text(self, adgroup_id: str, **params) -> Dict:
+        """Smart Text recommendations.
+
+        Ad text recommendations for an ad group (not available for US/CA ad accounts).
+        Changes nothing in the ad account. Maps to TikTok's
+        `/creative/smart_text/generate/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1739084248002626)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/creatives/smart-text``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            adgroup_id
+            param_type (str, optional)
+            language (str, optional)
+            industry_id (str, optional)
+            keywords (List[str], optional)
+            limit (float, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("generateTiktokAdsSmartText", params, adgroup_id=adgroup_id)
+
+    def send_tiktok_ads_smart_text_feedback(self, adgroup_id: str, generated_text_id: str, **params) -> Dict:
+        """Smart Text feedback.
+
+        Tells TikTok which recommended texts were used (`generated_text_id`,
+        `selected_titles`). Maps to TikTok's `/creative/smart_text/feedback/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1739084248002626)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/creatives/smart-text/feedback``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            adgroup_id
+            generated_text_id
+            selected_titles (List[Dict[str, Any]], optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("sendTiktokAdsSmartTextFeedback", params, adgroup_id=adgroup_id, generated_text_id=generated_text_id)
+
+    def rename_tiktok_ads_video(self, video_id: str, file_name: str, **params) -> Dict:
+        """Rename a library video.
+
+        Changes the `file_name` of a video (1-100 characters). Maps to TikTok's
+        `/file/video/ad/update/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740049987749890)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``PATCH /api/uploadposts/ads/tiktok/creatives/videos/{video_id}``
+
+        Args:
+            video_id: TikTok `video_id` (e.g. `v0703...`).
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            file_name
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("renameTiktokAdsVideo", params, video_id=video_id, file_name=file_name)
+
+    def list_tiktok_ads_video_thumbnails(self, video_id: str, **params) -> Dict:
+        """Suggested thumbnails of a video.
+
+        Cover images TikTok suggests for a library video (`poster_number`, 1-10). Maps
+        to TikTok's `/file/video/suggestcover/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1740051189071873)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/creatives/videos/{video_id}/thumbnails``
+
+        Args:
+            video_id: TikTok `video_id`.
+            poster_number (float, optional): TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsVideoThumbnails", params, video_id=video_id)
+
+    def list_tiktok_ads_trending_hashtags(self, **params) -> Dict:
+        """Popular hashtags.
+
+        Popular hashtags by country, category and date range. `discovery_type` defaults
+        to `HASHTAG`. Maps to TikTok's `/discovery/trending_list/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1825119032526849)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/discovery/hashtags``
+
+        Args:
+            discovery_type (str, optional): TikTok parameter.
+            country_code (str, optional): TikTok parameter.
+            category_name (str, optional): TikTok parameter.
+            date_range (str, optional): TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsTrendingHashtags", params)
+
+    def list_tiktok_ads_hashtag_videos(self, hashtag_ids: str, **params) -> Dict:
+        """Trending videos of hashtags.
+
+        Top videos of up to 10 hashtags (`hashtag_ids`). `discovery_type` defaults to
+        `HASHTAG`. Maps to TikTok's `/discovery/video_list/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1825119056527362)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/discovery/hashtags/videos``
+
+        Args:
+            discovery_type (str, optional): TikTok parameter.
+            hashtag_ids: TikTok parameter, as JSON (e.g. `["1","2"]` /
+                `{"key":"value"}`).
+            country_code (str, optional): TikTok parameter.
+            date_range (str, optional): TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsHashtagVideos", params, hashtag_ids=hashtag_ids)
+
+    def get_tiktok_ads_hashtag(self, hashtag_id: str, country_code: str, date_range: str, **params) -> Dict:
+        """Details of a popular hashtag.
+
+        Views, posts, trend and audience of a popular hashtag (`country_code` and
+        `date_range` as in the list). `discovery_type` defaults to `HASHTAG`. Maps to
+        TikTok's `/discovery/detail/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1825119047070721)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/discovery/hashtags/{hashtag_id}``
+
+        Args:
+            hashtag_id: TikTok `hashtag_id` (from the popular hashtags list).
+            discovery_type (str, optional): TikTok parameter.
+            country_code: TikTok parameter.
+            date_range: TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getTiktokAdsHashtag", params, hashtag_id=hashtag_id, country_code=country_code, date_range=date_range)
+
+    def upload_tiktok_ads_file(self, content_type: str, **params) -> Dict:
+        """Upload a file.
+
+        Uploads a file (image, music, video or playable) to TikTok and returns a
+        `file_id` to use in the other uploads: multipart `file` (`upload_type` defaults
+        to `FILE`, `signature` (MD5) computed when missing) or by URL (`upload_type:
+        URL` + `url`, JSON). Multipart files up to 100 MB go through Upload-Post (`413`,
+        `code`: `tiktok_ads_file_too_large`, above it): bigger files are uploaded by URL
+        with `POST /uploadposts/ads/tiktok/files` (`upload_type: URL`) and used through
+        their `file_id`. Maps to TikTok's `/file/temporarily/upload/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1737720893061122)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/files``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            upload_type (str, optional)
+            content_type
+            url (str, optional)
+            signature (str, optional)
+            name (str, optional)
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            file (Any, optional): The file (multipart). Up to 100 MB through
+                Upload-Post.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("uploadTiktokAdsFile", params, content_type=content_type)
+
+    def finish_tiktok_ads_chunked_upload(self, upload_id: str, **params) -> Dict:
+        """Finish a chunked upload.
+
+        Completes a chunked upload and returns the `file_id`. Maps to TikTok's
+        `/file/finish/upload/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1737721642924033)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/files/chunked/finish``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            upload_id
+            idempotency_key (str, optional): Repeating it within 10 minutes answers
+                `409` (`code`: `duplicate_request`) instead of writing twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("finishTiktokAdsChunkedUpload", params, upload_id=upload_id)
+
+    def start_tiktok_ads_chunked_upload(self, size: float, content_type: str, **params) -> Dict:
+        """Start a chunked upload.
+
+        Starts a chunked upload of a large file (`size`, `content_type`); returns
+        `upload_id` and the first chunk's offsets. Maps to TikTok's
+        `/file/start/upload/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1737721229896705)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/files/chunked/start``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            size
+            content_type
+            name (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("startTiktokAdsChunkedUpload", params, size=size, content_type=content_type)
+
+    def transfer_tiktok_ads_file_chunk(self, upload_id: str, start_offset: float, file: Any, **params) -> Dict:
+        """Send a file chunk.
+
+        Sends one chunk (multipart `file`, up to 100 MB per chunk) at `start_offset`;
+        the MD5 `signature` of the chunk is computed when missing. Returns the next
+        chunk's offsets. Maps to TikTok's `/file/transfer/upload/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1737721489945601)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/files/chunked/transfer``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account; it wins over
+                `profile_username`. The `advertiser_id` query parameter and the
+                `X-Ads-Account-Id` header win over this field.
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            upload_id
+            signature (str, optional)
+            start_offset
+            file: The file (multipart). Up to 100 MB through Upload-Post.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("transferTiktokAdsFileChunk", params, upload_id=upload_id, start_offset=start_offset, file=file)
+
+    def check_tiktok_ads_file_names(self, **params) -> Dict:
+        """Check file names.
+
+        Whether video or image names are already used in the library (`file_name` +
+        `file_type`, or `files`). Maps to TikTok's `/file/name/check/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1759130033155073)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/files/name-check``
+
+        Args:
+            files (str, optional): TikTok parameter, as JSON (e.g. `["1","2"]` /
+                `{"key":"value"}`).
+            file_name (str, optional): TikTok parameter.
+            file_type (str, optional): TikTok parameter.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("checkTiktokAdsFileNames", params)
+
+    def list_tiktok_ads_gmv_max_campaigns(self, filtering: str, **params) -> Dict:
+        """List TikTok GMV Max campaigns.
+
+        GMV Max campaigns of the ad account (`/gmv_max/campaign/get/`);
+        `filtering.gmv_max_promotion_types` is required by TikTok. TikTok's parameters
+        go unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1826463372290177
+
+        ``GET /api/uploadposts/ads/tiktok/gmv-max/campaigns``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            fields (str, optional): TikTok parameter (string[]), JSON-encoded.
+            filtering: TikTok parameter (object), JSON-encoded.
+            page (int, optional): TikTok parameter.
+            page_size (int, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListGmvMaxCampaigns", params, filtering=filtering)
+
+    def create_tiktok_ads_gmv_max_campaign(self, store_id: str, store_authorized_bc_id: str, shopping_ads_type: str, optimization_goal: str, deep_bid_type: str, budget: float, schedule_type: str, schedule_start_time: str, campaign_name: str, **params) -> Dict:
+        """Create a TikTok GMV Max campaign.
+
+        Creates a Product or LIVE GMV Max campaign (`/campaign/gmv_max/create/`). TikTok
+        has no status field here: the campaign delivers as soon as it is created, so it
+        commits ad spend: it needs `confirm: true` and is switched off in Upload-Post
+        for now (`403 tiktok_ads_spend_ops_disabled`). TikTok's `request_id`
+        (idempotency) is generated when missing (derived from `idempotency_key` when
+        given). TikTok's parameters go unchanged (same names and nesting); the ad
+        account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1822000988713089
+
+        ``POST /api/uploadposts/ads/tiktok/gmv-max/campaigns``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            request_id (str, optional): TikTok's idempotency id (a positive 64-bit
+                integer as a string); generated when missing.
+            store_id
+            store_authorized_bc_id
+            shopping_ads_type
+            product_specific_type (str, optional)
+            item_group_ids (List[str], optional)
+            optimization_goal
+            deep_bid_type
+            roas_bid (float, optional)
+            budget
+            promotion_days (Dict[str, Any], optional)
+            auto_budget (Dict[str, Any], optional)
+            auto_budget_enabled (bool, optional)
+            schedule_type
+            schedule_start_time
+            schedule_end_time (str, optional)
+            product_video_specific_type (str, optional)
+            identity_list (List[Dict[str, Any]], optional)
+            affiliate_posts_enabled (bool, optional)
+            item_list (List[Dict[str, Any]], optional)
+            custom_anchor_video_list (List[Dict[str, Any]], optional)
+            campaign_name
+            confirm (bool, optional): Must be `true`: the operation commits or moves
+                money.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateGmvMaxCampaign", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id, shopping_ads_type=shopping_ads_type, optimization_goal=optimization_goal, deep_bid_type=deep_bid_type, budget=budget, schedule_type=schedule_type, schedule_start_time=schedule_start_time, campaign_name=campaign_name)
+
+    def get_tiktok_ads_gmv_max_campaign(self, campaign_id: str, **params) -> Dict:
+        """Get a TikTok GMV Max campaign.
+
+        Details of a GMV Max campaign (`/campaign/gmv_max/info/`). TikTok's parameters
+        go unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1822000968821762
+
+        ``GET /api/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}``
+
+        Args:
+            campaign_id: TikTok `campaign_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetGmvMaxCampaign", params, campaign_id=campaign_id)
+
+    def update_tiktok_ads_gmv_max_campaign(self, campaign_id: str, **params) -> Dict:
+        """Update a TikTok GMV Max campaign.
+
+        Updates a GMV Max campaign: ROI target, budget, products, posts, schedule, name
+        (`/campaign/gmv_max/update/`). TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1822001009002497
+
+        ``PATCH /api/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}``
+
+        Args:
+            campaign_id: TikTok `campaign_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            roas_bid (float, optional)
+            budget (float, optional)
+            promotion_days (Dict[str, Any], optional)
+            auto_budget (Dict[str, Any], optional)
+            auto_budget_enabled (bool, optional)
+            item_group_ids (List[str], optional)
+            schedule_type (str, optional)
+            schedule_end_time (str, optional)
+            affiliate_posts_enabled (bool, optional)
+            item_list (List[Dict[str, Any]], optional)
+            custom_anchor_video_list (List[Dict[str, Any]], optional)
+            campaign_name (str, optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateGmvMaxCampaign", params, campaign_id=campaign_id)
+
+    def update_tiktok_ads_gmv_max_creatives(self, campaign_id: str, action: str, item_list: List[Dict[str, Any]], **params) -> Dict:
+        """Remove or add back creatives of a TikTok GMV Max campaign.
+
+        Removes posts from an active GMV Max campaign or adds removed ones back
+        (`action`: `REMOVE` | `ADD`; `/campaign/gmv_max/creative/update/`). TikTok's
+        parameters go unchanged (same names and nesting); the ad account is added by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1861260625563202
+
+        ``POST /api/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/creatives``
+
+        Args:
+            campaign_id: TikTok `campaign_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            action
+            item_list
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateGmvMaxCreatives", params, campaign_id=campaign_id, action=action, item_list=item_list)
+
+    def delete_tiktok_ads_gmv_max_campaign(self, campaign_id: str, **params) -> Dict:
+        """Delete a TikTok GMV Max campaign.
+
+        Deletes a GMV Max campaign (`/campaign/gmv_max/status/update/` with
+        `operation_status: DELETE`). Cannot be undone: send `confirm: true`. TikTok's
+        parameters go unchanged (same names and nesting); the ad account is added by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1884535093366786
+
+        ``POST /api/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/delete``
+
+        Args:
+            campaign_id: TikTok `campaign_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteGmvMaxCampaign", params, campaign_id=campaign_id)
+
+    def pause_tiktok_ads_gmv_max_campaign(self, campaign_id: str, **params) -> Dict:
+        """Pause a TikTok GMV Max campaign.
+
+        Pauses a GMV Max campaign (`/campaign/gmv_max/status/update/` with
+        `operation_status: DISABLE`). TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1884535093366786
+
+        ``POST /api/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/pause``
+
+        Args:
+            campaign_id: TikTok `campaign_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsPauseGmvMaxCampaign", params, campaign_id=campaign_id)
+
+    def resume_tiktok_ads_gmv_max_campaign(self, campaign_id: str, **params) -> Dict:
+        """Resume a TikTok GMV Max campaign.
+
+        Enables a paused GMV Max campaign (`/campaign/gmv_max/status/update/` with
+        `operation_status: ENABLE`); it starts delivering again. TikTok's parameters go
+        unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1884535093366786
+
+        ``POST /api/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/resume``
+
+        Args:
+            campaign_id: TikTok `campaign_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsResumeGmvMaxCampaign", params, campaign_id=campaign_id)
+
+    def list_tiktok_ads_gmv_max_sessions(self, campaign_id: str, **params) -> Dict:
+        """List the sessions of a TikTok GMV Max campaign.
+
+        Max delivery and creative boost sessions of a Product GMV Max campaign
+        (`/campaign/gmv_max/session/list/`). TikTok's parameters go unchanged (same
+        names and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1835246996436162
+
+        ``GET /api/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/sessions``
+
+        Args:
+            campaign_id: TikTok `campaign_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListGmvMaxSessions", params, campaign_id=campaign_id)
+
+    def create_tiktok_ads_gmv_max_session(self, campaign_id: str, store_id: str, session: Dict[str, Any], **params) -> Dict:
+        """Create a TikTok GMV Max session.
+
+        Creates a max delivery session for a product or a creative boost session for a
+        post (`/campaign/gmv_max/session/create/`). It adds a daily budget on top of the
+        campaign's and starts now (no status field), so it commits ad spend: it needs
+        `confirm: true` and is switched off in Upload-Post for now (`403
+        tiktok_ads_spend_ops_disabled`). TikTok's parameters go unchanged (same names
+        and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1835246967275522
+
+        ``POST /api/uploadposts/ads/tiktok/gmv-max/campaigns/{campaign_id}/sessions``
+
+        Args:
+            campaign_id: TikTok `campaign_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            store_id
+            session
+            confirm (bool, optional): Must be `true`: the operation commits or moves
+                money.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateGmvMaxSession", params, campaign_id=campaign_id, store_id=store_id, session=session)
+
+    def create_tiktok_ads_gmv_max_custom_posts(self, store_id: str, store_authorized_bc_id: str, custom_anchor_video_list: List[Dict[str, Any]], **params) -> Dict:
+        """Create shop-level customized TikTok posts.
+
+        Creates shop-level customized TikTok posts for GMV Max
+        (`/gmv_max/creation/custom_anchor_video_list/create/`); `result.failure_list`
+        lists the ones TikTok could not create. TikTok's parameters go unchanged (same
+        names and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1866513154013585
+
+        ``POST /api/uploadposts/ads/tiktok/gmv-max/custom-posts``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            store_id
+            store_authorized_bc_id
+            custom_anchor_video_list
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateGmvMaxCustomPosts", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id, custom_anchor_video_list=custom_anchor_video_list)
+
+    def get_tiktok_ads_gmv_max_post_anchors(self, store_id: str, store_authorized_bc_id: str, item_ids: List[str], **params) -> Dict:
+        """Get product links of customized TikTok posts.
+
+        Product linkage details of the videos in customized posts
+        (`/gmv_max/creation/shop_video/video_anchors/`; TikTok reads them with POST).
+        Changes nothing. TikTok's parameters go unchanged (same names and nesting); the
+        ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1866513161692161
+
+        ``POST /api/uploadposts/ads/tiktok/gmv-max/custom-posts/anchors``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            store_id
+            store_authorized_bc_id
+            item_ids
+            campaign_id (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetGmvMaxPostAnchors", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id, item_ids=item_ids)
+
+    def delete_tiktok_ads_gmv_max_custom_posts(self, store_id: str, store_authorized_bc_id: str, custom_anchor_video_list: List[Dict[str, Any]], **params) -> Dict:
+        """Delete customized TikTok posts.
+
+        Deletes shop-level customized TikTok posts
+        (`/gmv_max/creation/custom_anchor_video_list/delete/`). Cannot be undone: send
+        `confirm: true`. TikTok's parameters go unchanged (same names and nesting); the
+        ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1866513159202306
+
+        ``POST /api/uploadposts/ads/tiktok/gmv-max/custom-posts/delete``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            store_id
+            store_authorized_bc_id
+            custom_anchor_video_list
+            campaign_id (str, optional)
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteGmvMaxCustomPosts", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id, custom_anchor_video_list=custom_anchor_video_list)
+
+    def list_tiktok_ads_gmv_max_custom_posts(self, store_id: str, store_authorized_bc_id: str, creative_source: str, **params) -> Dict:
+        """List customized TikTok posts.
+
+        Customized TikTok posts of a shop
+        (`/gmv_max/creation/custom_anchor_video_list/get/`; TikTok reads them with
+        POST). Changes nothing. TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1866513156712449
+
+        ``POST /api/uploadposts/ads/tiktok/gmv-max/custom-posts/list``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            store_id
+            store_authorized_bc_id
+            creative_source
+            spu_id_list (List[str], optional)
+            sort_field (str, optional)
+            sort_type (str, optional)
+            keyword (str, optional)
+            need_auth_code_video (bool, optional)
+            identity_list (List[Dict[str, Any]], optional)
+            campaign_id (str, optional)
+            page (float, optional)
+            page_size (float, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListGmvMaxCustomPosts", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id, creative_source=creative_source)
+
+    def get_tiktok_ads_gmv_max_exclusive_authorization(self, store_id: str, store_authorized_bc_id: str, **params) -> Dict:
+        """Get the TikTok Shop exclusive authorization of the ad account.
+
+        Whether the ad account is the one authorized to run GMV Max for a shop
+        (`/gmv_max/exclusive_authorization/get/`). TikTok's parameters go unchanged
+        (same names and nesting); the ad account is added by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1822001184635905
+
+        ``GET /api/uploadposts/ads/tiktok/gmv-max/exclusive-authorization``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            store_id: TikTok parameter.
+            store_authorized_bc_id: TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetGmvMaxExclusiveAuthorization", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id)
+
+    def grant_tiktok_ads_gmv_max_exclusive_authorization(self, store_id: str, store_authorized_bc_id: str, **params) -> Dict:
+        """Grant the ad account exclusive GMV Max authorization for a TikTok Shop.
+
+        Makes the connected ad account the only one that can run GMV Max for the shop
+        and accepts TikTok's GMV Max guidelines
+        (`/gmv_max/exclusive_authorization/create/`). The ad account authorized is the
+        one Upload-Post resolves. Send `confirm: true`. TikTok's parameters go unchanged
+        (same names and nesting); the ad account is added by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1822001200356354
+
+        ``POST /api/uploadposts/ads/tiktok/gmv-max/exclusive-authorization``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            store_id
+            store_authorized_bc_id
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGrantGmvMaxExclusiveAuthorization", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id)
+
+    def list_tiktok_ads_gmv_max_identities(self, store_id: str, store_authorized_bc_id: str, **params) -> Dict:
+        """List identities for TikTok GMV Max.
+
+        Identities (TikTok accounts) associated with a TikTok Shop for GMV Max
+        (`/gmv_max/identity/get/`). TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1822001101474882
+
+        ``GET /api/uploadposts/ads/tiktok/gmv-max/identities``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            store_id: TikTok parameter.
+            store_authorized_bc_id: TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListGmvMaxIdentities", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id)
+
+    def list_tiktok_ads_gmv_max_occupancy(self, store_id: str, occupied_asset_type: str, asset_ids: str, **params) -> Dict:
+        """Check TikTok Shopping Ads using identities or products.
+
+        Enabled Shopping Ads currently using the given identities or products
+        (`/gmv_max/occupied_custom_shop_ads/list/`). TikTok's parameters go unchanged
+        (same names and nesting); the ad account is added by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1822001136924674
+
+        ``GET /api/uploadposts/ads/tiktok/gmv-max/occupancy``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            store_id: TikTok parameter.
+            occupied_asset_type: TikTok parameter.
+            asset_ids: TikTok parameter (string[]), JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListGmvMaxOccupancy", params, store_id=store_id, occupied_asset_type=occupied_asset_type, asset_ids=asset_ids)
+
+    def get_tiktok_ads_gmv_max_recommendation(self, store_id: str, shopping_ads_type: str, optimization_goal: str, **params) -> Dict:
+        """Get the recommended TikTok GMV Max ROI target and budget.
+
+        Recommended ROI target and daily budget for a GMV Max campaign of a shop
+        (`/gmv_max/bid/recommend/`). TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1822001024720897
+
+        ``GET /api/uploadposts/ads/tiktok/gmv-max/recommendation``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            store_id: TikTok parameter.
+            shopping_ads_type: TikTok parameter.
+            optimization_goal: TikTok parameter.
+            item_group_ids (str, optional): TikTok parameter (string[]),
+                JSON-encoded.
+            identity_id (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetGmvMaxRecommendation", params, store_id=store_id, shopping_ads_type=shopping_ads_type, optimization_goal=optimization_goal)
+
+    def delete_tiktok_ads_gmv_max_session(self, session_id: str, **params) -> Dict:
+        """Delete a TikTok GMV Max session.
+
+        Deletes a max delivery or creative boost session
+        (`/campaign/gmv_max/session/delete/`). Cannot be undone: send `confirm: true`.
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1835246983475217
+
+        ``POST /api/uploadposts/ads/tiktok/gmv-max/sessions/delete``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            session_id
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteGmvMaxSession", params, session_id=session_id)
+
+    def get_tiktok_ads_gmv_max_session(self, session_id: str, **params) -> Dict:
+        """Get a TikTok GMV Max session.
+
+        Details of a max delivery or creative boost session
+        (`/campaign/gmv_max/session/get/` with `session_ids: [session_id]`); 404 if
+        TikTok does not return it. TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1835247031331842
+
+        ``GET /api/uploadposts/ads/tiktok/gmv-max/sessions/{session_id}``
+
+        Args:
+            session_id: TikTok `session_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetGmvMaxSession", params, session_id=session_id)
+
+    def update_tiktok_ads_gmv_max_session(self, session_id: str, campaign_id: str, store_id: str, session: Dict[str, Any], **params) -> Dict:
+        """Update a TikTok GMV Max session.
+
+        Updates the budget or schedule of a max delivery or creative boost session
+        (`/campaign/gmv_max/session/update/`). TikTok's parameters go unchanged (same
+        names and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1835247009119233
+
+        ``PATCH /api/uploadposts/ads/tiktok/gmv-max/sessions/{session_id}``
+
+        Args:
+            session_id: TikTok `session_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            campaign_id
+            store_id
+            session
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateGmvMaxSession", params, session_id=session_id, campaign_id=campaign_id, store_id=store_id, session=session)
+
+    def list_tiktok_ads_gmv_max_stores(self, **params) -> Dict:
+        """List TikTok Shops for GMV Max.
+
+        TikTok Shops the ad account can use in GMV Max campaigns
+        (`/gmv_max/store/list/`). TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1822001044479041
+
+        ``GET /api/uploadposts/ads/tiktok/gmv-max/stores``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListGmvMaxStores", params)
+
+    def check_tiktok_ads_gmv_max_store(self, store_id: str, **params) -> Dict:
+        """Check a TikTok Shop for Product GMV Max.
+
+        Whether a TikTok Shop can be used in a Product GMV Max campaign
+        (`/gmv_max/store/shop_ad_usage_check/`). TikTok's parameters go unchanged (same
+        names and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1822001084174338
+
+        ``GET /api/uploadposts/ads/tiktok/gmv-max/stores/availability``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            store_id: TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCheckGmvMaxStore", params, store_id=store_id)
+
+    def list_tiktok_ads_gmv_max_videos(self, store_id: str, store_authorized_bc_id: str, **params) -> Dict:
+        """List posts for a TikTok Product GMV Max campaign.
+
+        TikTok posts available for Product GMV Max campaigns of a shop
+        (`/gmv_max/video/get/`). TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1822001168512129
+
+        ``GET /api/uploadposts/ads/tiktok/gmv-max/videos``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            store_id: TikTok parameter.
+            store_authorized_bc_id: TikTok parameter.
+            spu_id_list (str, optional): TikTok parameter (string[]), JSON-encoded.
+            custom_posts_eligible (bool, optional): TikTok parameter.
+            sort_field (str, optional): TikTok parameter.
+            sort_type (str, optional): TikTok parameter.
+            keyword (str, optional): TikTok parameter.
+            need_auth_code_video (bool, optional): TikTok parameter.
+            identity_list (str, optional): TikTok parameter (object[]),
+                JSON-encoded.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListGmvMaxVideos", params, store_id=store_id, store_authorized_bc_id=store_authorized_bc_id)
+
+    def list_tiktok_ads_instant_pages(self, **params) -> Dict:
+        """List Instant Pages.
+
+        Instant Pages (lead forms, storefronts, app profile pages...) of the ad account.
+        The TIP Editor SDK token operations are available through `POST
+        /uploadposts/ads/tiktok/api/{endpoint}`. Maps to TikTok's `/page/get/`
+        ([reference](https://business-api.tiktok.com/portal/docs?id=1820826387779586)):
+        parameters keep TikTok's names and types; the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/instant-pages``
+
+        Args:
+            library_id (str, optional): TikTok parameter.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            status (str, optional): TikTok parameter.
+            title (str, optional): TikTok parameter.
+            update_time_range (str, optional): TikTok parameter, as JSON (e.g.
+                `["1","2"]` / `{"key":"value"}`).
+            business_type (str, optional): TikTok parameter.
+            business_types (str, optional): TikTok parameter, as JSON (e.g.
+                `["1","2"]` / `{"key":"value"}`).
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listTiktokAdsInstantPages", params)
+
+    def get_tiktok_ads_open_url(self, url: str, url_type: str, **params) -> Dict:
+        """Get a TikTok in-app link.
+
+        TikTok in-app link for a URL (`/tool/open_url/`). Cached for a day. TikTok's
+        parameters go unchanged (same names and nesting); the ad account is added by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738457335681026
+
+        ``GET /api/uploadposts/ads/tiktok/open-url``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            url: TikTok parameter.
+            url_type: TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetOpenUrl", params, url=url, url_type=url_type)
+
+    def list_tiktok_ads_phone_region_codes(self, **params) -> Dict:
+        """List TikTok phone region codes.
+
+        Region codes and calling codes for phone numbers (`/tool/phone_region_code/`).
+        Cached for a day. TikTok's parameters go unchanged (same names and nesting); the
+        ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1774488637039618
+
+        ``GET /api/uploadposts/ads/tiktok/phone-region-codes``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListPhoneRegionCodes", params)
+
+    def list_tiktok_ads_saved_audiences(self, **params) -> Dict:
+        """List TikTok Saved Audiences.
+
+        Saved Audiences of the ad account (`/dmp/saved_audience/list/`). TikTok's
+        parameters go unchanged (same names and nesting); the ad account is added by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1780154619404290
+
+        ``GET /api/uploadposts/ads/tiktok/saved-audiences``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            saved_audience_ids (str, optional): TikTok parameter (string[]),
+                JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListSavedAudiences", params)
+
+    def create_tiktok_ads_saved_audience(self, saved_audience_name: str, location_ids: List[str], **params) -> Dict:
+        """Create a TikTok Saved Audience.
+
+        Saves a reusable targeting (`/dmp/saved_audience/create/`). TikTok's parameters
+        go unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1780154541898754
+
+        ``POST /api/uploadposts/ads/tiktok/saved-audiences``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            saved_audience_name
+            location_ids
+            gender (str, optional)
+            age_groups (List[str], optional)
+            languages (List[str], optional)
+            audience_ids (List[str], optional)
+            excluded_audience_ids (List[str], optional)
+            interest_category_ids (List[str], optional)
+            interest_keyword_ids (List[str], optional)
+            actions (List[Dict[str, Any]], optional)
+            operating_systems (List[str], optional)
+            min_android_version (str, optional)
+            min_ios_version (str, optional)
+            device_model_ids (List[str], optional)
+            network_types (List[str], optional)
+            carrier_ids (List[str], optional)
+            device_price_ranges (List[float], optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateSavedAudience", params, saved_audience_name=saved_audience_name, location_ids=location_ids)
+
+    def delete_tiktok_ads_saved_audiences(self, saved_audience_ids: List[str], **params) -> Dict:
+        """Delete TikTok Saved Audiences.
+
+        Deletes Saved Audiences (`/dmp/saved_audience/delete/`). Cannot be undone: send
+        `confirm: true`. TikTok's parameters go unchanged (same names and nesting); the
+        ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1780154666312706
+
+        ``POST /api/uploadposts/ads/tiktok/saved-audiences/delete``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            saved_audience_ids
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteSavedAudiences", params, saved_audience_ids=saved_audience_ids)
+
+    def list_tiktok_ads_showcase_identities(self, **params) -> Dict:
+        """List identities with a TikTok Showcase.
+
+        Identities with Showcase permission under the ad account
+        (`/showcase/identity/get/`). TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1759233549899778
+
+        ``GET /api/uploadposts/ads/tiktok/showcase/identities``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListShowcaseIdentities", params)
+
+    def list_tiktok_ads_showcase_products(self, identity_id: str, identity_type: str, region_codes: str, **params) -> Dict:
+        """List the products of a TikTok Showcase.
+
+        Products in a Showcase usable for the given regions (`/showcase/product/get/`).
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1759233576199169
+
+        ``GET /api/uploadposts/ads/tiktok/showcase/products``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            identity_id: TikTok parameter.
+            identity_type: TikTok parameter.
+            identity_authorized_bc_id (str, optional): TikTok parameter.
+            region_codes: TikTok parameter (string[]), JSON-encoded.
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListShowcaseProducts", params, identity_id=identity_id, identity_type=identity_type, region_codes=region_codes)
+
+    def list_tiktok_ads_showcase_regions(self, identity_id: str, identity_type: str, **params) -> Dict:
+        """List the regions of a TikTok Showcase.
+
+        Countries or regions a Showcase (identity) can target (`/showcase/region/get/`).
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1759233561597954
+
+        ``GET /api/uploadposts/ads/tiktok/showcase/regions``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            identity_id: TikTok parameter.
+            identity_type: TikTok parameter.
+            identity_authorized_bc_id (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListShowcaseRegions", params, identity_id=identity_id, identity_type=identity_type)
+
+    def list_tiktok_ads_stores(self, **params) -> Dict:
+        """List TikTok Shops of the ad account.
+
+        Stores (TikTok Shops) available under the ad account (`/store/list/`). TikTok's
+        parameters go unchanged (same names and nesting); the ad account is added by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1752267762718722
+
+        ``GET /api/uploadposts/ads/tiktok/stores``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            store_id (str, optional): TikTok parameter.
+            store_type (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListStores", params)
+
+    def list_tiktok_ads_store_products(self, store_id: str, bc_id: str, **params) -> Dict:
+        """List the products of a TikTok Shop.
+
+        Products of a TikTok Shop (`/store/product/get/`). `bc_id` is the Business
+        Center that owns the shop and must be reachable with this connection (403
+        otherwise). TikTok's `advertiser_id` is sent when
+        `filtering.ad_creation_eligible` is given. TikTok's parameters go unchanged
+        (same names and nesting); the ad account is added by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1793482248880130
+
+        ``GET /api/uploadposts/ads/tiktok/stores/{store_id}/products``
+
+        Args:
+            store_id: TikTok `store_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: TikTok parameter.
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            sort_field (str, optional): TikTok parameter.
+            sort_type (str, optional): TikTok parameter.
+            page (int, optional): TikTok parameter.
+            page_size (int, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListStoreProducts", params, store_id=store_id, bc_id=bc_id)
+
+    def list_tiktok_ads_action_categories(self, **params) -> Dict:
+        """List TikTok action categories.
+
+        Behavior (action) categories (`/tool/action_category/`). Cached for a day.
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1737166752522241
+
+        ``GET /api/uploadposts/ads/tiktok/targeting/actions``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            special_industries (str, optional): TikTok parameter (string[]),
+                JSON-encoded.
+            language (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListActionCategories", params)
+
+    def list_tiktok_ads_carriers(self, **params) -> Dict:
+        """List TikTok targetable carriers.
+
+        Carriers by country (`/tool/carrier/`). Cached for a day. TikTok's parameters go
+        unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1737168013095938
+
+        ``GET /api/uploadposts/ads/tiktok/targeting/carriers``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListCarriers", params)
+
+    def list_tiktok_ads_content_exclusions(self, objective_type: str, **params) -> Dict:
+        """List TikTok content exclusion categories.
+
+        Content exclusion and vertical sensitivity categories
+        (`/tool/content_exclusion/get/`). Cached for a day. TikTok's parameters go
+        unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1769738074686465
+
+        ``GET /api/uploadposts/ads/tiktok/targeting/content-exclusions``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            objective_type: TikTok parameter.
+            brand_safety_type (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListContentExclusions", params, objective_type=objective_type)
+
+    def get_tiktok_ads_content_exclusions(self, category_ids: str, **params) -> Dict:
+        """Get TikTok content exclusion categories by id.
+
+        Details of content exclusion categories (`/tool/content_exclusion/info/`).
+        Cached for a day. TikTok's parameters go unchanged (same names and nesting); the
+        ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1769738105333826
+
+        ``GET /api/uploadposts/ads/tiktok/targeting/content-exclusions/info``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            category_ids: TikTok parameter (string[]), JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetContentExclusions", params, category_ids=category_ids)
+
+    def list_tiktok_ads_contextual_tags(self, objective_type: str, **params) -> Dict:
+        """List TikTok contextual tags.
+
+        Available contextual tags (`/tool/contextual_tag/get/`). Cached for a day.
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1747747118654465
+
+        ``GET /api/uploadposts/ads/tiktok/targeting/contextual-tags``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            objective_type: TikTok parameter.
+            region_codes (str, optional): TikTok parameter (string[]), JSON-encoded.
+            brand_safety_type (str, optional): TikTok parameter.
+            rf_campaign_type (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListContextualTags", params, objective_type=objective_type)
+
+    def get_tiktok_ads_contextual_tags(self, contextual_tag_ids: str, **params) -> Dict:
+        """Get TikTok contextual tags by id.
+
+        Details of contextual tags (`/tool/contextual_tag/info/`). Cached for a day.
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1747747180830722
+
+        ``GET /api/uploadposts/ads/tiktok/targeting/contextual-tags/info``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            contextual_tag_ids: TikTok parameter (string[]), JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetContextualTags", params, contextual_tag_ids=contextual_tag_ids)
+
+    def list_tiktok_ads_device_models(self, **params) -> Dict:
+        """List TikTok targetable device models.
+
+        Device models (`/tool/device_model/`). Cached for a day. TikTok's parameters go
+        unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1737172880570369
+
+        ``GET /api/uploadposts/ads/tiktok/targeting/device-models``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListDeviceModels", params)
+
+    def list_tiktok_ads_targeting_hashtags(self, **params) -> Dict:
+        """Search or get TikTok targeting hashtags.
+
+        Searches targeting hashtags by `keywords` (`/tool/hashtag/recommend/` /
+        `/tool/hashtag/get/`); with `ids` (comma list or JSON list, up to 50) or
+        `keyword_ids`, gets their status (the second operation). Cached for a day.
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1736271339521025;
+        https://business-api.tiktok.com/portal/docs?id=1736280889167874
+
+        ``GET /api/uploadposts/ads/tiktok/targeting/hashtags``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            ids (str, optional): Up to 50 hashtag ids (comma list or JSON list):
+                becomes `keyword_ids`.
+            keywords (str, optional): TikTok parameter (string[]), JSON-encoded.
+            operator (str, optional): TikTok parameter.
+            keyword_ids (str, optional): TikTok parameter (string[]), JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListTargetingHashtags", params)
+
+    def list_tiktok_ads_interest_keywords(self, **params) -> Dict:
+        """Search or get TikTok additional interest categories.
+
+        Searches additional interest categories (`/tool/interest_keyword/recommend/` /
+        `/tool/interest_keyword/get/`): with `ids` (comma list or JSON list, up to 50)
+        or `keyword_query`, gets them by id (the second operation). Cached for a day.
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1763590884474882;
+        https://business-api.tiktok.com/portal/docs?id=1763590894544897
+
+        ``GET /api/uploadposts/ads/tiktok/targeting/interest-keywords``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            ids (str, optional): Up to 50 additional interest category ids (comma
+                list or JSON list): becomes `keyword_query` (with `language`).
+            keywords (str, optional): TikTok parameter (string[]), JSON-encoded.
+            keyword (str, optional): TikTok parameter.
+            mode (str, optional): TikTok parameter.
+            language (str, optional): TikTok parameter.
+            limit (float, optional): TikTok parameter.
+            audience_type (str, optional): TikTok parameter.
+            keyword_query (str, optional): TikTok parameter (object[]),
+                JSON-encoded.
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListInterestKeywords", params)
+
+    def list_tiktok_ads_isps(self, location_ids: str, scene: str, **params) -> Dict:
+        """List TikTok targetable internet service providers.
+
+        Internet service providers of locations (`/tool/targeting/list/`). Cached for a
+        day. TikTok's parameters go unchanged (same names and nesting); the ad account
+        is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1762962378261506
+
+        ``GET /api/uploadposts/ads/tiktok/targeting/isps``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            location_ids: TikTok parameter (string[]), JSON-encoded.
+            scene: TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListIsps", params, location_ids=location_ids, scene=scene)
+
+    def list_tiktok_ads_targeting_languages(self, **params) -> Dict:
+        """List TikTok targeting languages.
+
+        Languages for targeting (`/tool/language/`). Cached for a day. TikTok's
+        parameters go unchanged (same names and nesting); the ad account is added by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1737188554152962
+
+        ``GET /api/uploadposts/ads/tiktok/targeting/languages``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListTargetingLanguages", params)
+
+    def get_tiktok_ads_location_targeting_info(self, **params) -> Dict:
+        """Get TikTok location targeting tags by id.
+
+        Location targeting tags by id (`/tool/targeting/info/`). Changes nothing; cached
+        for a day per ad account. TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1761237001980929
+
+        ``POST /api/uploadposts/ads/tiktok/targeting/locations/info``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            scene (str, optional)
+            targeting_ids (List[str], optional)
+            objective_type (str, optional)
+            promotion_type (str, optional)
+            placements (List[str], optional)
+            operating_system (str, optional)
+            brand_safety_type (str, optional)
+            brand_safety_partner (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetLocationTargetingInfo", params)
+
+    def search_tiktok_ads_location_targeting(self, objective_type: str, placements: List[str], search_type: str, keywords: List[str], **params) -> Dict:
+        """Search TikTok location targeting tags.
+
+        Location targeting tags matching keywords (`/tool/targeting/search/`). Changes
+        nothing; cached for a day per ad account. TikTok's parameters go unchanged (same
+        names and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1761236883355649
+
+        ``POST /api/uploadposts/ads/tiktok/targeting/locations/search``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            objective_type
+            promotion_type (str, optional)
+            placements
+            search_type
+            keywords
+            geo_types (List[str], optional)
+            region_codes (List[str], optional)
+            operating_system (str, optional)
+            brand_safety_type (str, optional)
+            brand_safety_partner (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsSearchLocationTargeting", params, objective_type=objective_type, placements=placements, search_type=search_type, keywords=keywords)
+
+    def list_tiktok_ads_os_versions(self, os_type: str, **params) -> Dict:
+        """List TikTok targetable OS versions.
+
+        OS versions (`/tool/os_version/`). Cached for a day. TikTok's parameters go
+        unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738308662898689
+
+        ``GET /api/uploadposts/ads/tiktok/targeting/os-versions``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            os_type: TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListOsVersions", params, os_type=os_type)
+
+    def recommend_tiktok_ads_targeting_categories(self, region_codes: List[str], **params) -> Dict:
+        """Get recommended TikTok targeting categories.
+
+        Recommended interest and action categories
+        (`/tool/targeting_category/recommend/`). Changes nothing; cached for a day.
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1736275204260866
+
+        ``POST /api/uploadposts/ads/tiktok/targeting/recommendations``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            region_codes
+            app_id (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsRecommendTargetingCategories", params, region_codes=region_codes)
+
+    def list_tiktok_ads_targeting_regions(self, **params) -> Dict:
+        """List TikTok targetable regions.
+
+        Locations available to the ad account (`/search/region/`). Cached for a day.
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1773644763581441
+
+        ``GET /api/uploadposts/ads/tiktok/targeting/regions``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            language (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListTargetingRegions", params)
+
+    def search_tiktok_ads_targeting(self, targeting_type: str, **params) -> Dict:
+        """Search TikTok interest and behavior targeting.
+
+        Interest and behavior categories and hashtags (`/targeting/search/`); TikTok's
+        `data` in `results`. Cached for a day. TikTok's parameters go unchanged (same
+        names and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1796638342793218
+
+        ``GET /api/uploadposts/ads/tiktok/targeting/search``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            targeting_type: TikTok parameter.
+            sub_targeting_types (str, optional): TikTok parameter (string[]),
+                JSON-encoded.
+            search_keywords (str, optional): TikTok parameter (string[]),
+                JSON-encoded.
+            language (str, optional): TikTok parameter.
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsSearchTargeting", params, targeting_type=targeting_type)
+
+    def list_tiktok_ads_timezones(self, **params) -> Dict:
+        """List TikTok time zones.
+
+        Time zones (`/tool/timezone/`). Cached for a day. TikTok's parameters go
+        unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738455961470977
+
+        ``GET /api/uploadposts/ads/tiktok/timezones``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListTimezones", params)
+
+    def get_tiktok_ads_account_balance(self, bc_id: str, **params) -> Dict:
+        """Balance and budget of the TikTok ad account.
+
+        Balance and budget of ad accounts of a Business Center
+        (`/advertiser/balance/get/`; `bc_id` required). Without `filtering`, only the
+        resolved ad account (`filtering.keyword` = its id). The Business Center
+        (`bc_id`, required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1739939106470913
+
+        ``GET /api/uploadposts/ads/tiktok/account/balance``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            fields (str, optional): TikTok parameter (JSON-encoded).
+            filtering (str, optional): TikTok parameter (JSON-encoded).
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetAccountBalance", params, bc_id=bc_id)
+
+    def list_tiktok_ads_account_transactions(self, bc_id: str, **params) -> Dict:
+        """Transactions of the TikTok ad account.
+
+        Transaction records of ad accounts of a Business Center
+        (`/advertiser/transaction/get/`; `bc_id` required). Without `filtering`, only
+        the resolved ad account (`filtering.keyword` = its id). The Business Center
+        (`bc_id`, required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1739939116353538
+
+        ``GET /api/uploadposts/ads/tiktok/account/transactions``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            filtering (str, optional): TikTok parameter (JSON-encoded).
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListAccountTransactions", params, bc_id=bc_id)
+
+    def list_tiktok_ads_ad_network_audience_packages(self, **params) -> Dict:
+        """TikTok Ad Network audience packages.
+
+        Audience packages of the TikTok Ad Network for the ad account
+        (`/pangle_audience_package/get/`). TikTok's parameters go unchanged (same names
+        and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740040177229826
+
+        ``GET /api/uploadposts/ads/tiktok/ad-network/audience-packages``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListAdNetworkAudiencePackages", params)
+
+    def get_tiktok_ads_ad_network_block_list(self, **params) -> Dict:
+        """TikTok Ad Network block list.
+
+        Apps blocked from the ad account's TikTok Ad Network (Pangle) placements
+        (`/pangle_block_list/get/`). TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740039957181441
+
+        ``GET /api/uploadposts/ads/tiktok/ad-network/block-list``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetAdNetworkBlockList", params)
+
+    def update_tiktok_ads_ad_network_block_list(self, **params) -> Dict:
+        """Update the TikTok Ad Network block list.
+
+        Adds or removes apps of the TikTok Ad Network block list
+        (`/pangle_block_list/update/`). With `clear_old_app: true` the current list is
+        dropped first: send `confirm: true`. TikTok's parameters go unchanged (same
+        names and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740040139110466
+
+        ``PATCH /api/uploadposts/ads/tiktok/ad-network/block-list``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            add_app_list (List[str], optional)
+            delete_app_list (List[str], optional)
+            clear_old_app (bool, optional)
+            confirm (bool, optional): Must be `true` when the change cannot be
+                undone (see the description).
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateAdNetworkBlockList", params)
+
+    def get_tiktok_ads_asset_binding_quota(self, asset_id: str, asset_type: str, **params) -> Dict:
+        """Get the TikTok binding quota of an asset.
+
+        Binding quota of an asset for the ad account (`/asset/bind/quota/`). TikTok's
+        parameters go unchanged (same names and nesting); the account parameters are
+        checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739659584022529
+
+        ``GET /api/uploadposts/ads/tiktok/assets/binding-quota``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            asset_id: TikTok parameter.
+            asset_type: TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetAssetBindingQuota", params, asset_id=asset_id, asset_type=asset_type)
+
+    def list_tiktok_ads_business_centers(self, **params) -> Dict:
+        """Business Centers of the connection.
+
+        Business Centers the connection of the ad account can reach (`/bc/get/`; `bc_id`
+        filters to one). TikTok's parameters go unchanged (same names and nesting); the
+        account parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1737115687501826
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id (str, optional): Business Center ID (TikTok `bc_id`); it must be
+                reachable with this connection.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBusinessCenters", params)
+
+    def create_tiktok_ads_business_center_access_request(self, bc_id: str, advertiser_ids: List[str], advertiser_role: str, **params) -> Dict:
+        """Request access to TikTok ad accounts from a Business Center.
+
+        Requests access to ad accounts for the Business Center
+        (`/bc/advertiser/access/request/create/`). The Business Center (`bc_id` in the
+        path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1884646629242881
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/access-requests``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            advertiser_ids
+            advertiser_role
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateBcAccessRequest", params, bc_id=bc_id, advertiser_ids=advertiser_ids, advertiser_role=advertiser_role)
+
+    def get_tiktok_ads_business_center_activity_log(self, bc_id: str, **params) -> Dict:
+        """Business Center activity log.
+
+        Activity log of the Business Center (`/changelog/get/`). The Business Center
+        (`bc_id`, required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1820767460168705
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/activity-log``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            filtering (str, optional): TikTok parameter (JSON-encoded).
+            lang (str, optional): TikTok parameter.
+            sort_field (str, optional): TikTok parameter.
+            sort_type (str, optional): TikTok parameter.
+            page (int, optional): TikTok parameter.
+            page_size (int, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetBusinessCenterActivityLog", params, bc_id=bc_id)
+
+    def get_tiktok_ads_business_center_advertiser_attributes(self, bc_id: str, **params) -> Dict:
+        """Currencies and registration areas for ad accounts.
+
+        Currencies and registration areas available for ad accounts of the Business
+        Center (`/bc/advertiser/attribute/`). The Business Center (`bc_id`, required)
+        must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1775752357139457
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/advertiser-attributes``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetBusinessCenterAdvertiserAttributes", params, bc_id=bc_id)
+
+    def create_tiktok_ads_business_center_advertiser(self, bc_id: str, advertiser_info: Dict[str, Any], customer_info: Dict[str, Any], confirm: bool, **params) -> Dict:
+        """Create a TikTok ad account in a Business Center.
+
+        Creates an ad account in the Business Center (`/bc/advertiser/create/`). It
+        commits or moves money: it needs `confirm: true` and is switched off in
+        Upload-Post for now (`403 tiktok_ads_spend_ops_disabled`); ad accounts whose
+        budget is locked in Upload-Post are refused (`403 tiktok_ads_budget_locked`).
+        The Business Center (`bc_id` in the path) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise; checked before TikTok
+        is called). TikTok's parameters go unchanged (same names and nesting); the
+        account parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739939020318721
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/advertisers``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            tied_to_billing_group (bool, optional)
+            advertiser_info
+            customer_info
+            qualification_info (Dict[str, Any], optional)
+            contact_info (Dict[str, Any], optional)
+            billing_info (Dict[str, Any], optional)
+            billing_group_info (Dict[str, Any], optional)
+            payment_info (Dict[str, Any], optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            confirm: Must be `true`: the operation commits or moves money.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateBcAdvertiser", params, bc_id=bc_id, advertiser_info=advertiser_info, customer_info=customer_info, confirm=confirm)
+
+    def disable_tiktok_ads_business_center_advertiser(self, bc_id: str, target_advertiser_id: str, confirm: bool, **params) -> Dict:
+        """Disable a TikTok ad account of a Business Center.
+
+        Disables an ad account of the Business Center (`/bc/advertiser/disable/`; the
+        path id goes to TikTok's `advertiser_ids`). It commits or moves money: it needs
+        `confirm: true` and is switched off in Upload-Post for now (`403
+        tiktok_ads_spend_ops_disabled`); ad accounts whose budget is locked in
+        Upload-Post are refused (`403 tiktok_ads_budget_locked`). The Business Center
+        (`bc_id` in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/advertisers/{target_advertiser_id}/disable``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            target_advertiser_id: TikTok `advertiser_ids`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            confirm: Must be `true`: the operation commits or moves money.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDisableBcAdvertiser", params, bc_id=bc_id, target_advertiser_id=target_advertiser_id, confirm=confirm)
+
+    def list_tiktok_ads_business_center_asset_groups(self, bc_id: str, **params) -> Dict:
+        """List TikTok asset groups.
+
+        Asset groups of the Business Center (`/bc/asset_group/list/`). The Business
+        Center (`bc_id` in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1749001665910786
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBcAssetGroups", params, bc_id=bc_id)
+
+    def create_tiktok_ads_business_center_asset_group(self, bc_id: str, asset_group_name: str, assets: List[Dict[str, Any]], members: List[Dict[str, Any]], **params) -> Dict:
+        """Create a TikTok asset group.
+
+        Creates an asset group (`/bc/asset_group/create/`). The Business Center (`bc_id`
+        in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1749001658583105
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            asset_group_name
+            assets
+            members
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateBcAssetGroup", params, bc_id=bc_id, asset_group_name=asset_group_name, assets=assets, members=members)
+
+    def delete_tiktok_ads_business_center_asset_groups(self, bc_id: str, asset_group_ids: List[str], confirm: bool, **params) -> Dict:
+        """Delete TikTok asset groups.
+
+        Deletes asset groups (`/bc/asset_group/delete/`). Cannot be undone: send
+        `confirm: true`. The Business Center (`bc_id` in the path) must be reachable
+        with this TikTok connection (`403 tiktok_ads_permission_denied` otherwise;
+        checked before TikTok is called). TikTok's parameters go unchanged (same names
+        and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1749001673406466
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups/delete``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            asset_group_ids
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            confirm: Must be `true`: the operation cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteBcAssetGroups", params, bc_id=bc_id, asset_group_ids=asset_group_ids, confirm=confirm)
+
+    def get_tiktok_ads_business_center_asset_group(self, bc_id: str, asset_group_id: str, query_entity: str, **params) -> Dict:
+        """Get a TikTok asset group.
+
+        An asset group with its assets or members (`query_entity`)
+        (`/bc/asset_group/get/`). The Business Center (`bc_id` in the path) must be
+        reachable with this TikTok connection (`403 tiktok_ads_permission_denied`
+        otherwise; checked before TikTok is called). TikTok's parameters go unchanged
+        (same names and nesting); the account parameters are checked by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1749001669670913
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups/{asset_group_id}``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            asset_group_id: TikTok `asset_group_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            query_entity: TikTok parameter.
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetBcAssetGroup", params, bc_id=bc_id, asset_group_id=asset_group_id, query_entity=query_entity)
+
+    def update_tiktok_ads_business_center_asset_group(self, bc_id: str, asset_group_id: str, update_entity: str, **params) -> Dict:
+        """Update a TikTok asset group.
+
+        Renames an asset group or changes its assets or members (`update_entity`)
+        (`/bc/asset_group/update/`). The Business Center (`bc_id` in the path) must be
+        reachable with this TikTok connection (`403 tiktok_ads_permission_denied`
+        otherwise; checked before TikTok is called). TikTok's parameters go unchanged
+        (same names and nesting); the account parameters are checked by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1749001662156801
+
+        ``PATCH /api/uploadposts/ads/tiktok/business-centers/{bc_id}/asset-groups/{asset_group_id}``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            asset_group_id: TikTok `asset_group_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            update_entity
+            asset_group_name (str, optional)
+            action (str, optional)
+            assets (List[Dict[str, Any]], optional)
+            members (List[Dict[str, Any]], optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateBcAssetGroup", params, bc_id=bc_id, asset_group_id=asset_group_id, update_entity=update_entity)
+
+    def list_tiktok_ads_business_center_assets(self, bc_id: str, asset_type: str, **params) -> Dict:
+        """List TikTok Business Center assets.
+
+        Assets of the Business Center you can access (`/bc/asset/get/`). The Business
+        Center (`bc_id` in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739432717798401
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/assets``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            asset_type: TikTok parameter.
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBcAssets", params, bc_id=bc_id, asset_type=asset_type)
+
+    def list_tiktok_ads_business_center_admin_assets(self, bc_id: str, asset_type: str, **params) -> Dict:
+        """List TikTok Business Center assets as admin.
+
+        All assets of the Business Center, as an admin (`/bc/asset/admin/get/`). The
+        Business Center (`bc_id` in the path) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise; checked before TikTok
+        is called). TikTok's parameters go unchanged (same names and nesting); the
+        account parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739433007779841
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/admin``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            asset_type: TikTok parameter.
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBcAssetsAdmin", params, bc_id=bc_id, asset_type=asset_type)
+
+    def assign_tiktok_ads_business_center_asset(self, bc_id: str, user_id: str, asset_type: str, asset_id: str, **params) -> Dict:
+        """Assign a TikTok Business Center asset to a member.
+
+        Assigns an asset to a member of the Business Center (`/bc/asset/assign/`). The
+        Business Center (`bc_id` in the path) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise; checked before TikTok
+        is called). TikTok's parameters go unchanged (same names and nesting); the
+        account parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739438211077121
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/assign``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            user_id
+            asset_type
+            asset_id
+            advertiser_role (str, optional)
+            catalog_role (str, optional)
+            form_library_role (str, optional)
+            tt_account_roles (List[str], optional)
+            business_account_roles (List[str], optional)
+            store_role (str, optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsAssignBcAsset", params, bc_id=bc_id, user_id=user_id, asset_type=asset_type, asset_id=asset_id)
+
+    def delete_tiktok_ads_business_center_assets(self, bc_id: str, asset_ids: List[str], asset_type: str, confirm: bool, **params) -> Dict:
+        """Delete TikTok assets from a Business Center.
+
+        Deletes assets from the Business Center (`/bc/asset/admin/delete/`). Cannot be
+        undone: send `confirm: true`. The Business Center (`bc_id` in the path) must be
+        reachable with this TikTok connection (`403 tiktok_ads_permission_denied`
+        otherwise; checked before TikTok is called). TikTok's parameters go unchanged
+        (same names and nesting); the account parameters are checked by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739657251102722
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/delete``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            asset_ids
+            asset_type
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            confirm: Must be `true`: the operation cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteBcAssets", params, bc_id=bc_id, asset_ids=asset_ids, asset_type=asset_type, confirm=confirm)
+
+    def list_tiktok_ads_business_center_asset_members(self, bc_id: str, asset_type: str, asset_id: str, **params) -> Dict:
+        """List the members of a TikTok Business Center asset.
+
+        Members with access to an asset (`/bc/asset/member/get/`). The Business Center
+        (`bc_id` in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739659558931458
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/members``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            asset_type: TikTok parameter.
+            asset_id: TikTok parameter.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBcAssetMembers", params, bc_id=bc_id, asset_type=asset_type, asset_id=asset_id)
+
+    def list_tiktok_ads_business_center_asset_partners(self, bc_id: str, asset_type: str, asset_id: str, **params) -> Dict:
+        """List the partners of a TikTok Business Center asset.
+
+        Partners an asset is shared with (`/bc/asset/partner/get/`). The Business Center
+        (`bc_id` in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739663268166722
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/partners``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            asset_type: TikTok parameter.
+            asset_id: TikTok parameter.
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBcAssetPartners", params, bc_id=bc_id, asset_type=asset_type, asset_id=asset_id)
+
+    def unassign_tiktok_ads_business_center_asset(self, bc_id: str, user_id: str, asset_type: str, asset_id: str, confirm: bool, **params) -> Dict:
+        """Unassign a TikTok Business Center asset from a member.
+
+        Removes a member's access to an asset (`/bc/asset/unassign/`). Cannot be undone:
+        send `confirm: true`. The Business Center (`bc_id` in the path) must be
+        reachable with this TikTok connection (`403 tiktok_ads_permission_denied`
+        otherwise; checked before TikTok is called). TikTok's parameters go unchanged
+        (same names and nesting); the account parameters are checked by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739448126749698
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/assets/unassign``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            user_id
+            asset_type
+            asset_id
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            confirm: Must be `true`: the operation cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUnassignBcAsset", params, bc_id=bc_id, user_id=user_id, asset_type=asset_type, asset_id=asset_id, confirm=confirm)
+
+    def get_tiktok_ads_business_center_balance(self, bc_id: str, **params) -> Dict:
+        """Business Center balance.
+
+        Balance of the Business Center (`/bc/balance/get/`). The Business Center
+        (`bc_id`, required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1739939128198145
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/balance``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            payment_portfolio_id (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetBusinessCenterBalance", params, bc_id=bc_id)
+
+    def list_tiktok_ads_business_center_billing_groups(self, bc_id: str, **params) -> Dict:
+        """List TikTok billing groups.
+
+        Billing groups of the Business Center (`/bc/billing_group/get/`). The Business
+        Center (`bc_id` in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738944324279297
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/billing-groups``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBcBillingGroups", params, bc_id=bc_id)
+
+    def create_tiktok_ads_business_center_billing_group(self, bc_id: str, billing_group_name: str, advertiser_ids: List[str], confirm: bool, **params) -> Dict:
+        """Create a TikTok billing group.
+
+        Creates a billing group (`/bc/billing_group/create/`). It commits or moves
+        money: it needs `confirm: true` and is switched off in Upload-Post for now (`403
+        tiktok_ads_spend_ops_disabled`); ad accounts whose budget is locked in
+        Upload-Post are refused (`403 tiktok_ads_budget_locked`). The Business Center
+        (`bc_id` in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738947780033537
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/billing-groups``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            billing_group_name
+            advertiser_ids
+            billing_group_emails (List[str], optional)
+            is_primary (str, optional)
+            billing_group_type (str, optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            confirm: Must be `true`: the operation commits or moves money.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateBcBillingGroup", params, bc_id=bc_id, billing_group_name=billing_group_name, advertiser_ids=advertiser_ids, confirm=confirm)
+
+    def update_tiktok_ads_business_center_billing_group(self, bc_id: str, billing_group_id: str, confirm: bool, **params) -> Dict:
+        """Update a TikTok billing group.
+
+        Updates a billing group (`/bc/billing_group/update/`). It commits or moves
+        money: it needs `confirm: true` and is switched off in Upload-Post for now (`403
+        tiktok_ads_spend_ops_disabled`); ad accounts whose budget is locked in
+        Upload-Post are refused (`403 tiktok_ads_budget_locked`). The Business Center
+        (`bc_id` in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738947843447809
+
+        ``PATCH /api/uploadposts/ads/tiktok/business-centers/{bc_id}/billing-groups/{billing_group_id}``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            billing_group_id: TikTok `billing_group_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            new_billing_group_name (str, optional)
+            new_billing_group_emails (List[str], optional)
+            add_advertiser_ids (List[str], optional)
+            delete_advertiser_ids (List[str], optional)
+            is_primary (bool, optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            confirm: Must be `true`: the operation commits or moves money.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateBcBillingGroup", params, bc_id=bc_id, billing_group_id=billing_group_id, confirm=confirm)
+
+    def list_tiktok_ads_business_center_billing_group_advertisers(self, bc_id: str, billing_group_id: str, **params) -> Dict:
+        """List the ad accounts of a TikTok billing group.
+
+        Ad accounts of a billing group (`/bc/billing_group/advertiser/list/`). The
+        Business Center (`bc_id` in the path) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise; checked before TikTok
+        is called). TikTok's parameters go unchanged (same names and nesting); the
+        account parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738458108705794
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/billing-groups/{billing_group_id}/advertisers``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            billing_group_id: TikTok `billing_group_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBcBillingGroupAdvertisers", params, bc_id=bc_id, billing_group_id=billing_group_id)
+
+    def list_tiktok_ads_ad_account_budget_changes(self, bc_id: str, **params) -> Dict:
+        """Budget change history of the ad account.
+
+        Budget change history of the resolved ad account in this Business Center
+        (`/bc/account/budget/changelog/get/`; the ad account is added by Upload-Post).
+        The Business Center (`bc_id`, required) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's parameters
+        go unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1830173979548674
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/budget-changes``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            filtering (str, optional): TikTok parameter (JSON-encoded).
+            page (int, optional): TikTok parameter.
+            page_size (int, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListAdAccountBudgetChanges", params, bc_id=bc_id)
+
+    def upload_tiktok_ads_business_center_certificate(self, bc_id: str, image_file: Any, **params) -> Dict:
+        """Upload a TikTok business certificate.
+
+        Uploads a business certificate image for ad account creation
+        (`/bc/image/upload/`; `multipart/form-data`). The Business Center (`bc_id` in
+        the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739938996913218
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/certificates``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            image_file: Certificate image (JPG/JPEG/PNG, max 10 MB at TikTok).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUploadBcCertificate", params, bc_id=bc_id, image_file=image_file)
+
+    def list_tiktok_ads_business_center_costs(self, bc_id: str, **params) -> Dict:
+        """Business Center costs.
+
+        Cost records of the Business Center and its ad accounts
+        (`/bc/account/cost/get/`). The Business Center (`bc_id`, required) must be
+        reachable with this TikTok connection (`403 tiktok_ads_permission_denied`
+        otherwise). TikTok's parameters go unchanged (same names and nesting); the
+        account parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1829079287639041
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/costs``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            filtering (str, optional): TikTok parameter (JSON-encoded).
+            page (int, optional): TikTok parameter.
+            page_size (int, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBusinessCenterCosts", params, bc_id=bc_id)
+
+    def list_tiktok_ads_business_center_industries(self, bc_id: str, **params) -> Dict:
+        """List TikTok industries for new ad accounts.
+
+        Industries you can use to create an ad account in the Business Center
+        (`/bc/industry/get/`; TikTok's operation takes no `bc_id`: Upload-Post only
+        checks the Business Center). The Business Center (`bc_id` in the path) must be
+        reachable with this TikTok connection (`403 tiktok_ads_permission_denied`
+        otherwise; checked before TikTok is called). TikTok's parameters go unchanged
+        (same names and nesting); the account parameters are checked by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1883256234796033
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/industries``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            lang (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBcIndustries", params, bc_id=bc_id)
+
+    def list_tiktok_ads_business_center_invoice_tasks(self, bc_id: str, **params) -> Dict:
+        """Invoice download tasks.
+
+        Invoice download tasks of the Business Center (`/bc/invoice/task/list/`). The
+        Business Center (`bc_id`, required) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's parameters
+        go unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1754000504437762
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/invoice-tasks``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBusinessCenterInvoiceTasks", params, bc_id=bc_id)
+
+    def create_tiktok_ads_business_center_invoice_task(self, bc_id: str, download_type: str, **params) -> Dict:
+        """Create an invoice download task.
+
+        Asynchronous download of invoices (`/bc/invoice/task/create/`). It only prepares
+        a file: poll `GET .../invoice-tasks/{task_id}` for its `download_url`. The
+        Business Center (`bc_id`, required) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise). TikTok's parameters
+        go unchanged (same names and nesting); the account parameters are checked by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1754000448122882
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/invoice-tasks``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            download_type
+            invoice_id (str, optional)
+            filtering (Dict[str, Any], optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateBusinessCenterInvoiceTask", params, bc_id=bc_id, download_type=download_type)
+
+    def get_tiktok_ads_business_center_invoice_task(self, bc_id: str, task_id: str, **params) -> Dict:
+        """Invoice download task.
+
+        Status of an invoice download task and its `download_url`
+        (`/bc/invoice/task/get/`). The Business Center (`bc_id`, required) must be
+        reachable with this TikTok connection (`403 tiktok_ads_permission_denied`
+        otherwise). TikTok's parameters go unchanged (same names and nesting); the
+        account parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1754000480307265
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/invoice-tasks/{task_id}``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            task_id: TikTok `task_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetBusinessCenterInvoiceTask", params, bc_id=bc_id, task_id=task_id)
+
+    def list_tiktok_ads_business_center_invoices(self, bc_id: str, invoice_types: str, **params) -> Dict:
+        """Business Center invoices.
+
+        Invoices of the Business Center (`/bc/invoice/get/`). The Business Center
+        (`bc_id`, required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1740295890332674
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/invoices``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            invoice_id (str, optional): TikTok parameter.
+            invoice_title (str, optional): TikTok parameter.
+            invoice_types: TikTok parameter (JSON-encoded).
+            pay_statuses (str, optional): TikTok parameter (JSON-encoded).
+            start_time (str, optional): TikTok parameter.
+            end_time (str, optional): TikTok parameter.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBusinessCenterInvoices", params, bc_id=bc_id, invoice_types=invoice_types)
+
+    def get_tiktok_ads_business_center_unpaid_amount(self, bc_id: str, invoice_type: str, **params) -> Dict:
+        """Unpaid amount of a Business Center.
+
+        Unpaid amount of the Business Center (`/bc/invoice/unpaid/get/`). The Business
+        Center (`bc_id`, required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1740295904843777
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/invoices/unpaid``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            invoice_type: TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetBusinessCenterUnpaidAmount", params, bc_id=bc_id, invoice_type=invoice_type)
+
+    def download_tiktok_ads_business_center_invoice(self, bc_id: str, invoice_id: str, **params) -> bytes:
+        """Download a Business Center invoice.
+
+        The PDF of one invoice (`/bc/invoice/download/`), streamed. The Business Center
+        (`bc_id`, required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1754000198430722
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/invoices/{invoice_id}/download``
+        Returns the file as bytes.
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            invoice_id: TikTok `invoice_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDownloadBusinessCenterInvoice", params, bc_id=bc_id, invoice_id=invoice_id)
+
+    def list_tiktok_ads_business_center_members(self, bc_id: str, **params) -> Dict:
+        """List TikTok Business Center members.
+
+        Members of the Business Center (`/bc/member/get/`). The Business Center (`bc_id`
+        in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739939404802049
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/members``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBcMembers", params, bc_id=bc_id)
+
+    def update_tiktok_ads_business_center_member(self, bc_id: str, user_id: str, **params) -> Dict:
+        """Update a TikTok Business Center member.
+
+        Updates a member's name or role (`/bc/member/update/`). The Business Center
+        (`bc_id` in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739696704424961
+
+        ``PATCH /api/uploadposts/ads/tiktok/business-centers/{bc_id}/members``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            user_id
+            user_role (str, optional)
+            user_name (str, optional)
+            ext_user_role (Dict[str, Any], optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateBcMember", params, bc_id=bc_id, user_id=user_id)
+
+    def delete_tiktok_ads_business_center_member(self, bc_id: str, confirm: bool, **params) -> Dict:
+        """Delete a TikTok Business Center member.
+
+        Removes a member or revokes an invitation (`/bc/member/delete/`). Cannot be
+        undone: send `confirm: true`. The Business Center (`bc_id` in the path) must be
+        reachable with this TikTok connection (`403 tiktok_ads_permission_denied`
+        otherwise; checked before TikTok is called). TikTok's parameters go unchanged
+        (same names and nesting); the account parameters are checked by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739939482851329
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/members/delete``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            user_id (str, optional)
+            user_email (str, optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            confirm: Must be `true`: the operation cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteBcMember", params, bc_id=bc_id, confirm=confirm)
+
+    def invite_tiktok_ads_business_center_members(self, bc_id: str, emails: List[str], user_role: str, **params) -> Dict:
+        """Invite members to a TikTok Business Center.
+
+        Invites members by email (`/bc/member/invite/`). The Business Center (`bc_id` in
+        the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739939455765505
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/members/invite``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            emails
+            user_role
+            asset_ids (List[str], optional)
+            advertiser_role (str, optional)
+            ext_user_role (Dict[str, Any], optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsInviteBcMembers", params, bc_id=bc_id, emails=emails, user_role=user_role)
+
+    def create_tiktok_ads_business_center_organization_account(self, bc_id: str, display_name: str, operating_region_code: str, **params) -> Dict:
+        """Create a TikTok Organization Account.
+
+        Creates an Organization Account in the Business Center (`/bc/oa/create/`;
+        allowlist-only at TikTok). JSON or `multipart/form-data` (with `profile_image`);
+        Upload-Post always sends it to TikTok as multipart. The Business Center (`bc_id`
+        in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1855027199571138
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/organization-accounts``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            display_name
+            handle (str, optional)
+            operating_region_code
+            qualification_info (Dict[str, Any], optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            profile_image (Any, optional): Optional profile image.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateBcOrganizationAccount", params, bc_id=bc_id, display_name=display_name, operating_region_code=operating_region_code)
+
+    def list_tiktok_ads_business_center_partners(self, bc_id: str, **params) -> Dict:
+        """List TikTok Business Center partners.
+
+        Partners of the Business Center (`/bc/partner/get/`). The Business Center
+        (`bc_id` in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739662727395330
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/partners``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBcPartners", params, bc_id=bc_id)
+
+    def add_tiktok_ads_business_center_partner(self, bc_id: str, partner_id: str, **params) -> Dict:
+        """Add a TikTok Business Center partner.
+
+        Adds a partner to the Business Center and shares assets with it
+        (`/bc/partner/add/`). The Business Center (`bc_id` in the path) must be
+        reachable with this TikTok connection (`403 tiktok_ads_permission_denied`
+        otherwise; checked before TikTok is called). TikTok's parameters go unchanged
+        (same names and nesting); the account parameters are checked by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739662756510721
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/partners``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            partner_id
+            asset_type (str, optional)
+            asset_ids (List[str], optional)
+            advertiser_role (str, optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsAddBcPartner", params, bc_id=bc_id, partner_id=partner_id)
+
+    def delete_tiktok_ads_business_center_partner_assets(self, bc_id: str, partner_id: str, asset_type: str, asset_ids: List[str], confirm: bool, **params) -> Dict:
+        """Stop sharing TikTok assets with a partner.
+
+        Cancels the sharing of assets with a partner (`/bc/partner/asset/delete/`).
+        Cannot be undone: send `confirm: true`. The Business Center (`bc_id` in the
+        path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739662800930817
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/partners/assets/delete``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            partner_id
+            asset_type
+            asset_ids
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            confirm: Must be `true`: the operation cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteBcPartnerAssets", params, bc_id=bc_id, partner_id=partner_id, asset_type=asset_type, asset_ids=asset_ids, confirm=confirm)
+
+    def delete_tiktok_ads_business_center_partner(self, bc_id: str, partner_id: str, confirm: bool, **params) -> Dict:
+        """Delete a TikTok Business Center partner.
+
+        Removes a partner (`/bc/partner/delete/`). Cannot be undone: send `confirm:
+        true`. The Business Center (`bc_id` in the path) must be reachable with this
+        TikTok connection (`403 tiktok_ads_permission_denied` otherwise; checked before
+        TikTok is called). TikTok's parameters go unchanged (same names and nesting);
+        the account parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739662779301890
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/partners/delete``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            partner_id
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            confirm: Must be `true`: the operation cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteBcPartner", params, bc_id=bc_id, partner_id=partner_id, confirm=confirm)
+
+    def list_tiktok_ads_business_center_partner_assets(self, bc_id: str, partner_id: str, asset_type: str, share_type: str, **params) -> Dict:
+        """List the assets of a TikTok partner.
+
+        Assets shared with or by a partner (`/bc/partner/asset/get/`). The Business
+        Center (`bc_id` in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739662828320769
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/partners/{partner_id}/assets``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            partner_id: TikTok `partner_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            asset_type: TikTok parameter.
+            share_type: TikTok parameter.
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBcPartnerAssets", params, bc_id=bc_id, partner_id=partner_id, asset_type=asset_type, share_type=share_type)
+
+    def list_tiktok_ads_business_center_pixel_links(self, bc_id: str, pixel_code: str, **params) -> Dict:
+        """List ad accounts linked to a TikTok pixel.
+
+        Ad accounts linked to a pixel of the Business Center (`/bc/pixel/link/get/`).
+        The Business Center (`bc_id` in the path) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise; checked before TikTok
+        is called). TikTok's parameters go unchanged (same names and nesting); the
+        account parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1753994966965249
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/pixels/links``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            pixel_code: TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBcPixelLinks", params, bc_id=bc_id, pixel_code=pixel_code)
+
+    def update_tiktok_ads_business_center_pixel_links(self, bc_id: str, pixel_code: str, advertiser_ids: List[str], relation_status: str, **params) -> Dict:
+        """Link or unlink a TikTok pixel and ad accounts.
+
+        Links a pixel of the Business Center to ad accounts, or unlinks it
+        (`/bc/pixel/link/update/`). The Business Center (`bc_id` in the path) must be
+        reachable with this TikTok connection (`403 tiktok_ads_permission_denied`
+        otherwise; checked before TikTok is called). TikTok's parameters go unchanged
+        (same names and nesting); the account parameters are checked by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1753994950327297
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/pixels/links``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            pixel_code
+            advertiser_ids
+            relation_status
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateBcPixelLinks", params, bc_id=bc_id, pixel_code=pixel_code, advertiser_ids=advertiser_ids, relation_status=relation_status)
+
+    def transfer_tiktok_ads_business_center_pixel(self, bc_id: str, pixel_code: str, confirm: bool, **params) -> Dict:
+        """Transfer a TikTok pixel to a Business Center.
+
+        Moves a pixel from its ad account to the Business Center
+        (`/bc/pixel/transfer/`). Cannot be undone: send `confirm: true`. The Business
+        Center (`bc_id` in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1753994928261122
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/pixels/transfer``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            pixel_code
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            confirm: Must be `true`: the operation cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsTransferBcPixel", params, bc_id=bc_id, pixel_code=pixel_code, confirm=confirm)
+
+    def list_tiktok_ads_business_center_qualifications(self, bc_id: str, **params) -> Dict:
+        """List TikTok qualifications of a Business Center.
+
+        Qualifications within the Business Center (`/bc/advertiser/qualification/get/`).
+        The Business Center (`bc_id` in the path) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise; checked before TikTok
+        is called). TikTok's parameters go unchanged (same names and nesting); the
+        account parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1770118680584194
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/qualifications``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            page (str, optional): TikTok parameter.
+            page_size (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBcQualifications", params, bc_id=bc_id)
+
+    def list_tiktok_ads_business_center_tiktok_account_advertisers(self, bc_id: str, asset_id: str, asset_type: str, **params) -> Dict:
+        """List ad accounts linked to a TikTok account.
+
+        Ad accounts linked to a TikTok account in the Business Center
+        (`/bc/asset/advertiser/assigned/`). The Business Center (`bc_id` in the path)
+        must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1855027294743554
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/advertisers``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            asset_id: TikTok parameter.
+            asset_type: TikTok parameter.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBcTiktokAccountAdvertisers", params, bc_id=bc_id, asset_id=asset_id, asset_type=asset_type)
+
+    def assign_tiktok_ads_business_center_tiktok_account_advertiser(self, bc_id: str, asset_id: str, advertiser_id: str, **params) -> Dict:
+        """Link a TikTok account to an ad account.
+
+        Links a TikTok account of the Business Center to an ad account
+        (`/bc/asset/advertiser/assign/`). The Business Center (`bc_id` in the path) must
+        be reachable with this TikTok connection (`403 tiktok_ads_permission_denied`
+        otherwise; checked before TikTok is called). TikTok's parameters go unchanged
+        (same names and nesting); the account parameters are checked by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1846868953025538
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/advertisers/assign``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id: Connected TikTok ad account. Without it: the
+                `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            asset_type (str, optional)
+            asset_id
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsAssignBcTiktokAccountAdvertiser", params, bc_id=bc_id, asset_id=asset_id, advertiser_id=advertiser_id)
+
+    def unassign_tiktok_ads_business_center_tiktok_account_advertiser(self, bc_id: str, asset_id: str, asset_type: str, advertiser_id: str, confirm: bool, **params) -> Dict:
+        """Unlink a TikTok account from an ad account.
+
+        Unlinks a TikTok account of the Business Center from an ad account
+        (`/bc/asset/advertiser/unassign/`). Cannot be undone: send `confirm: true`. The
+        Business Center (`bc_id` in the path) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise; checked before TikTok
+        is called). TikTok's parameters go unchanged (same names and nesting); the
+        account parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1855027260369921
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/advertisers/unassign``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id: Connected TikTok ad account. Without it: the
+                `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            asset_id
+            asset_type
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            confirm: Must be `true`: the operation cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUnassignBcTiktokAccountAdvertiser", params, bc_id=bc_id, asset_id=asset_id, asset_type=asset_type, advertiser_id=advertiser_id, confirm=confirm)
+
+    def get_tiktok_ads_business_center_tiktok_account_authorization_url(self, bc_id: str, **params) -> Dict:
+        """Get a TikTok account ad delivery authorization URL.
+
+        Builds the URL a TikTok account owner opens (or scans as a QR code) to grant ad
+        delivery permissions to the Business Center (`/bc/asset/account/authorization/`;
+        TikTok's `bc_auth_qr_code`). Changes nothing by itself. The Business Center
+        (`bc_id` in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1846868897541122
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/authorization-url``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            is_ads_only_mode (bool, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetBcTiktokAccountAuthorizationUrl", params, bc_id=bc_id)
+
+    def link_tiktok_ads_business_center_tiktok_account(self, bc_id: str, linking_method: str, permission_level: str, permission_detail: Dict[str, Any], **params) -> Dict:
+        """Request to link a TikTok account to a Business Center.
+
+        Requests to link a TikTok account to the Business Center
+        (`/bc/asset/tt_account/link/`); the owner accepts with `link_url`. The Business
+        Center (`bc_id` in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1879660350792706
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/link``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            linking_method
+            permission_level
+            permission_detail
+            tt_account_handle (str, optional)
+            asset_id (str, optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsLinkBcTiktokAccount", params, bc_id=bc_id, linking_method=linking_method, permission_level=permission_level, permission_detail=permission_detail)
+
+    def unlink_tiktok_ads_business_center_tiktok_account(self, bc_id: str, asset_ids: List[str], confirm: bool, **params) -> Dict:
+        """Unlink a TikTok account from a Business Center.
+
+        Unlinks TikTok accounts from the Business Center
+        (`/bc/asset/tt_account/unlink/`). Cannot be undone: send `confirm: true`. The
+        Business Center (`bc_id` in the path) must be reachable with this TikTok
+        connection (`403 tiktok_ads_permission_denied` otherwise; checked before TikTok
+        is called). TikTok's parameters go unchanged (same names and nesting); the
+        account parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1879660354954833
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/tiktok-accounts/unlink``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            asset_ids
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            confirm: Must be `true`: the operation cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUnlinkBcTiktokAccount", params, bc_id=bc_id, asset_ids=asset_ids, confirm=confirm)
+
+    def list_tiktok_ads_business_center_transactions(self, bc_id: str, **params) -> Dict:
+        """Business Center transactions.
+
+        Transaction records. With TikTok's `transaction_level` (`BC`, `ADVERTISER`,
+        `PAYMENT_PORTFOLIO`) they come from `/bc/account/transaction/get/` (Business
+        Center or its ad accounts); without it from `/bc/transaction/get/` (the Business
+        Center, with `transaction_summary`). The Business Center (`bc_id`, required)
+        must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1792849810925569
+        https://business-api.tiktok.com/portal/docs?id=1739939140408322
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/transactions``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            transaction_level (str, optional): TikTok parameter.
+            filtering (str, optional): TikTok parameter (JSON-encoded).
+            page (int, optional): TikTok parameter.
+            page_size (int, optional): TikTok parameter.
+            start_date (str, optional): TikTok parameter.
+            end_date (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBusinessCenterTransactions", params, bc_id=bc_id)
+
+    def transfer_tiktok_ads_business_center_funds(self, bc_id: str, transfer_type: str, **params) -> Dict:
+        """Business Center payment.
+
+        Moves balance between the Business Center and an ad account (`/bc/transfer/`;
+        the body's `advertiser_id` is the ad account the money goes to or comes from,
+        not the account that picks the connection). It moves money: it needs `confirm:
+        true` and is switched off in Upload-Post for now (`403
+        tiktok_ads_spend_ops_disabled`); ad accounts whose budget is locked in
+        Upload-Post are always refused (`403 tiktok_ads_budget_locked`). The Business
+        Center (`bc_id`, required) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise). TikTok's parameters go unchanged (same
+        names and nesting); the account parameters are checked by Upload-Post.
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/transfer``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            transfer_level (str, optional)
+            payment_portfolio_id (str, optional)
+            transfer_type
+            amount_info (Dict[str, Any], optional)
+            cash_amount (float, optional)
+            grant_amount (float, optional)
+            request_id (str, optional)
+            confirm (bool, optional): Must be `true`: the operation commits or moves
+                money.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsBusinessCenterTransfer", params, bc_id=bc_id, transfer_type=transfer_type)
+
+    def check_tiktok_ads_business_center_unionpay(self, bc_id: str, license_no: str, **params) -> Dict:
+        """Check TikTok UnionPay verification requirement.
+
+        Whether a business license needs UnionPay verification
+        (`/bc/advertiser/unionpay_info/check/`; TikTok's operation takes no `bc_id`:
+        Upload-Post only checks the Business Center). The Business Center (`bc_id` in
+        the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1813772238056449
+
+        ``GET /api/uploadposts/ads/tiktok/business-centers/{bc_id}/unionpay/check``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            license_no: TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCheckBcUnionpay", params, bc_id=bc_id, license_no=license_no)
+
+    def submit_tiktok_ads_business_center_unionpay(self, bc_id: str, representative_name: str, representative_id: str, unionpay_account: str, representative_phone_number: str, advertiser_id: str, **params) -> Dict:
+        """Submit TikTok UnionPay verification.
+
+        Submits UnionPay verification for a business license
+        (`/bc/advertiser/unionpay_info/submit/`). The representative's data goes to
+        TikTok only: Upload-Post never stores or logs it. The Business Center (`bc_id`
+        in the path) must be reachable with this TikTok connection (`403
+        tiktok_ads_permission_denied` otherwise; checked before TikTok is called).
+        TikTok's parameters go unchanged (same names and nesting); the account
+        parameters are checked by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1813772274039809
+
+        ``POST /api/uploadposts/ads/tiktok/business-centers/{bc_id}/unionpay/submit``
+
+        Args:
+            bc_id: Business Center ID (TikTok `bc_id`); it must be reachable with
+                this connection.
+            advertiser_id: Connected TikTok ad account. Without it: the
+                `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            representative_name
+            representative_document_type (str, optional)
+            representative_id
+            unionpay_account
+            representative_phone_number
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsSubmitBcUnionpay", params, bc_id=bc_id, representative_name=representative_name, representative_id=representative_id, unionpay_account=unionpay_account, representative_phone_number=representative_phone_number, advertiser_id=advertiser_id)
+
+    def get_tiktok_ads_terms(self, term_type: str, **params) -> Dict:
+        """TikTok Terms text.
+
+        Text of a TikTok agreement for the ad account (`/term/get/`, e.g.
+        `term_type=LeadAds`). TikTok's parameters go unchanged (same names and nesting);
+        the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1737191909315585
+
+        ``GET /api/uploadposts/ads/tiktok/terms``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            lang (str, optional): TikTok parameter.
+            term_type: TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetTerms", params, term_type=term_type)
+
+    def sign_tiktok_ads_terms(self, term_type: str, **params) -> Dict:
+        """Sign TikTok Terms for the ad account.
+
+        Signs an agreement for the ad account (`/term/confirm/`). It is a legal
+        commitment: send `confirm: true`. TikTok's parameters go unchanged (same names
+        and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1737192284435457
+
+        ``POST /api/uploadposts/ads/tiktok/terms/sign``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            term_type
+            confirm (bool, optional): Must be `true` when the change cannot be
+                undone (see the description).
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsSignTerms", params, term_type=term_type)
+
+    def get_tiktok_ads_terms_status(self, term_type: str, **params) -> Dict:
+        """Whether the ad account signed TikTok Terms.
+
+        Whether the ad account signed an agreement (`/term/check/`). TikTok's parameters
+        go unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1737192304571394
+
+        ``GET /api/uploadposts/ads/tiktok/terms/status``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            term_type: TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetTermsStatus", params, term_type=term_type)
+
+    def get_tiktok_ads_user(self, **params) -> Dict:
+        """TikTok for Business user of the connection.
+
+        The TikTok for Business user who authorized the connection of the ad account
+        (`/user/info/`; the email comes masked by TikTok). TikTok's parameters go
+        unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739665513181185
+
+        ``GET /api/uploadposts/ads/tiktok/user``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetUser", params)
+
+    def list_tiktok_ads_blocked_words(self, **params) -> Dict:
+        """List TikTok blocked words.
+
+        Blocked words of the ad account's ad comments (`/blockedword/list/`; `page_info`
+        JSON-encoded). TikTok's parameters go unchanged (same names and nesting); the ad
+        account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739029260837889
+
+        ``GET /api/uploadposts/ads/tiktok/blocked-words``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            page_info (str, optional): TikTok parameter (object), JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListBlockedWords", params)
+
+    def create_tiktok_ads_blocked_words(self, blocked_words: List[str], **params) -> Dict:
+        """Add TikTok blocked words.
+
+        Adds words to the blocked word list: comments with them are hidden
+        (`/blockedword/create/`). TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739029218470913
+
+        ``POST /api/uploadposts/ads/tiktok/blocked-words``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            blocked_words
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateBlockedWords", params, blocked_words=blocked_words)
+
+    def update_tiktok_ads_blocked_word(self, old_word: str, new_word: str, **params) -> Dict:
+        """Replace a TikTok blocked word.
+
+        Replaces a blocked word with another (`/blockedword/update/`). TikTok's
+        parameters go unchanged (same names and nesting); the ad account is added by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739029234526209
+
+        ``PATCH /api/uploadposts/ads/tiktok/blocked-words``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            old_word
+            new_word
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateBlockedWord", params, old_word=old_word, new_word=new_word)
+
+    def check_tiktok_ads_blocked_words(self, blocked_words: str, **params) -> Dict:
+        """Check whether words are blocked on TikTok.
+
+        Whether each word is on the blocked word list (`/blockedword/check/`;
+        `blocked_words` JSON-encoded). TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739029247961089
+
+        ``GET /api/uploadposts/ads/tiktok/blocked-words/check``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            blocked_words: TikTok parameter (string[]), JSON-encoded.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCheckBlockedWords", params, blocked_words=blocked_words)
+
+    def delete_tiktok_ads_blocked_words(self, blocked_words: List[str], **params) -> Dict:
+        """Delete TikTok blocked words.
+
+        Removes words from the blocked word list (`/blockedword/delete/`). Cannot be
+        undone: send `confirm: true`. TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739029277346817
+
+        ``POST /api/uploadposts/ads/tiktok/blocked-words/delete``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            blocked_words
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteBlockedWords", params, blocked_words=blocked_words)
+
+    def create_tiktok_ads_blocked_word_export(self, **params) -> Dict:
+        """Export TikTok blocked words.
+
+        Starts an export of blocked words (`/blockedword/task/create/`); poll `GET
+        /uploadposts/ads/tiktok/blocked-words/exports/{task_id}`. Changes nothing in the
+        ad account. TikTok's parameters go unchanged (same names and nesting); the ad
+        account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739029296119809
+
+        ``POST /api/uploadposts/ads/tiktok/blocked-words/exports``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            blocked_words (List[str], optional)
+            lang (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateBlockedWordExport", params)
+
+    def get_tiktok_ads_blocked_word_export(self, task_id: str, **params) -> Dict:
+        """Status of a TikTok blocked word export.
+
+        Status of a blocked word export (`/blockedword/task/check/`): `RUNNING`,
+        `SUCCEED` or `FAILED`. TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739029311687681
+
+        ``GET /api/uploadposts/ads/tiktok/blocked-words/exports/{task_id}``
+
+        Args:
+            task_id: TikTok `task_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetBlockedWordExport", params, task_id=task_id)
+
+    def download_tiktok_ads_blocked_word_export(self, task_id: str, **params) -> str:
+        """Download exported TikTok blocked words.
+
+        The exported blocked words as a CSV file (`/blockedword/task/download/`).
+        TikTok's parameters go unchanged (same names and nesting); the ad account is
+        added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739029325203457
+
+        ``GET /api/uploadposts/ads/tiktok/blocked-words/exports/{task_id}/download``
+        Returns the file as text.
+
+        Args:
+            task_id: TikTok `task_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDownloadBlockedWordExport", params, task_id=task_id)
+
+    def list_tiktok_ads_ad_comments(self, search_field: str, search_value: str, start_time: str, end_time: str, **params) -> Dict:
+        """List comments on TikTok ads.
+
+        Comments under the video ads of the ad account, paid and Spark Ads
+        (`/comment/list/`; `search_field` + `search_value`, `start_time` and `end_time`
+        required; list parameters JSON-encoded). TikTok's parameters go unchanged (same
+        names and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738086301876225
+
+        ``GET /api/uploadposts/ads/tiktok/comments``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            comment_type (str, optional): TikTok parameter (string[]), JSON-encoded.
+            search_field: TikTok parameter.
+            search_value: TikTok parameter.
+            sort_field (str, optional): TikTok parameter.
+            sort_type (str, optional): TikTok parameter.
+            start_time: TikTok parameter.
+            end_time: TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            page (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListAdComments", params, search_field=search_field, search_value=search_value, start_time=start_time, end_time=end_time)
+
+    def delete_tiktok_ads_ad_comment(self, ad_id: str, tiktok_item_id: str, comment_id: str, identity_type: str, identity_id: str, **params) -> Dict:
+        """Delete a comment on a TikTok ad.
+
+        Deletes a comment made with the ad's identity (`/comment/delete/`). Cannot be
+        undone: send `confirm: true`. TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738957772267522
+
+        ``POST /api/uploadposts/ads/tiktok/comments/delete``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            ad_id
+            tiktok_item_id
+            comment_id
+            identity_type
+            identity_id
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteAdComment", params, ad_id=ad_id, tiktok_item_id=tiktok_item_id, comment_id=comment_id, identity_type=identity_type, identity_id=identity_id)
+
+    def create_tiktok_ads_ad_comment_export(self, **params) -> Dict:
+        """Export comments on TikTok ads.
+
+        Starts an export of comments (`/comment/task/create/`); poll `GET
+        /uploadposts/ads/tiktok/comments/exports/{task_id}`. Changes nothing in the ad
+        account. TikTok's parameters go unchanged (same names and nesting); the ad
+        account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738088144215041
+
+        ``POST /api/uploadposts/ads/tiktok/comments/exports``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            comment_status (List[str], optional)
+            comment_type (List[str], optional)
+            search_field (str, optional)
+            search_value (str, optional)
+            comment_ids (List[str], optional)
+            sort_field (str, optional)
+            sort_type (str, optional)
+            start_time (str, optional)
+            end_time (str, optional)
+            lang (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateAdCommentExport", params)
+
+    def get_tiktok_ads_ad_comment_export(self, task_id: str, **params) -> Dict:
+        """Status of a TikTok comment export.
+
+        Status of a comment export (`/comment/task/check/`): `RUNNING`, `SUCCEED` or
+        `FAILED`. TikTok's parameters go unchanged (same names and nesting); the ad
+        account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738088242659330
+
+        ``GET /api/uploadposts/ads/tiktok/comments/exports/{task_id}``
+
+        Args:
+            task_id: TikTok `task_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetAdCommentExport", params, task_id=task_id)
+
+    def download_tiktok_ads_ad_comment_export(self, task_id: str, **params) -> str:
+        """Download exported TikTok ad comments.
+
+        The exported comments as a CSV file (`/comment/task/download/`). TikTok's
+        parameters go unchanged (same names and nesting); the ad account is added by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738088341958658
+
+        ``GET /api/uploadposts/ads/tiktok/comments/exports/{task_id}/download``
+        Returns the file as text.
+
+        Args:
+            task_id: TikTok `task_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDownloadAdCommentExport", params, task_id=task_id)
+
+    def list_tiktok_ads_related_ad_comments(self, comment_id: str, comment_type: str, **params) -> Dict:
+        """Related comments of a TikTok ad comment.
+
+        A comment with its replies, or a reply with its original comment
+        (`/comment/reference/`). TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738086824859650
+
+        ``GET /api/uploadposts/ads/tiktok/comments/related``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            comment_id: TikTok parameter.
+            comment_type: TikTok parameter.
+            original_comment_id (str, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            page (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListRelatedAdComments", params, comment_id=comment_id, comment_type=comment_type)
+
+    def reply_tiktok_ads_to_ad_comment(self, ad_id: str, tiktok_item_id: str, comment_id: str, comment_type: str, text: str, identity_type: str, identity_id: str, **params) -> Dict:
+        """Reply to a comment on a TikTok ad.
+
+        Publishes a reply to a first-level comment with the ad's identity
+        (`/comment/post/`, `comment_type: REPLY`). TikTok's parameters go unchanged
+        (same names and nesting); the ad account is added by Upload-Post. TikTok
+        reference: https://business-api.tiktok.com/portal/docs?id=1738957702411265
+
+        ``POST /api/uploadposts/ads/tiktok/comments/reply``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            ad_id
+            tiktok_item_id
+            comment_id
+            comment_type
+            text
+            identity_type
+            identity_id
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsReplyToAdComment", params, ad_id=ad_id, tiktok_item_id=tiktok_item_id, comment_id=comment_id, comment_type=comment_type, text=text, identity_type=identity_type, identity_id=identity_id)
+
+    def update_tiktok_ads_ad_comment_status(self, comment_ids: List[str], operation: str, **params) -> Dict:
+        """Hide or show comments on TikTok ads.
+
+        Hides comments or makes them public again (`/comment/status/update/`,
+        `operation` `HIDDEN` or `PUBLIC`). TikTok's parameters go unchanged (same names
+        and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738086844585985
+
+        ``POST /api/uploadposts/ads/tiktok/comments/status``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            comment_ids
+            operation
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateAdCommentStatus", params, comment_ids=comment_ids, operation=operation)
+
+    def list_tiktok_ads_lead_form_libraries(self, **params) -> Dict:
+        """List TikTok lead form libraries.
+
+        Form libraries (Business Center containers of leads) reachable with this
+        connection (`/page/library/get/`). TikTok's parameters go unchanged (same names
+        and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740029915327489
+
+        ``GET /api/uploadposts/ads/tiktok/lead-forms/libraries``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListLeadFormLibraries", params)
+
+    def transfer_tiktok_ads_leads_to_business_center(self, bc_id: str, **params) -> Dict:
+        """Migrate the leads of a TikTok ad account to a Business Center.
+
+        Moves the leads of the ad account to a new form library of a Business Center
+        (`/page/library/transfer/`); afterwards lead operations take `library_id` and
+        only Business Center admins can download the leads. Cannot be undone: send
+        `confirm: true`. TikTok's parameters go unchanged (same names and nesting); the
+        ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1740029931324417
+
+        ``POST /api/uploadposts/ads/tiktok/lead-forms/libraries/transfer``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bc_id
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsTransferLeadsToBusinessCenter", params, bc_id=bc_id)
+
+    def get_tiktok_ads_lead_form_fields(self, page_id: str, **params) -> Dict:
+        """Fields of a TikTok Instant Form.
+
+        Fields and metadata of an Instant Form (`/page/field/get/`). TikTok's parameters
+        go unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739054080455681
+
+        ``GET /api/uploadposts/ads/tiktok/lead-forms/{page_id}/fields``
+
+        Args:
+            page_id: TikTok `page_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetLeadFormFields", params, page_id=page_id)
+
+    def get_tiktok_ads_lead(self, lead_source: str, **params) -> Dict:
+        """Get a TikTok Instant Form or direct message lead.
+
+        One lead of an Instant Form (`lead_source: INSTANT_FORM` + `page_id`) or of
+        direct messages (`DIRECT_MESSAGE`) (`/lead/get/`; TikTok takes no lead id). With
+        `library_id` (a Business Center form library, after `POST
+        /uploadposts/ads/tiktok/lead-forms/libraries/transfer`) the ad account is not
+        sent to TikTok; without it, the connected ad account is. Lead data is personal
+        data: Upload-Post passes it through and never logs or stores it. TikTok's
+        parameters go unchanged (same names and nesting); the ad account is added by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1832112833212434
+
+        ``GET /api/uploadposts/ads/tiktok/leads``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            lead_source: TikTok parameter.
+            library_id (str, optional): TikTok parameter.
+            page_id (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetLead", params, lead_source=lead_source)
+
+    def get_tiktok_ads_lead_fields(self, lead_source: str, **params) -> Dict:
+        """Fields of TikTok Instant Form or direct message leads.
+
+        Fields and metadata of an Instant Form or of direct message leads
+        (`/lead/field/get/`). With `library_id` (a Business Center form library, after
+        `POST /uploadposts/ads/tiktok/lead-forms/libraries/transfer`) the ad account is
+        not sent to TikTok; without it, the connected ad account is. TikTok's parameters
+        go unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1832112377641026
+
+        ``GET /api/uploadposts/ads/tiktok/leads/fields``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            lead_source: TikTok parameter.
+            library_id (str, optional): TikTok parameter.
+            page_id (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetLeadFields", params, lead_source=lead_source)
+
+    def create_tiktok_ads_lead_download_task(self, **params) -> Dict:
+        """Create a TikTok lead download task.
+
+        Starts a download of all the leads of an Instant Form (`page_id`) or an ad
+        (`ad_id`) (`/page/lead/task/`); only ad account admins. Poll `GET
+        /uploadposts/ads/tiktok/leads/tasks/{task_id}` until `status` is `SUCCEED`, then
+        download the file within 10 minutes. With `task_id` in the body this call reads
+        the task status instead (`200`, like TikTok). Send `lead_region` for leads
+        stored in the EEA/Switzerland/UK (`eu`) or the US (`us`). With `library_id` (a
+        Business Center form library, after `POST
+        /uploadposts/ads/tiktok/lead-forms/libraries/transfer`) the ad account is not
+        sent to TikTok; without it, the connected ad account is.
+
+        ``POST /api/uploadposts/ads/tiktok/leads/tasks``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            library_id (str, optional)
+            ad_id (str, optional)
+            page_id (str, optional)
+            task_id (str, optional)
+            lead_region (str, optional): Region where the leads are stored: `eu`
+                (EEA, Switzerland, UK) or `us`; omit it for other regions.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateLeadDownloadTask", params)
+
+    def get_tiktok_ads_lead_download_task(self, task_id: str, **params) -> Dict:
+        """Status of a TikTok lead download task.
+
+        Status of a lead download task (TikTok's `/page/lead/task/` with `task_id`):
+        `CREATED`, `RUNNING`, `SUCCEED` (with `file_name` and `file_type` `csv` or
+        `zip`) or `FAILED`. Use the same `lead_region` as when it was created. With
+        `library_id` (a Business Center form library, after `POST
+        /uploadposts/ads/tiktok/lead-forms/libraries/transfer`) the ad account is not
+        sent to TikTok; without it, the connected ad account is. TikTok's parameters go
+        unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739052936772610
+
+        ``GET /api/uploadposts/ads/tiktok/leads/tasks/{task_id}``
+
+        Args:
+            task_id: TikTok `task_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            library_id (str, optional): TikTok parameter.
+            ad_id (str, optional): TikTok parameter.
+            page_id (str, optional): TikTok parameter.
+            lead_region (str, optional): Region where the leads are stored: `eu`
+                (EEA, Switzerland, UK) or `us`; omit it for other regions. Sent to
+                TikTok as its `x-lead-region` header. Also accepted as the
+                `X-Lead-Region` header.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetLeadDownloadTask", params, task_id=task_id)
+
+    def download_tiktok_ads_leads(self, task_id: str, **params) -> bytes:
+        """Download TikTok leads.
+
+        The leads of a finished download task (`/page/lead/task/download/`): CSV, or zip
+        when the CSV is above 10 MB, streamed as TikTok sends it (`Cache-Control:
+        no-store`). TikTok deletes the file 10 minutes after generating it (`file not
+        exist` error). Use the same `lead_region` as the task. With `library_id` (a
+        Business Center form library, after `POST
+        /uploadposts/ads/tiktok/lead-forms/libraries/transfer`) the ad account is not
+        sent to TikTok; without it, the connected ad account is. Lead data is personal
+        data: Upload-Post passes it through and never logs or stores it. TikTok's
+        parameters go unchanged (same names and nesting); the ad account is added by
+        Upload-Post.
+
+        ``GET /api/uploadposts/ads/tiktok/leads/tasks/{task_id}/download``
+        Returns the file as bytes.
+
+        Args:
+            task_id: TikTok `task_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            library_id (str, optional): TikTok parameter.
+            lead_region (str, optional): Region where the leads are stored: `eu`
+                (EEA, Switzerland, UK) or `us`; omit it for other regions. Sent to
+                TikTok as its `x-lead-region` header. Also accepted as the
+                `X-Lead-Region` header.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDownloadLeads", params, task_id=task_id)
+
+    def get_tiktok_ads_test_lead(self, **params) -> Dict:
+        """Get a TikTok test lead.
+
+        The test lead of an Instant Form or of direct messages (`/page/lead/mock/get/`).
+        With `library_id` (a Business Center form library, after `POST
+        /uploadposts/ads/tiktok/lead-forms/libraries/transfer`) the ad account is not
+        sent to TikTok; without it, the connected ad account is. TikTok's parameters go
+        unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739048460493826
+
+        ``GET /api/uploadposts/ads/tiktok/leads/test``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            lead_source (str, optional): TikTok parameter.
+            library_id (str, optional): TikTok parameter.
+            page_id (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetTestLead", params)
+
+    def create_tiktok_ads_test_lead(self, **params) -> Dict:
+        """Create a TikTok test lead.
+
+        Creates a test lead for an Instant Form or for direct messages
+        (`/page/lead/mock/create/`); only ad account admins. With `library_id` (a
+        Business Center form library, after `POST
+        /uploadposts/ads/tiktok/lead-forms/libraries/transfer`) the ad account is not
+        sent to TikTok; without it, the connected ad account is. TikTok's parameters go
+        unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739047132614722
+
+        ``POST /api/uploadposts/ads/tiktok/leads/test``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            lead_source (str, optional)
+            library_id (str, optional)
+            page_id (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateTestLead", params)
+
+    def delete_tiktok_ads_test_lead(self, lead_id: str, **params) -> Dict:
+        """Delete a TikTok test lead.
+
+        Deletes a test lead (`/page/lead/mock/delete/`). Cannot be undone: send
+        `confirm: true`. With `library_id` (a Business Center form library, after `POST
+        /uploadposts/ads/tiktok/lead-forms/libraries/transfer`) the ad account is not
+        sent to TikTok; without it, the connected ad account is. TikTok's parameters go
+        unchanged (same names and nesting); the ad account is added by Upload-Post.
+        TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1739049313198081
+
+        ``POST /api/uploadposts/ads/tiktok/leads/test/delete``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            library_id (str, optional)
+            lead_id
+            confirm (bool, optional): Must be `true`: the operation cannot be
+                undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsDeleteTestLead", params, lead_id=lead_id)
+
+    def list_tiktok_ads_rules(self, **params) -> Dict:
+        """List TikTok automated rules.
+
+        Automated rules by filters (`/optimizer/rule/list/`; `filtering` JSON-encoded),
+        or by id with `rule_ids` (`/optimizer/rule/get/`; a JSON list or comma-separated
+        ids). TikTok's parameters go unchanged (same names and nesting); the ad account
+        is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738768861976578
+
+        ``GET /api/uploadposts/ads/tiktok/rules``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            tzone (str, optional): TikTok parameter.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            rule_ids (str, optional): Rule ids (JSON list or comma-separated): reads
+                those rules with `/optimizer/rule/get/` instead of filtering.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListRules", params)
+
+    def create_tiktok_ads_rules(self, **params) -> Dict:
+        """Create TikTok automated rules.
+
+        Creates automated rules (`/optimizer/rule/create/`). Automated rules are your
+        own: their actions can raise or lower budgets and bids, turn campaigns, ad
+        groups or ads on or off and send notifications when their conditions match,
+        without further confirmation. TikTok has no status field at creation (a new rule
+        is on); Upload-Post creates the rules as you send them. Turn them off with `POST
+        /uploadposts/ads/tiktok/rules/status` (`operate_type: TURN_OFF`). TikTok's
+        parameters go unchanged (same names and nesting); the ad account is added by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738767670852610
+
+        ``POST /api/uploadposts/ads/tiktok/rules``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            rules (List[Dict[str, Any]], optional)
+            lang (str, optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateRules", params)
+
+    def update_tiktok_ads_rules(self, **params) -> Dict:
+        """Update TikTok automated rules.
+
+        Updates automated rules (`/optimizer/rule/update/`). Automated rules are your
+        own: their actions can raise or lower budgets and bids, turn campaigns, ad
+        groups or ads on or off and send notifications when their conditions match,
+        without further confirmation. TikTok has no status field at creation (a new rule
+        is on); Upload-Post creates the rules as you send them. Turn them off with `POST
+        /uploadposts/ads/tiktok/rules/status` (`operate_type: TURN_OFF`). TikTok's
+        parameters go unchanged (same names and nesting); the ad account is added by
+        Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738769123170306
+
+        ``PATCH /api/uploadposts/ads/tiktok/rules``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            rules (List[Dict[str, Any]], optional)
+            lang (str, optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateRules", params)
+
+    def bind_tiktok_ads_rules(self, bind_info: List[Dict[str, Any]], **params) -> Dict:
+        """Bind or unbind objects to TikTok automated rules.
+
+        Binds campaigns, ad groups or ads to rules, or unbinds them
+        (`/optimizer/rule/batch_bind/`). TikTok's parameters go unchanged (same names
+        and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738769164954626
+
+        ``POST /api/uploadposts/ads/tiktok/rules/bind``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            bind_info
+            lang (str, optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsBindRules", params, bind_info=bind_info)
+
+    def list_tiktok_ads_rule_results(self, **params) -> Dict:
+        """Results of TikTok automated rules.
+
+        Runs of the rules by filters (`/optimizer/rule/result/list/`; `filtering`
+        JSON-encoded). TikTok's parameters go unchanged (same names and nesting); the ad
+        account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738769076676609
+
+        ``GET /api/uploadposts/ads/tiktok/rules/results``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            filtering (str, optional): TikTok parameter (object), JSON-encoded.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            lang (str, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListRuleResults", params)
+
+    def get_tiktok_ads_rule_result(self, result_id: str, **params) -> Dict:
+        """Details of a TikTok automated rule run.
+
+        What a rule run did to each object (`/optimizer/rule/result/get/`): `result_id`
+        is TikTok's `exec_id`; send its `rule_id`. A `result_detail` list (JSON-encoded)
+        asks for several runs at once. TikTok's parameters go unchanged (same names and
+        nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738769098314754
+
+        ``GET /api/uploadposts/ads/tiktok/rules/results/{result_id}``
+
+        Args:
+            result_id: TikTok `exec_id`.
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            lang (str, optional): TikTok parameter.
+            rule_id (str, optional): TikTok `rule_id` of the run (required unless
+                `result_detail` is sent).
+            result_detail (str, optional): TikTok parameter (object[] of `exec_id` +
+                `rule_id`), JSON-encoded; replaces `result_id` + `rule_id`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsGetRuleResult", params, result_id=result_id)
+
+    def update_tiktok_ads_rule_status(self, rule_ids: List[str], operate_type: str, **params) -> Dict:
+        """Turn TikTok automated rules on or off, or delete them.
+
+        Turns rules on or off or deletes them (`/optimizer/rule/update/status/`,
+        `operate_type` `TURN_ON`, `TURN_OFF` or `DELETE`; all or none). `DELETE` cannot
+        be undone: send `confirm: true`. TikTok's parameters go unchanged (same names
+        and nesting); the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1738769144119298
+
+        ``POST /api/uploadposts/ads/tiktok/rules/status``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            rule_ids
+            operate_type
+            lang (str, optional)
+            confirm (bool, optional): Must be `true` when `operate_type` is
+                `DELETE`: it cannot be undone.
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsUpdateRuleStatus", params, rule_ids=rule_ids, operate_type=operate_type)
+
+    def list_tiktok_ads_welcome_messages(self, **params) -> Dict:
+        """List TikTok welcome messages.
+
+        Welcome messages of the ad account for Click-to-Message ads
+        (`/creative/auto_message/get/`). `auto_message_type` defaults to
+        `WELCOME_MESSAGE`. TikTok's parameters go unchanged (same names and nesting);
+        the ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1822106498804738
+
+        ``GET /api/uploadposts/ads/tiktok/welcome-messages``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            auto_message_type (str, optional): TikTok parameter.
+            auto_message_id (str, optional): TikTok parameter.
+            page (float, optional): TikTok parameter.
+            page_size (float, optional): TikTok parameter.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsListWelcomeMessages", params)
+
+    def create_tiktok_ads_welcome_message(self, auto_message_type: str, **params) -> Dict:
+        """Create a TikTok welcome message.
+
+        Creates a welcome message (greeting and suggested questions) for
+        Click-to-Message ads (`/creative/auto_message/create/`); TikTok reviews it
+        (`audit_status`). TikTok's parameters go unchanged (same names and nesting); the
+        ad account is added by Upload-Post. TikTok reference:
+        https://business-api.tiktok.com/portal/docs?id=1822106113771521
+
+        ``POST /api/uploadposts/ads/tiktok/welcome-messages``
+
+        Args:
+            advertiser_id (str, optional): Connected TikTok ad account. Without it:
+                the `X-Ads-Account-Id` header, then the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            auto_message_type
+            welcome_message (Dict[str, Any], optional)
+            idempotency_key (str, optional): Optional: a repeated write with the
+                same key within 10 minutes answers `409 duplicate_request`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("tiktokAdsCreateWelcomeMessage", params, auto_message_type=auto_message_type)
 
     # ---- Phone Numbers ----
     def get_phone_numbers_config(self, **params) -> Dict:
