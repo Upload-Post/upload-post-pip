@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.29.0
+
+### Added
+
+- Threads (Meta approved the permissions): `search_threads_locations`,
+  `get_threads_location`, `list_threads_mentions`, `search_threads_posts`
+  (keyword or topic tag), `list_threads_recent_searches`,
+  `lookup_threads_profile`, `list_threads_profile_posts`,
+  `get_threads_geo_gating_eligibility` and `list_threads_pending_replies`.
+- Threads upload fields on `upload_video`, `upload_photos` and `upload_text`:
+  `threads_location_id` (tag a place), `threads_share_to_instagram` and
+  `threads_share_to_instagram_dark_mode` (also share to the Instagram Story),
+  `threads_enable_reply_approvals` (replies wait for approval) and
+  `threads_allowlisted_country_codes` (geo-gating; a list or `"US,CA"`).
+- `comment_action()` takes `approve` and `ignore` for pending Threads replies.
+
+### Changed
+
+- `unpublish_post()` and `delete_comment()` document Threads: delete a post or
+  a reply of the account by its numeric media id (100 deletes per account and
+  24 h). A Threads account connected before these permissions answers `403`
+  `threads_reconnect_required`: reconnect Threads.
+
 ## 2.28.0
 
 ### Added

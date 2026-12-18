@@ -181,6 +181,61 @@ client.upload_text(
 )
 ```
 
+### Threads: places, Instagram Story share, reply approvals, geo-gating, search (2.29.0)
+
+New upload fields for Threads (`upload_video`, `upload_photos` and `upload_text`):
+
+- `threads_location_id` - tag a place: the numeric id from `search_threads_locations()`.
+- `threads_share_to_instagram` / `threads_share_to_instagram_dark_mode` - also share the
+  post to the account's Instagram Story; the result carries `crossreshare_to_ig_status`
+  (`SUCCESS` / `FAILED`).
+- `threads_enable_reply_approvals` - replies wait for your approval: list them with
+  `list_threads_pending_replies()` and approve or ignore each with `comment_action()`.
+- `threads_allowlisted_country_codes` - show the post only in these countries (a list or
+  `"US,CA"`). Only accounts Meta made eligible: check
+  `get_threads_geo_gating_eligibility()`.
+
+```python
+# Find a place and tag it, share to the Instagram Story, hold replies for approval
+places = client.search_threads_locations("my-profile", q="Madrid")
+client.upload_text(
+    title="Hello from Madrid",
+    user="my-profile",
+    platforms=["threads"],
+    threads_location_id=places["items"][0]["id"],
+    threads_share_to_instagram=True,
+    threads_enable_reply_approvals=True,
+)
+
+# Approve (or ignore) the replies that wait
+pending = client.list_threads_pending_replies("my-profile", post_id="18012345678901234")
+for reply in pending["items"]:
+    client.comment_action(user="my-profile", platform="threads", action="approve",
+                          comment_id=reply["id"])
+
+# Geo-gating: only eligible accounts
+if client.get_threads_geo_gating_eligibility("my-profile")["eligible"]:
+    client.upload_text(title="US and Canada only", user="my-profile", platforms=["threads"],
+                       threads_allowlisted_country_codes=["US", "CA"])
+
+# Mentions, keyword and topic tag search, public profiles
+mentions = client.list_threads_mentions("my-profile", limit=25)
+found = client.search_threads_posts("my-profile", q="upload-post", search_type="RECENT")
+recent = client.list_threads_recent_searches("my-profile")
+profile = client.lookup_threads_profile("threads", user="my-profile")["profile"]
+posts = client.list_threads_profile_posts("threads", user="my-profile", limit=10)
+
+# Delete a Threads post, or a reply of the account
+client.unpublish_post("my-profile", "threads", "18012345678901234")
+client.delete_comment(user="my-profile", platform="threads", comment_id="18023456789012345")
+```
+
+Lists answer `items`, `next_cursor`, `previous_cursor` and `has_more` (pass `after` /
+`before` for the next page). Keyword search counts against Threads' 2,200 queries per
+user and 24 h, profile lookups against 1,000; Threads allows 100 deletes per account and
+24 h. A Threads account connected before these permissions answers `403`
+`threads_reconnect_required`: reconnect Threads to grant them.
+
 ### Check Upload Status
 
 For async uploads, check the status using the request_id:
@@ -499,6 +554,10 @@ client.comment_action(
 | `hide` | `unhide` | required |
 | `like` | `unlike` | not sent |
 | `pin` | `unpin` | required |
+
+On Threads, `action="approve"` or `"ignore"` answers a pending reply of a post published
+with `threads_enable_reply_approvals=True` (see `list_threads_pending_replies()`);
+`hide` / `unhide` work on any reply.
 
 ### Direct Messages
 
@@ -1815,7 +1874,16 @@ Methods marked *not generally available* answer HTTP 503 until the feature is sw
 | `get_reddit_post_types` | `GET /api/uploadposts/reddit/post-types` | Post types a subreddit allows. |
 | `list_reddit_flairs` | `GET /api/uploadposts/reddit/flairs` | Post flairs of a subreddit. |
 | `get_reddit_detailed_posts` | `GET /api/uploadposts/reddit/detailed-posts/` | Get Reddit detailed posts. |
+| `search_threads_locations` | `GET /api/uploadposts/threads/locations` | Search Threads locations to tag. |
+| `get_threads_location` | `GET /api/uploadposts/threads/locations/{location_id}` | Get a Threads location. |
+| `list_threads_mentions` | `GET /api/uploadposts/threads/mentions` | List posts that mention the Threads account. |
+| `search_threads_posts` | `GET /api/uploadposts/threads/search` | Search public Threads posts by keyword or topic tag. |
+| `list_threads_recent_searches` | `GET /api/uploadposts/threads/search/recent` | Recently searched Threads keywords. |
+| `lookup_threads_profile` | `GET /api/uploadposts/threads/profiles/{username}` | Look up a public Threads profile. |
+| `list_threads_profile_posts` | `GET /api/uploadposts/threads/profiles/{username}/posts` | List a public Threads profile's posts. |
 | `list_threads_ghost_posts` | `GET /api/uploadposts/threads/ghost-posts` | List the account's Threads ghost posts. |
+| `get_threads_geo_gating_eligibility` | `GET /api/uploadposts/threads/geo-gating` | Whether the Threads account can geo-gate posts. |
+| `list_threads_pending_replies` | `GET /api/uploadposts/threads/pending-replies` | List pending replies of a Threads post. |
 | `list_instagram_stories` | `GET /api/uploadposts/instagram/stories` | Instagram stories live now. |
 | `list_instagram_tagged_media` | `GET /api/uploadposts/instagram/tagged` | Instagram posts where the account is tagged. |
 
@@ -2733,6 +2801,11 @@ for the music, location, cover and draft options.
 - `threads_link_attachment` - Force link preview (text)
 - `threads_poll_options` - 2–4 poll options (text)
 - `threads_auto_publish_text` - Skip the second publish call on text posts
+- `threads_gif_id` / `threads_spoiler_media` / `threads_text_spoilers` / `threads_ghost_post` - GIF, spoilers and ghost posts
+- `threads_location_id` - Tag a place (id from `search_threads_locations()`)
+- `threads_share_to_instagram` / `threads_share_to_instagram_dark_mode` - Also share to the Instagram Story
+- `threads_enable_reply_approvals` - Replies wait for approval (`list_threads_pending_replies()`, `comment_action()` with `approve` / `ignore`)
+- `threads_allowlisted_country_codes` - Show the post only in these countries (eligible accounts: `get_threads_geo_gating_eligibility()`)
 
 ### Reddit
 Reddit uploads currently return `error_code=reddit_unavailable` until the Reddit app is restored.

@@ -938,7 +938,17 @@ class UploadPostClient:
             ("threads_spoiler_media", "bool"),
             ("threads_text_spoilers", "json"),
             ("threads_ghost_post", "bool"),
+            # Location tag, share to the Instagram Story, reply approvals.
+            ("threads_location_id", "str"),
+            ("threads_share_to_instagram", "bool"),
+            ("threads_share_to_instagram_dark_mode", "bool"),
+            ("threads_enable_reply_approvals", "bool"),
         ))
+        # Geo-gating: the API reads comma-separated country codes ("US,CA").
+        countries = kwargs.get("threads_allowlisted_country_codes")
+        if isinstance(countries, (list, tuple)):
+            countries = ",".join(str(c) for c in countries if c)
+        self._put(data, "threads_allowlisted_country_codes", countries, "str")
 
     def _add_reddit_params(self, data: List[tuple], is_text: bool = False, **kwargs):
         """Add Reddit-specific parameters."""
@@ -1384,6 +1394,17 @@ class UploadPostClient:
                 threads_spoiler_media: Blur the images or videos of the post as a spoiler
                 threads_text_spoilers: [{"offset", "length"}] ranges of the first post's text
                     hidden as spoilers (max 10)
+                threads_location_id: Tag a place: a numeric Threads location id from
+                    search_threads_locations()
+                threads_share_to_instagram / threads_share_to_instagram_dark_mode: Also
+                    share the post to the account's Instagram Story (the result carries
+                    crossreshare_to_ig_status)
+                threads_enable_reply_approvals: Replies wait for your approval
+                    (list_threads_pending_replies(), then comment_action() with
+                    "approve" / "ignore")
+                threads_allowlisted_country_codes: Show the post only in these countries:
+                    ISO 3166-1 alpha-2 codes, a list or "US,CA" (eligible accounts only:
+                    get_threads_geo_gating_eligibility())
 
             Google Business:
                 gbp_location_id: Location, e.g. "accounts/123/locations/456". Required
@@ -1548,6 +1569,17 @@ class UploadPostClient:
                 threads_spoiler_media: Blur the images or videos of the post as a spoiler
                 threads_text_spoilers: [{"offset", "length"}] ranges of the first post's text
                     hidden as spoilers (max 10)
+                threads_location_id: Tag a place: a numeric Threads location id from
+                    search_threads_locations()
+                threads_share_to_instagram / threads_share_to_instagram_dark_mode: Also
+                    share the post to the account's Instagram Story (the result carries
+                    crossreshare_to_ig_status)
+                threads_enable_reply_approvals: Replies wait for your approval
+                    (list_threads_pending_replies(), then comment_action() with
+                    "approve" / "ignore")
+                threads_allowlisted_country_codes: Show the post only in these countries:
+                    ISO 3166-1 alpha-2 codes, a list or "US,CA" (eligible accounts only:
+                    get_threads_geo_gating_eligibility())
 
             Reddit:
                 subreddit: Subreddit name (without r/)
@@ -1680,6 +1712,17 @@ class UploadPostClient:
                 threads_gif_id: Attach a GIF: the id of a GIPHY GIF
                 threads_text_spoilers: [{"offset", "length"}] ranges of the first post's text
                     hidden as spoilers (max 10)
+                threads_location_id: Tag a place: a numeric Threads location id from
+                    search_threads_locations()
+                threads_share_to_instagram / threads_share_to_instagram_dark_mode: Also
+                    share the post to the account's Instagram Story (the result carries
+                    crossreshare_to_ig_status)
+                threads_enable_reply_approvals: Replies wait for your approval
+                    (list_threads_pending_replies(), then comment_action() with
+                    "approve" / "ignore")
+                threads_allowlisted_country_codes: Show the post only in these countries:
+                    ISO 3166-1 alpha-2 codes, a list or "US,CA" (eligible accounts only:
+                    get_threads_geo_gating_eligibility())
                 threads_ghost_post: Ghost post, a temporary text post of up to 500
                     characters (list_threads_ghost_posts shows when it expires; only
                     text spoilers can go with it)
@@ -1919,12 +1962,18 @@ class UploadPostClient:
         Instagram posts cannot be deleted through Upload-Post: Meta only allows
         it through the Instagram API with Facebook Login, and Upload-Post
         connects Instagram with Instagram Login, so the API answers 400. TikTok
-        has no delete API, and Threads answers 400 ``platform_not_supported``.
+        has no delete API.
+
+        Threads: ``post_id`` is the numeric Threads media id Upload-Post
+        returned. Threads allows 100 deletes per account and 24 h (429
+        ``threads_rate_limited``); a connection made before the delete
+        permission answers 403 ``threads_reconnect_required`` (reconnect
+        Threads).
 
         Args:
             user: Profile username.
-            platform: Platform name (facebook, youtube, x, linkedin, pinterest,
-                bluesky, google_business...).
+            platform: Platform name (facebook, youtube, x, linkedin, threads,
+                pinterest, bluesky, google_business...).
             post_id: ID of the published post to unpublish. Bluesky: the
                 ``at://`` URI or a bsky.app URL.
             **params: Other API fields, e.g. ``delete_all_messages=True``
@@ -4868,8 +4917,9 @@ class UploadPostClient:
         Args:
             user: Profile username.
             platform: Platform name (instagram, facebook, youtube, linkedin,
-                tiktok).
-            comment_id: Comment ID to delete.
+                tiktok, threads).
+            comment_id: Comment ID to delete. Threads: a reply of the account,
+                by its numeric Threads media id.
             post_id: Post URN (required for LinkedIn). Recommended for
                 Facebook: the post as ``{page_id}_{post_id}``, as the comment
                 listing returns it, so the API finds the comment's Page.
@@ -4915,7 +4965,10 @@ class UploadPostClient:
             platform: Platform name (tiktok).
             comment_id: Comment to act on.
             action: What to do: "hide", "unhide", "like", "unlike", "pin" or
-                "unpin".
+                "unpin"; on Threads also "approve" or "ignore" for a pending
+                reply of a post published with
+                ``threads_enable_reply_approvals=True`` (see
+                list_threads_pending_replies()).
             post_id: Native post ID. Required for hide/unhide and pin/unpin;
                 never sent for like/unlike. Facebook: the post as
                 ``{page_id}_{post_id}``, as the comment listing returns it, so
@@ -6273,7 +6326,16 @@ class UploadPostClient:
         "getRedditPostTypes": ("GET", "/uploadposts/reddit/post-types", {"q": ["profile", "subreddit"]}),
         "listRedditFlairs": ("GET", "/uploadposts/reddit/flairs", {"q": ["profile", "subreddit"]}),
         "getRedditDetailedPosts": ("GET", "/uploadposts/reddit/detailed-posts/", {"q": ["profile_username"]}),
+        "searchThreadsLocations": ("GET", "/uploadposts/threads/locations", {"q": ["user", "q", "latitude", "longitude"]}),
+        "getThreadsLocation": ("GET", "/uploadposts/threads/locations/{location_id}", {"q": ["user"]}),
+        "listThreadsMentions": ("GET", "/uploadposts/threads/mentions", {"q": ["user", "limit", "after", "before", "since", "until"]}),
+        "searchThreadsPosts": ("GET", "/uploadposts/threads/search", {"q": ["user", "q", "search_type", "search_mode", "media_type", "author_username", "limit", "after", "since", "until"]}),
+        "listThreadsRecentSearches": ("GET", "/uploadposts/threads/search/recent", {"q": ["user"]}),
+        "lookupThreadsProfile": ("GET", "/uploadposts/threads/profiles/{username}", {"q": ["user"]}),
+        "listThreadsProfilePosts": ("GET", "/uploadposts/threads/profiles/{username}/posts", {"q": ["user", "limit", "after", "before", "since", "until"]}),
         "listThreadsGhostPosts": ("GET", "/uploadposts/threads/ghost-posts", {"q": ["user", "limit", "after", "before", "since", "until"]}),
+        "getThreadsGeoGatingEligibility": ("GET", "/uploadposts/threads/geo-gating", {"q": ["user"]}),
+        "listThreadsPendingReplies": ("GET", "/uploadposts/threads/pending-replies", {"q": ["user", "post_id", "approval_status", "reverse", "after", "before"]}),
         "listInstagramStories": ("GET", "/uploadposts/instagram/stories", {"q": ["profile"]}),
         "listInstagramTaggedMedia": ("GET", "/uploadposts/instagram/tagged", {"q": ["profile", "limit", "after"]}),
         "getUserProfile": ("GET", "/uploadposts/users/{username}", {}),
@@ -7998,6 +8060,142 @@ class UploadPostClient:
         """
         return self._op("getRedditDetailedPosts", params, profile_username=profile_username)
 
+    def search_threads_locations(self, user: str, **params) -> Dict:
+        """Search Threads locations to tag.
+
+        GET /location_search (`threads_location_tagging`): id, name, address, city,
+        country, latitude, longitude, postal_code. Send `q`, or `latitude` + `longitude`
+        (or all three). Not paginated. Tag a post with the id in `threads_location_id`.
+
+        ``GET /api/uploadposts/threads/locations``
+
+        Args:
+            user: Profile username as configured in Upload-Post.
+            q (str, optional): Text to search for.
+            latitude (float, optional): Latitude (-90..90), with longitude.
+            longitude (float, optional): Longitude (-180..180), with latitude.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("searchThreadsLocations", params, user=user)
+
+    def get_threads_location(self, location_id: str, user: str, **params) -> Dict:
+        """Get a Threads location.
+
+        GET /{location-id} (`threads_location_tagging`).
+
+        ``GET /api/uploadposts/threads/locations/{location_id}``
+
+        Args:
+            location_id: Numeric Threads location id.
+            user: Profile username as configured in Upload-Post.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getThreadsLocation", params, location_id=location_id, user=user)
+
+    def list_threads_mentions(self, user: str, **params) -> Dict:
+        """List posts that mention the Threads account.
+
+        GET /{threads-user-id}/mentions (`threads_manage_mentions`): public posts by
+        other profiles that tag the connected account (posts of private profiles are not
+        returned).
+
+        ``GET /api/uploadposts/threads/mentions``
+
+        Args:
+            user: Profile username as configured in Upload-Post.
+            limit (int, optional): Page size, 1-100 (default 25).
+            after (str, optional): next_cursor of the previous page.
+            before (str, optional): previous_cursor of the previous page (not
+                together with after).
+            since (str, optional): Start: Unix timestamp or YYYY-MM-DD (on or after
+                1688540400).
+            until (str, optional): End: Unix timestamp or YYYY-MM-DD, after since
+                and not in the future.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listThreadsMentions", params, user=user)
+
+    def search_threads_posts(self, user: str, q: str, **params) -> Dict:
+        """Search public Threads posts by keyword or topic tag.
+
+        GET /keyword_search (`threads_keyword_search`). Threads counts every query that
+        returns results against 2,200 per user and rolling 24 h (all apps together);
+        answers are cached briefly. Sensitive keywords return an empty list.
+
+        ``GET /api/uploadposts/threads/search``
+
+        Args:
+            user: Profile username as configured in Upload-Post.
+            q: Keyword(s), or the topic tag with search_mode=TAG.
+            search_type (str, optional): TOP (default) or RECENT.
+            search_mode (str, optional): KEYWORD (default) or TAG.
+            media_type (str, optional): Only TEXT, IMAGE or VIDEO posts.
+            author_username (str, optional): Only posts by this exact username
+                (without @).
+            limit (int, optional): Page size, 1-100 (default 25).
+            after (str, optional): next_cursor of the previous page.
+            since (str, optional): Start: Unix timestamp or YYYY-MM-DD (on or after
+                1688540400).
+            until (str, optional): End: Unix timestamp or YYYY-MM-DD, after since
+                and not in the future.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("searchThreadsPosts", params, user=user, q=q)
+
+    def list_threads_recent_searches(self, user: str, **params) -> Dict:
+        """Recently searched Threads keywords.
+
+        GET /me?fields=recently_searched_keywords (`threads_keyword_search`): `items` of
+        {query, timestamp}.
+
+        ``GET /api/uploadposts/threads/search/recent``
+
+        Args:
+            user: Profile username as configured in Upload-Post.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listThreadsRecentSearches", params, user=user)
+
+    def lookup_threads_profile(self, username: str, user: str, **params) -> Dict:
+        """Look up a public Threads profile.
+
+        GET /profile_lookup (`threads_profile_discovery`): username, name,
+        profile_picture_url, biography, follower_count, is_verified and the
+        likes/quotes/replies/reposts/views of the last 7 days. Only public profiles with
+        at least 100 followers; 1,000 lookups per user and rolling 24 h.
+
+        ``GET /api/uploadposts/threads/profiles/{username}``
+
+        Args:
+            username: Exact Threads username (an @ is stripped).
+            user: Profile username as configured in Upload-Post.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("lookupThreadsProfile", params, username=username, user=user)
+
+    def list_threads_profile_posts(self, username: str, user: str, **params) -> Dict:
+        """List a public Threads profile's posts.
+
+        GET /profile_posts (`threads_profile_discovery`), same limits as the profile
+        lookup.
+
+        ``GET /api/uploadposts/threads/profiles/{username}/posts``
+
+        Args:
+            username: Exact Threads username (an @ is stripped).
+            user: Profile username as configured in Upload-Post.
+            limit (int, optional): Page size, 1-100 (default 25).
+            after (str, optional): next_cursor of the previous page.
+            before (str, optional): previous_cursor of the previous page (not
+                together with after).
+            since (str, optional): Start: Unix timestamp or YYYY-MM-DD (on or after
+                1688540400).
+            until (str, optional): End: Unix timestamp or YYYY-MM-DD, after since
+                and not in the future.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listThreadsProfilePosts", params, username=username, user=user)
+
     def list_threads_ghost_posts(self, user: str, **params) -> Dict:
         """List the account's Threads ghost posts.
 
@@ -8020,6 +8218,41 @@ class UploadPostClient:
             **params: Any other API field, by its API name.
         """
         return self._op("listThreadsGhostPosts", params, user=user)
+
+    def get_threads_geo_gating_eligibility(self, user: str, **params) -> Dict:
+        """Whether the Threads account can geo-gate posts.
+
+        GET /me?fields=is_eligible_for_geo_gating (`threads_basic`). Only eligible
+        accounts can send `threads_allowlisted_country_codes`.
+
+        ``GET /api/uploadposts/threads/geo-gating``
+
+        Args:
+            user: Profile username as configured in Upload-Post.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getThreadsGeoGatingEligibility", params, user=user)
+
+    def list_threads_pending_replies(self, user: str, post_id: str, **params) -> Dict:
+        """List pending replies of a Threads post.
+
+        GET /{threads-media-id}/pending_replies (`threads_read_replies`) of a post
+        created with `threads_enable_reply_approvals=true`. Approve or ignore each with
+        POST /uploadposts/comments/action (`approve` / `ignore`). Not cached.
+
+        ``GET /api/uploadposts/threads/pending-replies``
+
+        Args:
+            user: Profile username as configured in Upload-Post.
+            post_id: Numeric Threads media id of your post.
+            approval_status (str, optional): pending or ignored (default: both).
+            reverse (bool, optional): true (default): newest first.
+            after (str, optional): next_cursor of the previous page.
+            before (str, optional): previous_cursor of the previous page (not
+                together with after).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listThreadsPendingReplies", params, user=user, post_id=post_id)
 
     def list_instagram_stories(self, profile: str, **params) -> Dict:
         """Instagram stories live now.

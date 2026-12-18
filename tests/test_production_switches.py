@@ -2,8 +2,8 @@
 
 Features that are built but off there (codegen/sdk-map.json "excluded",
 test_upload_fields NOT_SENT) must not reach the client: customers ask for them
-and they cannot be turned on for them. The ones switched on on 2026-11-25 are
-sent here.
+and they cannot be turned on for them. The ones switched on on 2026-11-25 (and
+the Threads permissions Meta approved, on 2026-12-18) are sent here.
 
 Run with: python -m unittest discover -s tests
 """
@@ -26,10 +26,9 @@ for name in ("upload_post/api_client.py", "README.md"):
 
 OFF_MARKERS = [
     "/ads/meta", "spark/authorize-post", "tiktok_spark_scope_missing", "authorization_days", "Spark Ads permission", "instagram_mention_received", "message_reactions", "messaging_seen", "messaging_referral", "instagram_connection", "instagram/audio", "business-discovery",
-    "collaboration-invites", "threads/locations", "threads/mentions", "threads/search", "threads/profiles",
-    "pending-replies", "geo-gating", "linkedin/reactions", "member-analytics", "tiktok/mentions", "ad-authorization",
+    "collaboration-invites", "linkedin/reactions", "member-analytics", "tiktok/mentions", "ad-authorization",
     "visitor-posts", "whatsapp/flows", "participant_ids", "include_users", "instagram_paid_partnership",
-    "threads_location_id", "facebook_tags", "| /catalogs", "terms/related", "trends/keywords",
+    "facebook_tags", "| /catalogs", "terms/related", "trends/keywords",
 ]
 
 SWITCHED_ON = [
@@ -41,6 +40,31 @@ SWITCHED_ON = [
     "enableWhatsappTemplateInsights", "listWhatsappTemplateLibrary", "getInstagramMessagingProfile",
     "setInstagramMessagingProfile", "deleteInstagramMessagingProfile", "getXMentions", "readX", "manageXLists",
 ]
+
+# Switched on on 2026-12-18 (Meta approved the Threads permissions):
+# operationId -> (call, HTTP method, path ending, query params sent).
+THREADS_ON = {
+    "searchThreadsLocations": (lambda c: c.search_threads_locations("u", q="Madrid"), "GET",
+                               "/uploadposts/threads/locations", {"user": "u", "q": "Madrid"}),
+    "getThreadsLocation": (lambda c: c.get_threads_location("123", "u"), "GET",
+                           "/uploadposts/threads/locations/123", {"user": "u"}),
+    "listThreadsMentions": (lambda c: c.list_threads_mentions("u", limit=10), "GET",
+                            "/uploadposts/threads/mentions", {"user": "u", "limit": 10}),
+    "searchThreadsPosts": (lambda c: c.search_threads_posts("u", "cats", search_type="RECENT", search_mode="TAG"),
+                           "GET", "/uploadposts/threads/search",
+                           {"user": "u", "q": "cats", "search_type": "RECENT", "search_mode": "TAG"}),
+    "listThreadsRecentSearches": (lambda c: c.list_threads_recent_searches("u"), "GET",
+                                  "/uploadposts/threads/search/recent", {"user": "u"}),
+    "lookupThreadsProfile": (lambda c: c.lookup_threads_profile("threads", "u"), "GET",
+                             "/uploadposts/threads/profiles/threads", {"user": "u"}),
+    "listThreadsProfilePosts": (lambda c: c.list_threads_profile_posts("threads", "u", limit=5), "GET",
+                                "/uploadposts/threads/profiles/threads/posts", {"user": "u", "limit": 5}),
+    "getThreadsGeoGatingEligibility": (lambda c: c.get_threads_geo_gating_eligibility("u"), "GET",
+                                       "/uploadposts/threads/geo-gating", {"user": "u"}),
+    "listThreadsPendingReplies": (lambda c: c.list_threads_pending_replies("u", "1789", approval_status="pending"),
+                                  "GET", "/uploadposts/threads/pending-replies",
+                                  {"user": "u", "post_id": "1789", "approval_status": "pending"}),
+}
 
 
 def snake(name):
@@ -62,7 +86,9 @@ class TestOffIsNotInTheClient(unittest.TestCase):
                 self.assertNotIn(marker, SHIPPED)
 
 
-class TestSwitchedOn(unittest.TestCase):
+class MockedClient(unittest.TestCase):
+    """A client whose requests never reach the real API."""
+
     def setUp(self):
         self.client = UploadPostClient("k")
         response = MagicMock()
@@ -80,6 +106,8 @@ class TestSwitchedOn(unittest.TestCase):
             out.setdefault(key, []).append(value)
         return out
 
+
+class TestSwitchedOn(MockedClient):
     def test_generated_methods(self):
         for op_id in SWITCHED_ON:
             with self.subTest(operation=op_id):
@@ -177,6 +205,58 @@ class TestSwitchedOn(unittest.TestCase):
     def test_read_x_reposts_of_me(self):
         self.client.read_x("reposts_of_me", "u")
         self.assertTrue(self.request.call_args[0][1].endswith("/uploadposts/x/read/reposts_of_me"))
+
+
+class TestThreadsSwitchedOn(MockedClient):
+    """Threads permissions Meta approved, switched on on 2026-12-18."""
+
+    def test_generated_threads_methods(self):
+        for op_id, (call, method, path, params) in THREADS_ON.items():
+            with self.subTest(operation=op_id):
+                self.assertNotIn(op_id, MAP["excluded"])
+                self.assertFalse(UploadPostClient._OPENAPI_OPERATIONS[op_id][2].get("na"))
+                call(self.client)
+                args, kwargs = self.request.call_args
+                self.assertEqual(args[0], method)
+                self.assertTrue(args[1].endswith(path), args[1])
+                for key, value in params.items():
+                    self.assertEqual(str(kwargs["params"][key]), str(value), key)
+
+    def test_threads_upload_fields(self):
+        self.client.upload_text(title="t", user="u", platforms=["threads"], threads_location_id="123",
+                                threads_share_to_instagram=True, threads_share_to_instagram_dark_mode=True,
+                                threads_enable_reply_approvals=True, threads_allowlisted_country_codes=["US", "CA"])
+        f = self.form()
+        self.assertEqual(f["threads_location_id"], ["123"])
+        self.assertEqual(f["threads_share_to_instagram"], ["true"])
+        self.assertEqual(f["threads_share_to_instagram_dark_mode"], ["true"])
+        self.assertEqual(f["threads_enable_reply_approvals"], ["true"])
+        self.assertEqual(f["threads_allowlisted_country_codes"], ["US,CA"])
+        self.client.upload_photos(["https://example.com/a.jpg"], title="t", user="u", platforms=["threads"],
+                                  threads_location_id="9", threads_allowlisted_country_codes="US,MX")
+        f = self.form()
+        self.assertEqual(f["threads_location_id"], ["9"])
+        self.assertEqual(f["threads_allowlisted_country_codes"], ["US,MX"])
+        self.client.upload_video("https://example.com/v.mp4", title="t", user="u", platforms=["threads"],
+                                 threads_share_to_instagram=False)
+        self.assertEqual(self.form()["threads_share_to_instagram"], ["false"])
+
+    def test_threads_post_and_reply_can_be_deleted(self):
+        with patch.object(self.client, "_request", return_value={"success": True}) as req:
+            self.client.unpublish_post("u", "threads", "1789")
+            self.assertEqual(req.call_args[0][:2], ("/uploadposts/posts/unpublish", "POST"))
+            self.assertEqual(req.call_args[1]["json_data"], {"user": "u", "platform": "threads", "post_id": "1789"})
+            self.client.delete_comment(user="u", platform="threads", comment_id="1790")
+            self.assertEqual(req.call_args[0][:2], ("/uploadposts/comments/delete", "DELETE"))
+            self.assertEqual(req.call_args[1]["json_data"], {"platform": "threads", "user": "u", "comment_id": "1790"})
+
+    def test_threads_pending_reply_approve_and_ignore(self):
+        with patch.object(self.client, "_request", return_value={"success": True}) as req:
+            for action in ("approve", "ignore"):
+                self.client.comment_action(user="u", platform="threads", comment_id="1790", action=action)
+                self.assertEqual(req.call_args[0][:2], ("/uploadposts/comments/action", "POST"))
+                self.assertEqual(req.call_args[1]["json_data"],
+                                 {"platform": "threads", "user": "u", "comment_id": "1790", "action": action})
 
 
 if __name__ == "__main__":
