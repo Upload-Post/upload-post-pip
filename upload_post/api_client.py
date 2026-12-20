@@ -6138,7 +6138,10 @@ class UploadPostClient:
         Needs the current Instagram connection: the Instagram account returned
         by get_users() lists `audio` in `capabilities`. An account connected
         before it answers 400 `instagram_reconnect_required` with
-        `connect_url`: reconnect Instagram once with the same button.
+        `connect_url`: open it to reconnect that profile's Instagram once
+        (white label: a new connection link for the profile from
+        generate_jwt()). Same Instagram account; posts, schedules and settings
+        stay as they are.
 
         Args:
             profile: Profile username.
