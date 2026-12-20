@@ -259,6 +259,52 @@ client.upload_video(
 )
 ```
 
+### Instagram polls, comment prompts, paid partnership and reads (2.31.0)
+
+These need the newer Instagram connection. An account connected before it answers
+`400` `instagram_reconnect_required` with `connect_url` (with nothing published):
+reconnect Instagram once.
+
+```python
+# A poll (2-4 options, 1-25 characters each; the caption is the question).
+# Feed photos, carousels and Reels, not Stories. One poll or prompt per post.
+client.upload_photos(
+    ["/path/to/photo.jpg"],
+    title="Which colour should we launch next?",
+    user="my-profile",
+    platforms=["instagram"],
+    instagram_poll=["Green", "Blue", "Orange"],
+    instagram_poll_extended=True,  # stay open longer than the default 3 days
+)
+
+# A comment prompt: the caption becomes a prompt answered in the comments
+client.upload_video("/path/to/reel.mp4", title="Show us your desk setup", user="my-profile",
+                    platforms=["instagram"], instagram_comment_prompt=True)
+
+# The "Paid partnership" label, naming up to 2 brands by Instagram user id
+brand = client.get_instagram_business_discovery("my-profile", "examplebrand", media_limit=6)
+client.upload_video("/path/to/reel.mp4", title="Our new collection", user="my-profile",
+                    platforms=["instagram"], instagram_paid_partnership=True,
+                    instagram_sponsor_ids=[brand["account"]["id"]])
+
+# Results of a post (media_id = the Instagram media id of the post)
+poll = client.get_instagram_poll_results("my-profile", "17900000000000000")
+answers = client.list_instagram_prompt_responses("my-profile", "17900000000000000", limit=25)
+
+# Collaboration invites and the posts this account co-authors
+invites = client.list_instagram_collaboration_invites("my-profile")
+client.answer_instagram_collaboration_invite("my-profile", invites["items"][0]["media_id"], True)  # False = decline
+collabs = client.list_instagram_collaborative_media("my-profile", limit=20)
+
+# Copyright check of a published video or Reel (a photo answers instagram_copyright_video_only)
+check = client.get_instagram_copyright_check("my-profile", "17900000000000000")
+```
+
+Lists answer `items` and `next_cursor` (pass it as `after` for the next page).
+Instagram post analytics of these accounts also carry `shares_count`,
+`saved_count`, `reposts_count`, `total_like_count`, `total_comments_count` and
+`total_views_count` in `post_metrics` when Instagram returns them.
+
 Each result has `audio_id`, `title`, `display_artist`, `duration_in_ms`, `audio_type` and
 `on_platform_audio_preview_link`; `audio_id=` returns one audio's details. Music works on
 Reels only (`instagram_audio_reels_only` otherwise) and needs the current Instagram
@@ -2636,8 +2682,12 @@ TikTok account; check it before offering a feature.
 
 The Instagram account reports `capabilities` too: `audio` unlocks
 `search_instagram_audio()` and `instagram_audio_id` / `instagram_audio_volume` /
-`instagram_video_volume` on Reels. An account connected before the current
-Instagram connection gets it by reconnecting Instagram once (open the `connect_url` of
+`instagram_video_volume` on Reels; `caption_addons` the poll and comment prompt
+fields and their results; `paid_partnership` `instagram_paid_partnership` /
+`instagram_sponsor_ids`; `business_discovery`, `collab_invites` and
+`copyright_check` the matching methods; `extra_metrics` the extra Instagram post
+metrics. An account connected before the newer Instagram connection gets them by
+reconnecting Instagram once (open the `connect_url` of
 the `instagram_reconnect_required` error, or send a new connection link for the profile).
 
 If a connection lacks a capability the upload field is simply ignored: the post

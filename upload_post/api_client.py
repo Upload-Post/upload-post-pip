@@ -617,6 +617,14 @@ class UploadPostClient:
 
         self._put_many(data, kwargs, (
             ("instagram_alt_text", "list"),
+            # Newer Instagram connection: a poll or a comment prompt in the
+            # caption (feed posts, carousels and Reels; not Stories) and the
+            # "Paid partnership" label.
+            ("instagram_poll", "json"),
+            ("instagram_poll_extended", "bool"),
+            ("instagram_comment_prompt", "bool"),
+            ("instagram_paid_partnership", "bool"),
+            ("instagram_sponsor_ids", "json"),
         ))
 
     def _add_youtube_params(self, data: List[tuple], files: List[tuple] = None, **kwargs):
@@ -1346,6 +1354,20 @@ class UploadPostClient:
                     (Instagram's default: 100).
                 instagram_video_volume: Volume of the video's own sound while
                     the music plays, 1-100 (Instagram's default: 100).
+                instagram_poll: Poll in the caption: a list of 2-4 options of
+                    1-25 characters (or {"option_a".."option_d"}); the caption
+                    is the question. Feed posts, carousels and Reels, not
+                    Stories. Needs the newer Instagram connection.
+                instagram_poll_extended: Keep the poll open longer than
+                    Instagram's default of 3 days (only with instagram_poll).
+                instagram_comment_prompt: The caption becomes a prompt answered
+                    in the comments (not with instagram_poll). Needs the newer
+                    Instagram connection.
+                instagram_paid_partnership: Instagram's "Paid partnership"
+                    label. Needs the newer Instagram connection.
+                instagram_sponsor_ids: Up to 2 Instagram user ids of the brands
+                    (a list or comma-separated); turns the label on.
+                    get_instagram_business_discovery() returns an account's id.
             
             YouTube:
                 tags: List or comma-separated tags
@@ -1550,6 +1572,20 @@ class UploadPostClient:
                 thumb_offset: Thumbnail offset (ms)
                 share_to_feed: Also share the Reel to the feed
                 audio_name: Name of the audio track embedded in the video
+                instagram_poll: Poll in the caption: a list of 2-4 options of
+                    1-25 characters (or {"option_a".."option_d"}); the caption
+                    is the question. Feed posts, carousels and Reels, not
+                    Stories. Needs the newer Instagram connection.
+                instagram_poll_extended: Keep the poll open longer than
+                    Instagram's default of 3 days (only with instagram_poll).
+                instagram_comment_prompt: The caption becomes a prompt answered
+                    in the comments (not with instagram_poll). Needs the newer
+                    Instagram connection.
+                instagram_paid_partnership: Instagram's "Paid partnership"
+                    label. Needs the newer Instagram connection.
+                instagram_sponsor_ids: Up to 2 Instagram user ids of the brands
+                    (a list or comma-separated); turns the label on.
+                    get_instagram_business_discovery() returns an account's id.
             
             LinkedIn:
                 visibility: PUBLIC (only PUBLIC supported for photos)
@@ -6165,6 +6201,168 @@ class UploadPostClient:
         if audio_id is not None and str(audio_id) != "":
             params["audio_id"] = str(audio_id)
         return self._request("/uploadposts/instagram/audio", "GET", params=params)
+
+    @staticmethod
+    def _ig_page(params: Dict[str, Any], limit: Optional[int] = None, after: Optional[str] = None) -> Dict[str, Any]:
+        """`limit` / `after` of the paginated Instagram reads."""
+        if limit is not None and str(limit) != "":
+            params["limit"] = limit
+        if after:
+            params["after"] = after
+        return params
+
+    def get_instagram_business_discovery(
+        self,
+        profile: str,
+        username: str,
+        media_limit: Optional[int] = None,
+        after: Optional[str] = None,
+    ) -> Dict:
+        """
+        Public data of another Instagram professional (Business or Creator)
+        account by username: followers, media count, bio and recent public
+        posts. Cached 15 minutes. ``account["id"]`` is the Instagram user id to
+        send in ``instagram_sponsor_ids``.
+
+        Needs the newer Instagram connection (``business_discovery`` in the
+        Instagram account's ``capabilities``); an older connection answers 400
+        ``instagram_reconnect_required`` with ``connect_url``: reconnect
+        Instagram once.
+
+        Args:
+            profile: Profile username.
+            username: Username of the other professional account.
+            media_limit: Recent posts to include, 0-50 (default 12).
+            after: ``next_cursor`` of the previous page.
+
+        Returns:
+            ``{"success", "account", "items", "next_cursor", "cached"}``.
+        """
+        params: Dict[str, Any] = {"profile": profile, "username": username}
+        if media_limit is not None and str(media_limit) != "":
+            params["media_limit"] = media_limit
+        if after:
+            params["after"] = after
+        return self._request("/uploadposts/instagram/business-discovery", "GET", params=params)
+
+    def list_instagram_collaboration_invites(
+        self, profile: str, limit: Optional[int] = None, after: Optional[str] = None
+    ) -> Dict:
+        """
+        Pending Instagram collaboration invites: posts, Reels and carousels other
+        accounts invited this account to co-author. Needs the newer Instagram
+        connection (``collab_invites`` capability; otherwise 400
+        ``instagram_reconnect_required`` with ``connect_url``).
+
+        Args:
+            profile: Profile username.
+            limit: Page size, 1-50.
+            after: ``next_cursor`` of the previous page.
+
+        Returns:
+            ``{"success", "items", "next_cursor", "cached"}``.
+        """
+        return self._request("/uploadposts/instagram/collaboration-invites", "GET",
+                             params=self._ig_page({"profile": profile}, limit, after))
+
+    def answer_instagram_collaboration_invite(self, profile: str, media_id: str, accept: bool) -> Dict:
+        """
+        Accept or decline an Instagram collaboration invite. Instagram allows 50
+        answers per account and day. A 502 ``instagram_write_outcome_unknown``
+        means the answer may or may not have been applied: list the invites
+        before retrying. Needs the newer Instagram connection.
+
+        Args:
+            profile: Profile username.
+            media_id: Media id of the invite.
+            accept: True to accept, False to decline.
+
+        Returns:
+            ``{"success", "media_id", "accepted"}``.
+        """
+        return self._request(
+            "/uploadposts/instagram/collaboration-invites?" + urlencode({"profile": profile}), "POST",
+            json_data={"profile": profile, "media_id": str(media_id), "accept": bool(accept)},
+        )
+
+    def list_instagram_collaborative_media(
+        self,
+        profile: str,
+        media_id: Optional[str] = None,
+        limit: Optional[int] = None,
+        after: Optional[str] = None,
+    ) -> Dict:
+        """
+        Posts of other accounts this account co-authors (accepted
+        collaborations), with their counters. Needs the newer Instagram
+        connection.
+
+        Args:
+            profile: Profile username.
+            media_id: Return only this post.
+            limit: Page size, 1-50.
+            after: ``next_cursor`` of the previous page.
+
+        Returns:
+            ``{"success", "items", "next_cursor", "cached"}``.
+        """
+        params = self._ig_page({"profile": profile}, limit, after)
+        if media_id:
+            params["media_id"] = str(media_id)
+        return self._request("/uploadposts/instagram/collaborative-media", "GET", params=params)
+
+    def get_instagram_poll_results(self, profile: str, media_id: str) -> Dict:
+        """
+        Results of the poll of an Instagram post published with
+        ``instagram_poll``: options and share of votes. ``poll`` is None when the
+        post has none. Needs the newer Instagram connection.
+
+        Args:
+            profile: Profile username.
+            media_id: Numeric Instagram media id.
+
+        Returns:
+            ``{"success", "media_id", "poll", "cached"}``.
+        """
+        return self._request(f"/uploadposts/instagram/media/{quote(str(media_id), safe='')}/poll", "GET",
+                             params={"profile": profile})
+
+    def list_instagram_prompt_responses(
+        self, profile: str, media_id: str, limit: Optional[int] = None, after: Optional[str] = None
+    ) -> Dict:
+        """
+        Comments answering the prompt of an Instagram post published with
+        ``instagram_comment_prompt``. Needs the newer Instagram connection.
+
+        Args:
+            profile: Profile username.
+            media_id: Numeric Instagram media id.
+            limit: Page size, 1-50.
+            after: ``next_cursor`` of the previous page.
+
+        Returns:
+            ``{"success", "media_id", "items", "next_cursor", "cached"}``.
+        """
+        return self._request(f"/uploadposts/instagram/media/{quote(str(media_id), safe='')}/prompt-responses", "GET",
+                             params=self._ig_page({"profile": profile}, limit, after))
+
+    def get_instagram_copyright_check(self, profile: str, media_id: str) -> Dict:
+        """
+        Instagram's copyright check of a video or Reel published through the
+        API: ``status``, ``matches_found`` and, if any, ``copyright_matches``
+        (owner, policy, matched segments). Videos and Reels only: a photo or
+        carousel answers 400 ``instagram_copyright_video_only``. Cached 5
+        minutes. Needs the newer Instagram connection.
+
+        Args:
+            profile: Profile username.
+            media_id: Numeric Instagram media id of the video or Reel.
+
+        Returns:
+            ``{"success", "media_id", "status", "matches_found", "copyright_matches", "cached"}``.
+        """
+        return self._request(f"/uploadposts/instagram/media/{quote(str(media_id), safe='')}/copyright", "GET",
+                             params={"profile": profile})
 
     def get_tiktok_locations(self, profile: str, query: str) -> Dict:
         """

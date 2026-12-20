@@ -26,9 +26,9 @@ for name in ("upload_post/api_client.py", "README.md"):
         SHIPPED += fh.read()
 
 OFF_MARKERS = [
-    "/ads/meta", "spark/authorize-post", "tiktok_spark_scope_missing", "authorization_days", "Spark Ads permission", "instagram_mention_received", "message_reactions", "messaging_seen", "messaging_referral", "instagram_connection", "business-discovery",
-    "collaboration-invites", "linkedin/reactions", "member-analytics", "tiktok/mentions", "ad-authorization",
-    "visitor-posts", "whatsapp/flows", "participant_ids", "include_users", "instagram_paid_partnership",
+    "/ads/meta", "spark/authorize-post", "tiktok_spark_scope_missing", "authorization_days", "Spark Ads permission", "instagram_mention_received", "message_reactions", "messaging_seen", "messaging_referral", "instagram_connection",
+    "linkedin/reactions", "member-analytics", "tiktok/mentions", "ad-authorization",
+    "visitor-posts", "whatsapp/flows", "participant_ids", "include_users",
     "facebook_tags", "| /catalogs", "terms/related", "trends/keywords",
 ]
 
@@ -286,6 +286,80 @@ class TestInstagramMusic(MockedClient):
         f = self.form()
         for key in ("instagram_audio_id", "instagram_audio_volume", "instagram_video_volume"):
             self.assertNotIn(key, f)
+
+
+class TestInstagramNewerConnection(MockedClient):
+    """Polls, comment prompts, paid partnership and reads, switched on 2026-12-20."""
+
+    NEW_FIELDS = ("instagram_poll", "instagram_poll_extended", "instagram_comment_prompt",
+                  "instagram_paid_partnership", "instagram_sponsor_ids")
+
+    def test_upload_video_sends_poll_and_paid_partnership(self):
+        self.client.upload_video("https://example.com/v.mp4", title="t", user="u", platforms=["instagram"],
+                                 instagram_poll=["Yes", "No"], instagram_poll_extended=True,
+                                 instagram_paid_partnership=True,
+                                 instagram_sponsor_ids=["17841400000000001", "17841400000000002"])
+        f = self.form()
+        self.assertEqual(f["instagram_poll"], ['["Yes", "No"]'])
+        self.assertEqual(f["instagram_poll_extended"], ["true"])
+        self.assertEqual(f["instagram_paid_partnership"], ["true"])
+        self.assertEqual(f["instagram_sponsor_ids"], ['["17841400000000001", "17841400000000002"]'])
+        self.assertNotIn("instagram_comment_prompt", f)
+
+    def test_upload_photos_sends_comment_prompt_and_poll_object(self):
+        self.client.upload_photos(["https://example.com/a.jpg"], title="t", user="u", platforms=["instagram"],
+                                  instagram_comment_prompt=True, instagram_sponsor_ids="178414,178415")
+        f = self.form()
+        self.assertEqual(f["instagram_comment_prompt"], ["true"])
+        self.assertEqual(f["instagram_sponsor_ids"], ["178414,178415"])
+        self.assertNotIn("instagram_poll", f)
+        self.client.upload_photos(["https://example.com/a.jpg"], title="t", user="u", platforms=["instagram"],
+                                  instagram_poll={"option_a": "A", "option_b": "B"})
+        self.assertEqual(self.form()["instagram_poll"], ['{"option_a": "A", "option_b": "B"}'])
+
+    def test_no_new_fields_when_not_set(self):
+        self.client.upload_photos(["https://example.com/a.jpg"], title="t", user="u", platforms=["instagram"])
+        f = self.form()
+        for key in self.NEW_FIELDS:
+            self.assertNotIn(key, f)
+
+    def test_business_discovery(self):
+        with patch.object(self.client, "_request", return_value={"success": True}) as req:
+            self.client.get_instagram_business_discovery("p", "brand", media_limit=0, after="c1")
+            self.assertEqual(req.call_args[0][:2], ("/uploadposts/instagram/business-discovery", "GET"))
+            self.assertEqual(req.call_args[1]["params"],
+                             {"profile": "p", "username": "brand", "media_limit": 0, "after": "c1"})
+            self.client.get_instagram_business_discovery("p", "brand")
+            self.assertEqual(req.call_args[1]["params"], {"profile": "p", "username": "brand"})
+
+    def test_collaboration_invites(self):
+        with patch.object(self.client, "_request", return_value={"success": True}) as req:
+            self.client.list_instagram_collaboration_invites("p", limit=10)
+            self.assertEqual(req.call_args[0][:2], ("/uploadposts/instagram/collaboration-invites", "GET"))
+            self.assertEqual(req.call_args[1]["params"], {"profile": "p", "limit": 10})
+            for accept in (True, False):
+                self.client.answer_instagram_collaboration_invite("p", 1790, accept)
+                self.assertEqual(req.call_args[0][:2],
+                                 ("/uploadposts/instagram/collaboration-invites?profile=p", "POST"))
+                self.assertEqual(req.call_args[1]["json_data"], {"profile": "p", "media_id": "1790", "accept": accept})
+
+    def test_collaborative_media(self):
+        with patch.object(self.client, "_request", return_value={"success": True}) as req:
+            self.client.list_instagram_collaborative_media("p", media_id=1790, after="c")
+            self.assertEqual(req.call_args[0][:2], ("/uploadposts/instagram/collaborative-media", "GET"))
+            self.assertEqual(req.call_args[1]["params"], {"profile": "p", "after": "c", "media_id": "1790"})
+
+    def test_poll_prompt_and_copyright_of_one_post(self):
+        with patch.object(self.client, "_request", return_value={"success": True}) as req:
+            self.client.get_instagram_poll_results("p", "1790")
+            self.assertEqual(req.call_args[0][:2], ("/uploadposts/instagram/media/1790/poll", "GET"))
+            self.assertEqual(req.call_args[1]["params"], {"profile": "p"})
+            self.client.list_instagram_prompt_responses("p", "1790", limit=25, after="x")
+            self.assertEqual(req.call_args[0][:2], ("/uploadposts/instagram/media/1790/prompt-responses", "GET"))
+            self.assertEqual(req.call_args[1]["params"], {"profile": "p", "limit": 25, "after": "x"})
+            self.client.get_instagram_copyright_check("p", "1790")
+            self.assertEqual(req.call_args[0][:2], ("/uploadposts/instagram/media/1790/copyright", "GET"))
+            self.assertEqual(req.call_args[1]["params"], {"profile": "p"})
 
 
 if __name__ == "__main__":

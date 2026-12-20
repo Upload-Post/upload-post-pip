@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.31.0
+
+### Added
+
+- Instagram fields on `upload_video()` and `upload_photos()`: `instagram_poll`
+  (2-4 options of 1-25 characters, as a list or `{"option_a".."option_d"}`; the
+  caption is the question), `instagram_poll_extended`, `instagram_comment_prompt`
+  (the caption becomes a prompt answered in the comments),
+  `instagram_paid_partnership` ("Paid partnership" label) and
+  `instagram_sponsor_ids` (up to 2 brands). Polls and prompts: one per post, feed
+  photos, carousels and Reels, not Stories.
+- Instagram methods: `get_instagram_business_discovery(profile, username,
+  media_limit=None, after=None)`, `list_instagram_collaboration_invites(profile,
+  limit=None, after=None)`, `answer_instagram_collaboration_invite(profile,
+  media_id, accept)`, `list_instagram_collaborative_media(profile, media_id=None,
+  limit=None, after=None)`, `get_instagram_poll_results(profile, media_id)`,
+  `list_instagram_prompt_responses(profile, media_id, limit=None, after=None)`
+  and `get_instagram_copyright_check(profile, media_id)` (videos and Reels; a
+  photo answers `instagram_copyright_video_only`).
+- All of them need the newer Instagram connection; an account connected before it
+  answers `instagram_reconnect_required` with `connect_url`: reconnect Instagram
+  once. Instagram post analytics of these accounts also carry extra counters
+  (`shares_count`, `saved_count`, `reposts_count`, `total_like_count`,
+  `total_comments_count`, `total_views_count`).
+
 ## 2.30.0
 
 ### Added
