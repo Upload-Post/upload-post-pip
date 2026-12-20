@@ -236,6 +236,37 @@ user and 24 h, profile lookups against 1,000; Threads allows 100 deletes per acc
 24 h. A Threads account connected before these permissions answers `403`
 `threads_reconnect_required`: reconnect Threads to grant them.
 
+### Instagram music on Reels (2.30.0)
+
+Find a track in Instagram's library and publish a Reel with it:
+
+```python
+# Trending music (no q), a search, or original sounds from Reels
+trending = client.search_instagram_audio("my-profile")
+found = client.search_instagram_audio("my-profile", q="summer vibes")
+sounds = client.search_instagram_audio("my-profile", audio_type="original_sound", q="cooking")
+
+# Publish the Reel with the audio_id of a result
+client.upload_video(
+    "/path/to/video.mp4",
+    title="Golden hour at the beach",
+    user="my-profile",
+    platforms=["instagram"],
+    media_type="REELS",
+    instagram_audio_id=found["audio"][0]["audio_id"],
+    instagram_audio_volume=80,  # music, 1-100
+    instagram_video_volume=20,  # the video's own sound, 1-100
+)
+```
+
+Each result has `audio_id`, `title`, `display_artist`, `duration_in_ms`, `audio_type` and
+`on_platform_audio_preview_link`; `audio_id=` returns one audio's details. Music works on
+Reels only (`instagram_audio_reels_only` otherwise) and needs the current Instagram
+connection: the Instagram account lists `audio` in `capabilities`. An account connected
+before it answers `400` `instagram_reconnect_required` with `connect_url`: reconnect
+Instagram once with the same button. Docs:
+[Instagram Music for Reels](https://docs.upload-post.com/api/instagram-audio).
+
 ### Check Upload Status
 
 For async uploads, check the status using the request_id:
@@ -453,6 +484,9 @@ found = client.search_tiktok_music("my-profile", q="bad bunny", country_code="ES
 
 # TikTok: search locations to tag
 locations = client.get_tiktok_locations("my-profile", "Madrid")
+
+# Instagram: music for Reels (pass audio_id as instagram_audio_id on upload_video)
+ig_music = client.search_instagram_audio("my-profile", q="summer vibes")
 ```
 
 ### Comments
@@ -2597,6 +2631,11 @@ TikTok account; check it before offering a feature.
 > grants them at connect time, so an account linked before they existed keeps
 > working for everything else but will not list them — reconnect it from Manage
 > Users to enable them.
+
+The Instagram account reports `capabilities` too: `audio` unlocks
+`search_instagram_audio()` and `instagram_audio_id` / `instagram_audio_volume` /
+`instagram_video_volume` on Reels. An account connected before the current
+Instagram connection gets it by reconnecting Instagram once.
 
 If a connection lacks a capability the upload field is simply ignored: the post
 still publishes and the response carries a per-field `warnings` string. The

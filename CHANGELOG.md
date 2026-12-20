@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.30.0
+
+### Added
+
+- Instagram music on Reels: `search_instagram_audio(profile, audio_type=None,
+  q=None, audio_id=None)` searches licensed music (`audio_type="music"`, the
+  default) or original sounds (`"original_sound"`); without `q` it returns what
+  is trending, with `audio_id` that audio's details.
+- `upload_video()` fields for Instagram Reels: `instagram_audio_id` (the
+  `audio_id` of a search result), `instagram_audio_volume` and
+  `instagram_video_volume` (1-100). Reels only. They need the current Instagram
+  connection (`audio` in the Instagram account's `capabilities`); an account
+  connected before it answers `instagram_reconnect_required` with
+  `connect_url`: reconnect Instagram once.
+
 ## 2.29.0
 
 ### Added

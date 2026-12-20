@@ -595,6 +595,13 @@ class UploadPostClient:
                 data.append(("audio_name", kwargs["audio_name"]))
             if kwargs.get("thumb_offset"):
                 data.append(("thumb_offset", kwargs["thumb_offset"]))
+            # Music from Instagram's library on a Reel: the audio_id of
+            # search_instagram_audio(), and the volumes (1-100).
+            self._put_many(data, kwargs, (
+                ("instagram_audio_id", "str"),
+                ("instagram_audio_volume", "str"),
+                ("instagram_video_volume", "str"),
+            ))
         else:
             # A single video posted through /upload_photos is published as a
             # Reel and takes the Reel's cover (a URL), thumbnail offset, feed
@@ -1331,6 +1338,14 @@ class UploadPostClient:
                 user_tags: Comma-separated user tags
                 location_id: Location ID
                 thumb_offset: Thumbnail offset
+                instagram_audio_id: Music from Instagram's library on a Reel:
+                    the numeric audio_id from search_instagram_audio(). Reels
+                    only; needs the current Instagram connection (`audio`
+                    capability).
+                instagram_audio_volume: Volume of the music, 1-100
+                    (Instagram's default: 100).
+                instagram_video_volume: Volume of the video's own sound while
+                    the music plays, 1-100 (Instagram's default: 100).
             
             YouTube:
                 tags: List or comma-separated tags
@@ -6104,6 +6119,49 @@ class UploadPostClient:
         headers = {"X-Ads-Account-Id": str(advertiser_id)} if advertiser_id else None
         query = {"profile_username": profile_username} if profile_username else {}
         return self._request("/uploadposts/ads/tiktok/capabilities", "GET", params=query, headers=headers)
+
+    def search_instagram_audio(
+        self,
+        profile: str,
+        audio_type: Optional[str] = None,
+        q: Optional[str] = None,
+        audio_id: Optional[str] = None
+    ) -> Dict:
+        """
+        Search Instagram's music for Reels: licensed tracks or original sounds.
+
+        Without `q` it returns what is trending; with `audio_id` it returns that
+        one audio's details. Answers are cached for 10 minutes. Pass the
+        'audio_id' of a result as 'instagram_audio_id' on upload_video() (Reels
+        only), with 'instagram_audio_volume' / 'instagram_video_volume' (1-100).
+
+        Needs the current Instagram connection: the Instagram account returned
+        by get_users() lists `audio` in `capabilities`. An account connected
+        before it answers 400 `instagram_reconnect_required` with
+        `connect_url`: reconnect Instagram once with the same button.
+
+        Args:
+            profile: Profile username.
+            audio_type: "music" (licensed tracks, the default upstream) or
+                        "original_sound" (original sounds from Reels).
+            q: Song, artist or keywords (max 100 characters). Omit it for
+               trending audio.
+            audio_id: Numeric audio id: return that audio's details instead of
+                      a search.
+
+        Returns:
+            ``{"success", "audio_type", "query", "trending", "cached", "audio"}``;
+            each audio has 'audio_id', 'title', 'display_artist',
+            'duration_in_ms', 'audio_type', 'on_platform_audio_preview_link'.
+        """
+        params: Dict[str, Any] = {"profile": profile}
+        if audio_type:
+            params["audio_type"] = audio_type
+        if q:
+            params["q"] = q
+        if audio_id is not None and str(audio_id) != "":
+            params["audio_id"] = str(audio_id)
+        return self._request("/uploadposts/instagram/audio", "GET", params=params)
 
     def get_tiktok_locations(self, profile: str, query: str) -> Dict:
         """

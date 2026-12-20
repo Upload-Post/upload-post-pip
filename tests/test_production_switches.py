@@ -3,7 +3,8 @@
 Features that are built but off there (codegen/sdk-map.json "excluded",
 test_upload_fields NOT_SENT) must not reach the client: customers ask for them
 and they cannot be turned on for them. The ones switched on on 2026-11-25 (and
-the Threads permissions Meta approved, on 2026-12-18) are sent here.
+the Threads permissions Meta approved, on 2026-12-18, and Instagram music on
+Reels) are sent here.
 
 Run with: python -m unittest discover -s tests
 """
@@ -25,7 +26,7 @@ for name in ("upload_post/api_client.py", "README.md"):
         SHIPPED += fh.read()
 
 OFF_MARKERS = [
-    "/ads/meta", "spark/authorize-post", "tiktok_spark_scope_missing", "authorization_days", "Spark Ads permission", "instagram_mention_received", "message_reactions", "messaging_seen", "messaging_referral", "instagram_connection", "instagram/audio", "business-discovery",
+    "/ads/meta", "spark/authorize-post", "tiktok_spark_scope_missing", "authorization_days", "Spark Ads permission", "instagram_mention_received", "message_reactions", "messaging_seen", "messaging_referral", "instagram_connection", "business-discovery",
     "collaboration-invites", "linkedin/reactions", "member-analytics", "tiktok/mentions", "ad-authorization",
     "visitor-posts", "whatsapp/flows", "participant_ids", "include_users", "instagram_paid_partnership",
     "facebook_tags", "| /catalogs", "terms/related", "trends/keywords",
@@ -257,6 +258,34 @@ class TestThreadsSwitchedOn(MockedClient):
                 self.assertEqual(req.call_args[0][:2], ("/uploadposts/comments/action", "POST"))
                 self.assertEqual(req.call_args[1]["json_data"],
                                  {"platform": "threads", "user": "u", "comment_id": "1790", "action": action})
+
+
+class TestInstagramMusic(MockedClient):
+    def test_search_instagram_audio(self):
+        with patch.object(self.client, "_request", return_value={"success": True}) as req:
+            self.client.search_instagram_audio("my-profile")
+            self.assertEqual(req.call_args[0][:2], ("/uploadposts/instagram/audio", "GET"))
+            self.assertEqual(req.call_args[1]["params"], {"profile": "my-profile"})
+            self.client.search_instagram_audio("my-profile", audio_type="original_sound", q="summer vibes")
+            self.assertEqual(req.call_args[1]["params"],
+                             {"profile": "my-profile", "audio_type": "original_sound", "q": "summer vibes"})
+            self.client.search_instagram_audio("my-profile", audio_id=1234567890123456)
+            self.assertEqual(req.call_args[1]["params"], {"profile": "my-profile", "audio_id": "1234567890123456"})
+
+    def test_upload_video_sends_audio_fields(self):
+        self.client.upload_video("https://example.com/v.mp4", title="t", user="u", platforms=["instagram"],
+                                 media_type="REELS", instagram_audio_id="1234567890123456",
+                                 instagram_audio_volume=80, instagram_video_volume=20)
+        f = self.form()
+        self.assertEqual(f["instagram_audio_id"], ["1234567890123456"])
+        self.assertEqual(f["instagram_audio_volume"], ["80"])
+        self.assertEqual(f["instagram_video_volume"], ["20"])
+
+    def test_no_audio_fields_when_not_set(self):
+        self.client.upload_video("https://example.com/v.mp4", title="t", user="u", platforms=["instagram"])
+        f = self.form()
+        for key in ("instagram_audio_id", "instagram_audio_volume", "instagram_video_volume"):
+            self.assertNotIn(key, f)
 
 
 if __name__ == "__main__":
