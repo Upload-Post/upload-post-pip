@@ -56,7 +56,14 @@ def spec_operations():
             required = [p["name"] for p in params if p.get("in") != "header" and p.get("required")]
             for content in op.get("requestBody", {}).get("content", {}).values():
                 required += [n for n in resolve(content.get("schema")).get("required", []) if n not in required]
-            ops.append({"id": op["operationId"], "verb": verb.upper(), "route": route, "required": required})
+            # "split": one method per value of a path parameter (pause_..., resume_...).
+            split = MAP.get("split", {}).get(op["operationId"])
+            parts = [(m["name"], route.replace("{%s}" % split["param"], value))
+                     for value, m in split["methods"].items()] if split else [(op["operationId"], route)]
+            if split:
+                required = [n for n in required if n != split["param"]]
+            for op_id, path in parts:
+                ops.append({"id": op_id, "verb": verb.upper(), "route": path, "required": required})
     return ops
 
 
@@ -67,7 +74,7 @@ def method_for(op):
     if op["id"] in MAP["existing"]:
         return MAP["existing"][op["id"]]
     if op["id"] in TABLE:
-        return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", MAP.get("names", {}).get(op["id"]) or _js_name(op["id"])).lower()
+        return re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=X)(?=Ads|Post)", "_", MAP.get("names", {}).get(op["id"]) or _js_name(op["id"])).lower()
     return None
 
 

@@ -1,5 +1,44 @@
 # Changelog
 
+## 2.32.0
+
+X Ads: run ads on your own X (Twitter) ad account (X charges the spend;
+Upload-Post never does). Only additions: no existing method changes its name,
+arguments or result.
+
+### Added
+
+- 41 methods under "X Ads":
+  - Connection and account: `start_x_ads_connection`, `list_x_ads_grant_accounts`,
+    `connect_x_ads_account`, `list_x_ads_accounts`, `disconnect_x_ads_account`,
+    `get_x_ads_account`, `get_x_ads_account_access`, `list_x_ads_funding_instruments`,
+    `list_x_ads_promotable_users`.
+  - Boost a post that is already on X in one call: `boost_x_post`.
+  - Campaigns and line items: `list_`, `get_`, `create_`, `update_`, `pause_`,
+    `resume_` and `delete_` of `x_ads_campaign` and `x_ads_line_item`.
+  - Targeting: `list_x_ads_targeting`, `add_x_ads_targeting`,
+    `delete_x_ads_targeting`, `list_x_ads_targeting_options`.
+  - Posts: `list_x_ads_posts`, `create_x_ads_post`, `list_x_ads_promoted_posts`,
+    `create_x_ads_promoted_posts`, `delete_x_ads_promoted_post`.
+  - Metrics: `get_x_ads_insights`.
+  - Custom audiences and lead forms: `list_x_ads_audiences`, `get_x_ads_audience`,
+    `create_x_ads_audience`, `update_x_ads_audience_users`, `delete_x_ads_audience`,
+    `list_x_ads_lead_forms`, `get_x_ads_lead_form`.
+- Everything is created paused unless you send `status`. The daily budget goes on
+  each line item, where it is required; a campaign only takes an optional total cap.
+  Money is in micros and ids are strings.
+- The ad account is chosen per call with `account_id` (sent as the `account_id` query
+  parameter, which the API reads like the `X-Ads-Account-Id` header) or `profile_username`.
+- Deletes need `confirm=True`. No write is retried: `write_outcome_unknown` means that
+  X did not confirm the change, so check X Ads Manager before repeating it.
+- `upload_post.NULL`: sends an explicit JSON null in the body of the generated
+  methods, for the fields the API empties with it (the total budget of a campaign or
+  a line item, for example). `None` is still not sent.
+- README section "X Ads".
+- codegen/openapi.json gets only the X Ads paths, their tag and their components;
+  nothing else of the newer spec. codegen/generate.py can split an operation whose
+  path ends in a choice (`/{action}`) into one method per value.
+
 ## 2.31.0
 
 ### Added

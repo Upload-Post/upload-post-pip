@@ -49,6 +49,19 @@ class UploadPostError(Exception):
         self.retry_after = retry_after
 
 
+class _Null:
+    """Type of ``NULL``."""
+
+    def __repr__(self) -> str:
+        return "upload_post.NULL"
+
+
+# Methods do not send ``None``, so a wrapper can pass its own optional arguments
+# through. ``NULL`` is the explicit JSON null, for the fields the API empties with it:
+# client.update_x_ads_campaign(campaign_id, total_budget_amount_local_micro=NULL)
+NULL = _Null()
+
+
 class UploadPostClient:
     """
     Upload-Post API Client
@@ -6434,7 +6447,8 @@ class UploadPostClient:
         Keywords go by their API name: path parameters into the URL, query
         parameters into the query string and the rest into the JSON body. A file
         field given as a local path, bytes or an open file turns the body into
-        multipart/form-data. ``None`` values are not sent.
+        multipart/form-data. ``None`` values are not sent; ``upload_post.NULL`` in
+        the body is sent as JSON null.
         """
         method, route, meta = self._OPENAPI_OPERATIONS[operation_id]
         body = {k: v for k, v in params.items() if v is not None}
@@ -6463,6 +6477,7 @@ class UploadPostClient:
         kwargs: Dict[str, Any] = {"params": query or None, "timeout": self.timeout}
         if headers:
             kwargs["headers"] = headers
+        body = {k: None if v is NULL else v for k, v in body.items()}
         opened: List = []
         try:
             if method != "GET" and (body or meta.get("b") or method in ("POST", "PUT", "PATCH")):
@@ -7208,6 +7223,47 @@ class UploadPostClient:
         "postPinterestAdsApi": ("POST", "/uploadposts/ads/pinterest/api/{endpoint}", {"q": ["ad_account_id", "profile_username"]}),
         "patchPinterestAdsApi": ("PATCH", "/uploadposts/ads/pinterest/api/{endpoint}", {"q": ["ad_account_id", "profile_username"]}),
         "deletePinterestAdsApi": ("DELETE", "/uploadposts/ads/pinterest/api/{endpoint}", {"q": ["ad_account_id", "profile_username", "confirm"]}),
+        "startXAdsConnection": ("POST", "/uploadposts/ads/x/connect", {"b": ["profile_username", "redirect_url"]}),
+        "listXAdsGrantAccounts": ("GET", "/uploadposts/ads/x/grants/{grant_id}/accounts", {}),
+        "listXAdsAccounts": ("GET", "/uploadposts/ads/x/accounts", {}),
+        "connectXAdsAccount": ("POST", "/uploadposts/ads/x/accounts", {"b": ["grant_id", "account_id", "profile_username", "default"]}),
+        "disconnectXAdsAccount": ("DELETE", "/uploadposts/ads/x/accounts/{account_id}", {"q": ["profile_username"]}),
+        "getXAdsAccount": ("GET", "/uploadposts/ads/x/account", {"q": ["account_id", "profile_username"]}),
+        "getXAdsAccountAccess": ("GET", "/uploadposts/ads/x/account/access", {"q": ["account_id", "profile_username"]}),
+        "listXAdsFundingInstruments": ("GET", "/uploadposts/ads/x/funding-instruments", {"q": ["account_id", "profile_username", "ids", "sort_by", "with_deleted", "page_size", "page_token"]}),
+        "listXAdsPromotableUsers": ("GET", "/uploadposts/ads/x/promotable-users", {"q": ["account_id", "profile_username", "ids", "sort_by", "with_deleted", "page_size", "page_token"]}),
+        "listXAdsCampaigns": ("GET", "/uploadposts/ads/x/campaigns", {"q": ["account_id", "profile_username", "ids", "funding_instrument_id", "name", "sort_by", "with_deleted", "with_draft", "page_size", "page_token"]}),
+        "createXAdsCampaign": ("POST", "/uploadposts/ads/x/campaigns", {"q": ["account_id", "profile_username"], "b": ["funding_instrument_id", "name", "total_budget_amount_local_micro", "purchase_order_number", "budget_optimization", "status", "idempotency_key"]}),
+        "getXAdsCampaign": ("GET", "/uploadposts/ads/x/campaigns/{campaign_id}", {"q": ["account_id", "profile_username", "with_deleted"]}),
+        "updateXAdsCampaign": ("PATCH", "/uploadposts/ads/x/campaigns/{campaign_id}", {"q": ["account_id", "profile_username"], "b": ["name", "daily_budget_amount_local_micro", "total_budget_amount_local_micro", "purchase_order_number", "budget_optimization", "status", "idempotency_key"]}),
+        "deleteXAdsCampaign": ("DELETE", "/uploadposts/ads/x/campaigns/{campaign_id}", {"q": ["account_id", "profile_username"], "b": ["confirm"]}),
+        "pauseXAdsCampaign": ("POST", "/uploadposts/ads/x/campaigns/{campaign_id}/pause", {"q": ["account_id", "profile_username"], "b": ["idempotency_key"]}),
+        "resumeXAdsCampaign": ("POST", "/uploadposts/ads/x/campaigns/{campaign_id}/resume", {"q": ["account_id", "profile_username"], "b": ["idempotency_key"]}),
+        "listXAdsLineItems": ("GET", "/uploadposts/ads/x/line-items", {"q": ["account_id", "profile_username", "ids", "campaign_id", "funding_instrument_id", "name", "sort_by", "with_deleted", "with_draft", "page_size", "page_token"]}),
+        "createXAdsLineItem": ("POST", "/uploadposts/ads/x/line-items", {"q": ["account_id", "profile_username"], "b": ["campaign_id", "objective", "placements", "product_type", "primary_web_event_tag", "standard_delivery", "name", "daily_budget_amount_local_micro", "total_budget_amount_local_micro", "start_time", "end_time", "bid_strategy", "bid_amount_local_micro", "goal", "pay_by", "audience_expansion", "frequency_cap", "duration_in_days", "categories", "advertiser_domain", "advertiser_user_id", "android_app_store_identifier", "ios_app_store_identifier", "status", "idempotency_key"]}),
+        "getXAdsLineItem": ("GET", "/uploadposts/ads/x/line-items/{line_item_id}", {"q": ["account_id", "profile_username", "with_deleted"]}),
+        "updateXAdsLineItem": ("PATCH", "/uploadposts/ads/x/line-items/{line_item_id}", {"q": ["account_id", "profile_username"], "b": ["name", "daily_budget_amount_local_micro", "total_budget_amount_local_micro", "start_time", "end_time", "bid_strategy", "bid_amount_local_micro", "goal", "pay_by", "audience_expansion", "frequency_cap", "duration_in_days", "categories", "advertiser_domain", "advertiser_user_id", "android_app_store_identifier", "ios_app_store_identifier", "status", "idempotency_key"]}),
+        "deleteXAdsLineItem": ("DELETE", "/uploadposts/ads/x/line-items/{line_item_id}", {"q": ["account_id", "profile_username"], "b": ["confirm"]}),
+        "pauseXAdsLineItem": ("POST", "/uploadposts/ads/x/line-items/{line_item_id}/pause", {"q": ["account_id", "profile_username"], "b": ["idempotency_key"]}),
+        "resumeXAdsLineItem": ("POST", "/uploadposts/ads/x/line-items/{line_item_id}/resume", {"q": ["account_id", "profile_username"], "b": ["idempotency_key"]}),
+        "listXAdsPromotedPosts": ("GET", "/uploadposts/ads/x/promoted-posts", {"q": ["account_id", "profile_username", "ids", "line_item_id", "sort_by", "with_deleted", "page_size", "page_token"]}),
+        "createXAdsPromotedPosts": ("POST", "/uploadposts/ads/x/promoted-posts", {"q": ["account_id", "profile_username"], "b": ["line_item_id", "post_id", "post_ids", "idempotency_key"]}),
+        "deleteXAdsPromotedPost": ("DELETE", "/uploadposts/ads/x/promoted-posts/{promoted_post_id}", {"q": ["account_id", "profile_username"], "b": ["confirm"]}),
+        "listXAdsPosts": ("GET", "/uploadposts/ads/x/posts", {"q": ["account_id", "profile_username", "type", "ids", "x_user_id", "name", "include_mentions_and_replies", "page_size", "page_token"]}),
+        "createXAdsPost": ("POST", "/uploadposts/ads/x/posts", {"q": ["account_id", "profile_username"], "b": ["text", "promoted_only", "as_user_id", "media_keys", "card_uri", "name", "conversation_settings", "video_title", "video_description", "video_cta", "video_cta_value", "idempotency_key"]}),
+        "boostXPost": ("POST", "/uploadposts/ads/x/boost", {"q": ["account_id", "profile_username"], "b": ["post_id", "post_ids", "name", "daily_budget_amount_local_micro", "total_budget_amount_local_micro", "end_time", "start_time", "objective", "placements", "targeting", "bid_strategy", "bid_amount_local_micro", "goal", "pay_by", "audience_expansion", "frequency_cap", "duration_in_days", "advertiser_domain", "funding_instrument_id", "status", "idempotency_key"]}),
+        "listXAdsTargeting": ("GET", "/uploadposts/ads/x/targeting", {"q": ["account_id", "profile_username", "line_item_id", "ids", "lang", "sort_by", "with_deleted", "page_size", "page_token"]}),
+        "addXAdsTargeting": ("POST", "/uploadposts/ads/x/targeting", {"q": ["account_id", "profile_username"], "b": ["line_item_id", "criteria", "targeting_type", "targeting_value", "operator_type", "idempotency_key"]}),
+        "deleteXAdsTargeting": ("DELETE", "/uploadposts/ads/x/targeting/{targeting_id}", {"q": ["account_id", "profile_username"], "b": ["confirm"]}),
+        "listXAdsTargetingOptions": ("GET", "/uploadposts/ads/x/targeting/options/{kind}", {"q": ["account_id", "profile_username", "q", "country_code", "location_type", "event_types", "country_codes", "start_time", "end_time", "conversation_type", "lang", "page_size", "page_token"]}),
+        "getXAdsInsights": ("GET", "/uploadposts/ads/x/insights", {"q": ["account_id", "profile_username", "entity", "entity_ids", "start", "end", "granularity", "placement", "metric_groups"]}),
+        "listXAdsAudiences": ("GET", "/uploadposts/ads/x/audiences", {"q": ["account_id", "profile_username", "ids", "name", "permission_scope", "sort_by", "with_deleted", "page_size", "page_token"]}),
+        "createXAdsAudience": ("POST", "/uploadposts/ads/x/audiences", {"q": ["account_id", "profile_username"], "b": ["name", "description", "idempotency_key"]}),
+        "getXAdsAudience": ("GET", "/uploadposts/ads/x/audiences/{audience_id}", {"q": ["account_id", "profile_username"]}),
+        "deleteXAdsAudience": ("DELETE", "/uploadposts/ads/x/audiences/{audience_id}", {"q": ["account_id", "profile_username"], "b": ["confirm"]}),
+        "updateXAdsAudienceUsers": ("POST", "/uploadposts/ads/x/audiences/{audience_id}/users", {"q": ["account_id", "profile_username"], "b": ["operation", "users", "effective_at", "expires_at", "idempotency_key"]}),
+        "listXAdsLeadForms": ("GET", "/uploadposts/ads/x/lead-forms", {"q": ["account_id", "profile_username", "with_deleted", "page_size", "page_token"]}),
+        "getXAdsLeadForm": ("GET", "/uploadposts/ads/x/lead-forms/{lead_form_id}", {"q": ["account_id", "profile_username", "with_deleted"]}),
     }
 
     # ---- Telegram ----
@@ -24993,5 +25049,1069 @@ class UploadPostClient:
             **params: Any other API field, by its API name.
         """
         return self._op("deletePinterestAdsApi", params, endpoint=endpoint, confirm=confirm)
+
+    # ---- X Ads ----
+    def start_x_ads_connection(self, **params) -> Dict:
+        """Connect an X ad account.
+
+        Returns the X authorization URL (OAuth 2.0 with PKCE). The advertiser signs in
+        with X and authorizes the ads permissions on top of the publishing ones: both
+        use the same X app. If they reach a single ad account it is connected at once;
+        with several, `redirect_url` comes back with `grant_id` so you can list and
+        connect one. It also carries `disconnected_elsewhere=true` when that X user was
+        publishing from another Upload-Post account, which has just lost the connection.
+
+        ``POST /api/uploadposts/ads/x/connect``
+
+        Args:
+            profile_username (str, optional): Link the ad account to this profile.
+            redirect_url (str, optional): Where to send the advertiser afterwards.
+                Receives `grant_id`, `ad_accounts_count` and, when it was connected at
+                once, `account_id`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("startXAdsConnection", params)
+
+    def list_x_ads_grant_accounts(self, grant_id: str, **params) -> Dict:
+        """List the ad accounts of a sign-in.
+
+        Ad accounts the X user who signed in can use, with the ones already connected
+        marked. Cached for 5 minutes (X allows very few of these calls).
+
+        ``GET /api/uploadposts/ads/x/grants/{grant_id}/accounts``
+
+        Args:
+            grant_id: `grant_id` returned when the sign-in finished.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listXAdsGrantAccounts", params, grant_id=grant_id)
+
+    def list_x_ads_accounts(self, **params) -> Dict:
+        """List connected ad accounts.
+
+        X ad accounts connected to your Upload-Post account and the profiles linked to
+        each. Does not call X.
+
+        ``GET /api/uploadposts/ads/x/accounts``
+
+        Any API field goes in ``**params`` by its API name.
+        """
+        return self._op("listXAdsAccounts", params)
+
+    def connect_x_ads_account(self, grant_id: str, account_id: str, **params) -> Dict:
+        """Connect one ad account of a sign-in.
+
+        The X user must reach the ad account (checked live).
+
+        ``POST /api/uploadposts/ads/x/accounts``
+
+        Args:
+            grant_id
+            account_id
+            profile_username (str, optional): Link it to this profile.
+            default (bool, optional): Use it when a request names no account.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("connectXAdsAccount", params, grant_id=grant_id, account_id=account_id)
+
+    def disconnect_x_ads_account(self, account_id: str, **params) -> Dict:
+        """Disconnect an ad account.
+
+        With `profile_username` only that profile is unlinked. Without it the ad account
+        is removed from Upload-Post. Campaigns keep running on X, and an X account
+        connected for publishing is not affected.
+
+        ``DELETE /api/uploadposts/ads/x/accounts/{account_id}``
+
+        Args:
+            account_id: Ad account id.
+            profile_username (str, optional): Only unlink this profile.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("disconnectXAdsAccount", params, account_id=account_id)
+
+    def get_x_ads_account(self, **params) -> Dict:
+        """Get the ad account.
+
+        The ad account as X describes it (name, time zone, approval status). `currency`
+        comes from its funding instruments.
+
+        ``GET /api/uploadposts/ads/x/account``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getXAdsAccount", params)
+
+    def get_x_ads_account_access(self, **params) -> Dict:
+        """Get what the X user may do.
+
+        Roles of the connected X user in the ad account (`ACCOUNT_ADMIN`, `AD_MANAGER`,
+        `CREATIVE_MANAGER`, `CAMPAIGN_ANALYST`, `ANALYST`, `TWEET_COMPOSER`...) and the
+        scopes granted.
+
+        ``GET /api/uploadposts/ads/x/account/access``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getXAdsAccountAccess", params)
+
+    def list_x_ads_funding_instruments(self, **params) -> Dict:
+        """List funding instruments.
+
+        Payment methods of the ad account. They are added in X Ads Manager, not here.
+        Pages with `next_page_token`. Never cached.
+
+        ``GET /api/uploadposts/ads/x/funding-instruments``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            ids (str, optional): Comma-separated ids (max 200).
+            sort_by (str, optional): Field and direction, like `created_at-desc`.
+            with_deleted (bool, optional): Include deleted ones.
+            page_size (int, optional): Rows per page (1-1000, default 100).
+            page_token (str, optional): `next_page_token` of the previous page.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listXAdsFundingInstruments", params)
+
+    def list_x_ads_promotable_users(self, **params) -> Dict:
+        """List promotable X users.
+
+        X users whose posts the ad account may promote. `FULL` ones can also be the
+        author of new posts. Pages with `next_page_token`. Never cached.
+
+        ``GET /api/uploadposts/ads/x/promotable-users``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            ids (str, optional): Comma-separated ids (max 200).
+            sort_by (str, optional): Field and direction, like `created_at-desc`.
+            with_deleted (bool, optional): Include deleted ones.
+            page_size (int, optional): Rows per page (1-1000, default 100).
+            page_token (str, optional): `next_page_token` of the previous page.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listXAdsPromotableUsers", params)
+
+    def list_x_ads_campaigns(self, **params) -> Dict:
+        """List campaigns.
+
+        The campaigns of the ad account, with X's own fields. Pages with
+        `next_page_token`. Never cached.
+
+        ``GET /api/uploadposts/ads/x/campaigns``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            ids (str, optional): Comma-separated ids (max 200).
+            funding_instrument_id (str, optional): Comma-separated funding
+                instrument ids.
+            name (str, optional): Text the name contains.
+            sort_by (str, optional): Field and direction, like `created_at-desc`.
+            with_deleted (bool, optional): Include deleted ones.
+            with_draft (bool, optional): Include drafts.
+            page_size (int, optional): Rows per page (1-1000, default 100).
+            page_token (str, optional): `next_page_token` of the previous page.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listXAdsCampaigns", params)
+
+    def create_x_ads_campaign(self, name: str, **params) -> Dict:
+        """Create a campaign.
+
+        Created `PAUSED` unless you send another `status`, so nothing is spent until you
+        resume it. X takes the daily budget on each line item, so
+        `daily_budget_amount_local_micro` is refused here (400 `invalid_field`);
+        `total_budget_amount_local_micro` is an optional cap for the whole campaign.
+        Fields with X's names; unknown ones answer 400 `invalid_field`, missing ones 400
+        `missing_field`.
+
+        ``POST /api/uploadposts/ads/x/campaigns``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            funding_instrument_id (str, optional): Who pays. Optional when the ad
+                account has a single usable one.
+            name
+            total_budget_amount_local_micro (int, optional): Optional cap for the
+                whole campaign, in micros of the ad account's currency: 5500000 is 5.50.
+            purchase_order_number (str, optional)
+            budget_optimization (str, optional)
+            status (str, optional): `PAUSED` unless you send another one.
+            idempotency_key (str, optional): Optional. A second request with the
+                same key in the next 10 minutes answers 409 instead of repeating the
+                change.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createXAdsCampaign", params, name=name)
+
+    def get_x_ads_campaign(self, campaign_id: str, **params) -> Dict:
+        """Get a campaign.
+
+        One campaign with X's own fields.
+
+        ``GET /api/uploadposts/ads/x/campaigns/{campaign_id}``
+
+        Args:
+            campaign_id: Campaign id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            with_deleted (bool, optional): Include deleted ones.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getXAdsCampaign", params, campaign_id=campaign_id)
+
+    def update_x_ads_campaign(self, campaign_id: str, **params) -> Dict:
+        """Update a campaign.
+
+        Only the fields you send change: `None` is not sent, and `upload_post.NULL`
+        empties an optional field, such as the total budget. X only takes the total
+        budget here: the daily budget is on the line items. Unknown fields answer 400
+        `invalid_field`.
+
+        ``PATCH /api/uploadposts/ads/x/campaigns/{campaign_id}``
+
+        Args:
+            campaign_id: Campaign id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            name (str, optional)
+            daily_budget_amount_local_micro (int, optional): Only for old campaigns
+                that carry their own daily budget; every new one has it on its line
+                items.
+            total_budget_amount_local_micro (int, optional): Micros of the ad
+                account's currency.
+            purchase_order_number (str, optional)
+            budget_optimization (str, optional)
+            status (str, optional)
+            idempotency_key (str, optional): Optional. A second request with the
+                same key in the next 10 minutes answers 409 instead of repeating the
+                change.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("updateXAdsCampaign", params, campaign_id=campaign_id)
+
+    def delete_x_ads_campaign(self, campaign_id: str, confirm: bool, **params) -> Dict:
+        """Delete a campaign.
+
+        Needs `confirm: true`: X cannot undo it.
+
+        ``DELETE /api/uploadposts/ads/x/campaigns/{campaign_id}``
+
+        Args:
+            campaign_id: Campaign id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            confirm: Must be true: X cannot undo it. Also accepted as
+                `?confirm=true`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("deleteXAdsCampaign", params, campaign_id=campaign_id, confirm=confirm)
+
+    def pause_x_ads_campaign(self, campaign_id: str, **params) -> Dict:
+        """Pause a campaign.
+
+        Sets the campaign to `PAUSED` on X. Its ads stop being served.
+
+        ``POST /api/uploadposts/ads/x/campaigns/{campaign_id}/pause``
+
+        Args:
+            campaign_id: Campaign id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            idempotency_key (str, optional): Optional. A second request with the
+                same key in the next 10 minutes answers 409 instead of repeating the
+                change.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("pauseXAdsCampaign", params, campaign_id=campaign_id)
+
+    def resume_x_ads_campaign(self, campaign_id: str, **params) -> Dict:
+        """Resume a campaign.
+
+        Sets the campaign to `ACTIVE` on X. **Delivery and spend start** on your X ad
+        account as soon as the campaign and one of its line items are both active.
+
+        ``POST /api/uploadposts/ads/x/campaigns/{campaign_id}/resume``
+
+        Args:
+            campaign_id: Campaign id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            idempotency_key (str, optional): Optional. A second request with the
+                same key in the next 10 minutes answers 409 instead of repeating the
+                change.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("resumeXAdsCampaign", params, campaign_id=campaign_id)
+
+    def list_x_ads_line_items(self, **params) -> Dict:
+        """List line items.
+
+        The line items of the ad account, with X's own fields. Pages with
+        `next_page_token`. Never cached.
+
+        ``GET /api/uploadposts/ads/x/line-items``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            ids (str, optional): Comma-separated ids (max 200).
+            campaign_id (str, optional): Comma-separated campaign ids.
+            funding_instrument_id (str, optional): Comma-separated funding
+                instrument ids.
+            name (str, optional): Text the name contains.
+            sort_by (str, optional): Field and direction, like `created_at-desc`.
+            with_deleted (bool, optional): Include deleted ones.
+            with_draft (bool, optional): Include drafts.
+            page_size (int, optional): Rows per page (1-1000, default 100).
+            page_token (str, optional): `next_page_token` of the previous page.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listXAdsLineItems", params)
+
+    def create_x_ads_line_item(self, campaign_id: str, objective: str, placements: List[str], product_type: str, daily_budget_amount_local_micro: int, start_time: str, end_time: str, **params) -> Dict:
+        """Create a line item.
+
+        Created `PAUSED` unless you send another `status`, so nothing is spent until you
+        resume it. The ad group of X: objective, bid, dates and placements.
+        `daily_budget_amount_local_micro` is always required; the total one is an
+        optional cap. Without targeting criteria X serves it worldwide: add them before
+        turning it on. Fields with X's names; unknown ones answer 400 `invalid_field`,
+        missing ones 400 `missing_field`. Every line item of a campaign must have the
+        same objective.
+
+        ``POST /api/uploadposts/ads/x/line-items``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            campaign_id
+            objective
+            placements: Where the ads show.
+            product_type: `PROMOTED_ACCOUNT` for the `FOLLOWERS` objective,
+                `PROMOTED_TWEETS` for the rest of post promotions.
+            primary_web_event_tag (str, optional)
+            standard_delivery (bool, optional)
+            name (str, optional)
+            daily_budget_amount_local_micro: Micros of the ad account's currency:
+                5500000 is 5.50.
+            total_budget_amount_local_micro (int, optional): Micros of the ad
+                account's currency.
+            start_time: With its offset, like `2027-01-01T00:00:00Z`.
+            end_time
+            bid_strategy (str, optional): Automatic when neither this nor
+                `bid_amount_local_micro` is sent. `MAX` and `TARGET` need
+                `bid_amount_local_micro`. `TARGET` is not available for every objective,
+                and `FOLLOWERS` does not take `MAX`.
+            bid_amount_local_micro (int, optional)
+            goal (str, optional): `ENGAGEMENT`, `LINK_CLICKS`, `MAX_REACH`,
+                `VIDEO_VIEW`, `VIEW_6S`, `VIEW_15S`, `SITE_VISITS`, `FOLLOWERS`,
+                `APP_CLICKS`, `APP_INSTALLS`...
+            pay_by (str, optional)
+            audience_expansion (str, optional)
+            frequency_cap (int, optional)
+            duration_in_days (int, optional)
+            categories (List[str], optional): Content categories of the advertiser.
+            advertiser_domain (str, optional)
+            advertiser_user_id (str, optional)
+            android_app_store_identifier (str, optional)
+            ios_app_store_identifier (str, optional)
+            status (str, optional): `PAUSED` unless you send another one.
+            idempotency_key (str, optional): Optional. A second request with the
+                same key in the next 10 minutes answers 409 instead of repeating the
+                change.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createXAdsLineItem", params, campaign_id=campaign_id, objective=objective, placements=placements, product_type=product_type, daily_budget_amount_local_micro=daily_budget_amount_local_micro, start_time=start_time, end_time=end_time)
+
+    def get_x_ads_line_item(self, line_item_id: str, **params) -> Dict:
+        """Get a line item.
+
+        One line item with X's own fields.
+
+        ``GET /api/uploadposts/ads/x/line-items/{line_item_id}``
+
+        Args:
+            line_item_id: Line item id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            with_deleted (bool, optional): Include deleted ones.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getXAdsLineItem", params, line_item_id=line_item_id)
+
+    def update_x_ads_line_item(self, line_item_id: str, **params) -> Dict:
+        """Update a line item.
+
+        Only the fields you send change: `None` is not sent, and `upload_post.NULL`
+        empties an optional field, such as the total budget. The daily budget cannot be
+        emptied. Unknown fields answer 400 `invalid_field`.
+
+        ``PATCH /api/uploadposts/ads/x/line-items/{line_item_id}``
+
+        Args:
+            line_item_id: Line item id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            name (str, optional)
+            daily_budget_amount_local_micro (int, optional): Micros of the ad
+                account's currency: 5500000 is 5.50.
+            total_budget_amount_local_micro (int, optional): Micros of the ad
+                account's currency.
+            start_time (str, optional): With its offset, like
+                `2027-01-01T00:00:00Z`.
+            end_time (str, optional)
+            bid_strategy (str, optional): `MAX` and `TARGET` need
+                `bid_amount_local_micro`.
+            bid_amount_local_micro (int, optional)
+            goal (str, optional): `ENGAGEMENT`, `LINK_CLICKS`, `MAX_REACH`,
+                `VIDEO_VIEW`, `VIEW_6S`, `VIEW_15S`, `SITE_VISITS`, `FOLLOWERS`,
+                `APP_CLICKS`, `APP_INSTALLS`...
+            pay_by (str, optional)
+            audience_expansion (str, optional)
+            frequency_cap (int, optional)
+            duration_in_days (int, optional)
+            categories (List[str], optional): Content categories of the advertiser.
+            advertiser_domain (str, optional)
+            advertiser_user_id (str, optional)
+            android_app_store_identifier (str, optional)
+            ios_app_store_identifier (str, optional)
+            status (str, optional)
+            idempotency_key (str, optional): Optional. A second request with the
+                same key in the next 10 minutes answers 409 instead of repeating the
+                change.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("updateXAdsLineItem", params, line_item_id=line_item_id)
+
+    def delete_x_ads_line_item(self, line_item_id: str, confirm: bool, **params) -> Dict:
+        """Delete a line item.
+
+        Needs `confirm: true`: X cannot undo it.
+
+        ``DELETE /api/uploadposts/ads/x/line-items/{line_item_id}``
+
+        Args:
+            line_item_id: Line item id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            confirm: Must be true: X cannot undo it. Also accepted as
+                `?confirm=true`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("deleteXAdsLineItem", params, line_item_id=line_item_id, confirm=confirm)
+
+    def pause_x_ads_line_item(self, line_item_id: str, **params) -> Dict:
+        """Pause a line item.
+
+        Sets the line item to `PAUSED` on X. Its ads stop being served.
+
+        ``POST /api/uploadposts/ads/x/line-items/{line_item_id}/pause``
+
+        Args:
+            line_item_id: Line item id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            idempotency_key (str, optional): Optional. A second request with the
+                same key in the next 10 minutes answers 409 instead of repeating the
+                change.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("pauseXAdsLineItem", params, line_item_id=line_item_id)
+
+    def resume_x_ads_line_item(self, line_item_id: str, **params) -> Dict:
+        """Resume a line item.
+
+        Sets the line item to `ACTIVE` on X. **Delivery and spend start** on your X ad
+        account as soon as the line item and its campaign are both active. Without
+        targeting criteria X serves it worldwide: add them before.
+
+        ``POST /api/uploadposts/ads/x/line-items/{line_item_id}/resume``
+
+        Args:
+            line_item_id: Line item id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            idempotency_key (str, optional): Optional. A second request with the
+                same key in the next 10 minutes answers 409 instead of repeating the
+                change.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("resumeXAdsLineItem", params, line_item_id=line_item_id)
+
+    def list_x_ads_promoted_posts(self, **params) -> Dict:
+        """List promoted posts.
+
+        Posts attached to line items. Pages with `next_page_token`. Never cached.
+
+        ``GET /api/uploadposts/ads/x/promoted-posts``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            ids (str, optional): Comma-separated ids (max 200).
+            line_item_id (str, optional): Comma-separated line item ids.
+            sort_by (str, optional): Field and direction, like `created_at-desc`.
+            with_deleted (bool, optional): Include deleted ones.
+            page_size (int, optional): Rows per page (1-1000, default 100).
+            page_token (str, optional): `next_page_token` of the previous page.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listXAdsPromotedPosts", params)
+
+    def create_x_ads_promoted_posts(self, line_item_id: str, **params) -> Dict:
+        """Promote posts in a line item.
+
+        Attaches one or more posts to a line item. X creates them active and has no
+        paused state for them: whether they are served depends on the line item and its
+        campaign.
+
+        ``POST /api/uploadposts/ads/x/promoted-posts``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            line_item_id
+            post_id (str, optional): Id of a post on X, as a string.
+            post_ids (List[str], optional): Up to 50 posts, instead of `post_id`.
+            idempotency_key (str, optional): Optional. A second request with the
+                same key in the next 10 minutes answers 409 instead of repeating the
+                change.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createXAdsPromotedPosts", params, line_item_id=line_item_id)
+
+    def delete_x_ads_promoted_post(self, promoted_post_id: str, confirm: bool, **params) -> Dict:
+        """Stop promoting a post.
+
+        Needs `confirm: true`. The post itself stays on X.
+
+        ``DELETE /api/uploadposts/ads/x/promoted-posts/{promoted_post_id}``
+
+        Args:
+            promoted_post_id: Promoted post id (not the post id).
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            confirm: Must be true: X cannot undo it. Also accepted as
+                `?confirm=true`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("deleteXAdsPromotedPost", params, promoted_post_id=promoted_post_id, confirm=confirm)
+
+    def list_x_ads_posts(self, **params) -> Dict:
+        """List posts to promote.
+
+        Posts of the ad account's X users. Post ids are strings. Pages with
+        `next_page_token`. Never cached.
+
+        ``GET /api/uploadposts/ads/x/posts``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            type (str, optional): `all` (default), `organic` or `promoted_only`
+                (never shown on the profile).
+            ids (str, optional): Comma-separated post ids (max 200).
+            x_user_id (str, optional): Only posts of this X user. Default: the ad
+                account's own.
+            name (str, optional): Text the ad name contains.
+            include_mentions_and_replies (bool, optional): Include mentions and
+                replies.
+            page_size (int, optional): Rows per page (1-1000, default 100).
+            page_token (str, optional): `next_page_token` of the previous page.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listXAdsPosts", params)
+
+    def create_x_ads_post(self, **params) -> Dict:
+        """Create a post to promote.
+
+        Promoted-only by default: it never shows on the profile or in the followers'
+        timeline. With `promoted_only: false` it is a normal public post of the X user
+        who connected. Needs `text` or `media_keys` (keys of the ad account's media
+        library).
+
+        ``POST /api/uploadposts/ads/x/posts``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            text (str, optional)
+            promoted_only (bool, optional)
+            as_user_id (str, optional): X user who writes it. Optional when the ad
+                account has a single `FULL` promotable user.
+            media_keys (List[str], optional)
+            card_uri (str, optional)
+            name (str, optional)
+            conversation_settings (str, optional)
+            video_title (str, optional)
+            video_description (str, optional)
+            video_cta (str, optional)
+            video_cta_value (str, optional)
+            idempotency_key (str, optional): Optional. A second request with the
+                same key in the next 10 minutes answers 409 instead of repeating the
+                change.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createXAdsPost", params)
+
+    def boost_x_post(self, daily_budget_amount_local_micro: int, end_time: str, **params) -> Dict:
+        """Boost an existing post.
+
+        Creates a campaign, a line item, its targeting and the promoted post in one
+        call, everything `PAUSED`. With `status: ACTIVE` it is turned on at the very
+        end. `daily_budget_amount_local_micro` and `end_time` are required (the total
+        budget is an optional cap); the objective is `ENGAGEMENTS` unless you send
+        another one, and the bid is automatic without `bid_amount_local_micro`. Without
+        `targeting` X serves it worldwide. If it stops half way, `details.created` of
+        the error lists what was created and stays on X; with `write_outcome_unknown`
+        check X Ads Manager first, it may be running.
+
+        ``POST /api/uploadposts/ads/x/boost``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            post_id (str, optional): Id of a post on X, as a string.
+            post_ids (List[str], optional): Up to 50 posts, instead of `post_id`.
+            name (str, optional)
+            daily_budget_amount_local_micro: Micros of the ad account's currency:
+                5500000 is 5.50.
+            total_budget_amount_local_micro (int, optional): Micros of the ad
+                account's currency.
+            end_time
+            start_time (str, optional): Now when omitted.
+            objective (str, optional)
+            placements (List[str], optional): Where the ads show.
+            targeting (List[Dict[str, Any]], optional)
+            bid_strategy (str, optional): Automatic when neither this nor
+                `bid_amount_local_micro` is sent. `MAX` and `TARGET` need
+                `bid_amount_local_micro`. `TARGET` is not available for every objective,
+                and `FOLLOWERS` does not take `MAX`.
+            bid_amount_local_micro (int, optional)
+            goal (str, optional): `ENGAGEMENT`, `LINK_CLICKS`, `MAX_REACH`,
+                `VIDEO_VIEW`, `VIEW_6S`, `VIEW_15S`, `SITE_VISITS`, `FOLLOWERS`,
+                `APP_CLICKS`, `APP_INSTALLS`...
+            pay_by (str, optional)
+            audience_expansion (str, optional)
+            frequency_cap (int, optional)
+            duration_in_days (int, optional)
+            advertiser_domain (str, optional)
+            funding_instrument_id (str, optional)
+            status (str, optional)
+            idempotency_key (str, optional): Optional. A second request with the
+                same key in the next 10 minutes answers 409 instead of repeating the
+                change.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("boostXPost", params, daily_budget_amount_local_micro=daily_budget_amount_local_micro, end_time=end_time)
+
+    def list_x_ads_targeting(self, line_item_id: str, **params) -> Dict:
+        """List targeting criteria.
+
+        Targeting criteria of one or more line items. Pages with `next_page_token`.
+        Never cached.
+
+        ``GET /api/uploadposts/ads/x/targeting``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            line_item_id: Comma-separated line item ids.
+            ids (str, optional): Comma-separated ids (max 200).
+            lang (str, optional): Language of the names.
+            sort_by (str, optional): Field and direction, like `created_at-desc`.
+            with_deleted (bool, optional): Include deleted ones.
+            page_size (int, optional): Rows per page (1-1000, default 100).
+            page_token (str, optional): `next_page_token` of the previous page.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listXAdsTargeting", params, line_item_id=line_item_id)
+
+    def add_x_ads_targeting(self, line_item_id: str, **params) -> Dict:
+        """Add targeting criteria.
+
+        One criterion, or up to 500 in `criteria`: either all of them are added or none.
+
+        ``POST /api/uploadposts/ads/x/targeting``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            line_item_id
+            criteria (List[Dict[str, Any]], optional)
+            targeting_type (str, optional): `LOCATION`, `AGE`, `GENDER`, `LANGUAGE`,
+                `INTEREST`, `PLATFORM`, `DEVICE`, `BROAD_KEYWORD`, `PHRASE_KEYWORD`,
+                `SIMILAR_TO_FOLLOWERS_OF_USER`, `CUSTOM_AUDIENCE`, `CONVERSATION`,
+                `EVENT`... TV targeting is not available.
+            targeting_value (str, optional)
+            operator_type (str, optional)
+            idempotency_key (str, optional): Optional. A second request with the
+                same key in the next 10 minutes answers 409 instead of repeating the
+                change.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("addXAdsTargeting", params, line_item_id=line_item_id)
+
+    def delete_x_ads_targeting(self, targeting_id: str, confirm: bool, **params) -> Dict:
+        """Remove a targeting criterion.
+
+        Needs `confirm: true`. A line item left without criteria is served worldwide.
+
+        ``DELETE /api/uploadposts/ads/x/targeting/{targeting_id}``
+
+        Args:
+            targeting_id: Targeting criterion id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            confirm: Must be true: X cannot undo it. Also accepted as
+                `?confirm=true`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("deleteXAdsTargeting", params, targeting_id=targeting_id, confirm=confirm)
+
+    def list_x_ads_targeting_options(self, kind: str, **params) -> Dict:
+        """Search targeting values.
+
+        Values for `targeting_value`. Cached for a day.
+
+        ``GET /api/uploadposts/ads/x/targeting/options/{kind}``
+
+        Args:
+            kind: Catalog.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            q (str, optional): Search text (all but events and conversations).
+            country_code (str, optional): Locations: two-letter country code.
+            location_type (str, optional): Locations.
+            event_types (str, optional): Events (required): comma-separated
+                `CONFERENCE`, `HOLIDAY`, `MUSIC_AND_ENTERTAINMENT`, `OTHER`, `POLITICS`,
+                `RECURRING`, `SPORTS`.
+            country_codes (str, optional): Events: comma-separated country codes.
+            start_time (str, optional): Events.
+            end_time (str, optional): Events.
+            conversation_type (str, optional): Conversations.
+            lang (str, optional): Platforms: language of the names.
+            page_size (int, optional): Rows per page (1-1000, default 100).
+            page_token (str, optional): `next_page_token` of the previous page.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listXAdsTargetingOptions", params, kind=kind)
+
+    def get_x_ads_insights(self, **params) -> Dict:
+        """Get ad metrics.
+
+        Metrics of up to 20 entities and 90 days. X answers 7 days at most per call;
+        longer ranges are split and joined here. Every metric is a list with one value
+        per item of `periods` (a single one with `TOTAL`), or null when X has no data;
+        money is in micros. `totals` adds up every row.
+
+        ``GET /api/uploadposts/ads/x/insights``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            entity (str, optional): What the ids are.
+            entity_ids (str, optional): Comma-separated ids (max 20). Optional only
+                for `ACCOUNT`.
+            start (str, optional): A date (a day in the ad account's time zone) or a
+                whole hour in ISO 8601. Default: 7 days.
+            end (str, optional): A date, included, or a whole hour in ISO 8601, not
+                included. Default: today.
+            granularity (str, optional): `DAY` needs dates (or midnights in the ad
+                account's time zone).
+            placement (str, optional): Where the ads were shown.
+            metric_groups (str, optional): Comma-separated `ENGAGEMENT`, `BILLING`
+                (both by default), `VIDEO`, `WEB_CONVERSION`, `MOBILE_CONVERSION`,
+                `LIFE_TIME_VALUE_MOBILE_CONVERSION`. `ACCOUNT` only has `ENGAGEMENT`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getXAdsInsights", params)
+
+    def list_x_ads_audiences(self, **params) -> Dict:
+        """List custom audiences.
+
+        Custom audiences of the ad account. Pages with `next_page_token`. Never cached.
+
+        ``GET /api/uploadposts/ads/x/audiences``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            ids (str, optional): Comma-separated ids (max 200).
+            name (str, optional): Text the name contains.
+            permission_scope (str, optional): Yours or shared with you.
+            sort_by (str, optional): Field and direction, like `created_at-desc`.
+            with_deleted (bool, optional): Include deleted ones.
+            page_size (int, optional): Rows per page (1-1000, default 100).
+            page_token (str, optional): `next_page_token` of the previous page.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listXAdsAudiences", params)
+
+    def create_x_ads_audience(self, name: str, **params) -> Dict:
+        """Create a custom audience.
+
+        Empty until you add users.
+
+        ``POST /api/uploadposts/ads/x/audiences``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            name
+            description (str, optional)
+            idempotency_key (str, optional): Optional. A second request with the
+                same key in the next 10 minutes answers 409 instead of repeating the
+                change.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createXAdsAudience", params, name=name)
+
+    def get_x_ads_audience(self, audience_id: str, **params) -> Dict:
+        """Get a custom audience.
+
+        Size and whether it is big enough to target.
+
+        ``GET /api/uploadposts/ads/x/audiences/{audience_id}``
+
+        Args:
+            audience_id: Audience id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getXAdsAudience", params, audience_id=audience_id)
+
+    def delete_x_ads_audience(self, audience_id: str, confirm: bool, **params) -> Dict:
+        """Delete a custom audience.
+
+        Needs `confirm: true`: X cannot undo it.
+
+        ``DELETE /api/uploadposts/ads/x/audiences/{audience_id}``
+
+        Args:
+            audience_id: Audience id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            confirm: Must be true: X cannot undo it. Also accepted as
+                `?confirm=true`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("deleteXAdsAudience", params, audience_id=audience_id, confirm=confirm)
+
+    def update_x_ads_audience_users(self, audience_id: str, users: List[Dict[str, Any]], **params) -> Dict:
+        """Add or remove audience users.
+
+        Up to 2500 users per request. Emails, phones, handles, X user ids and device ids
+        are normalized and hashed (SHA-256) by Upload-Post before they are sent, and
+        never stored; values already hashed are sent as they are.
+
+        ``POST /api/uploadposts/ads/x/audiences/{audience_id}/users``
+
+        Args:
+            audience_id: Audience id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            operation (str, optional)
+            users: Up to 2500 users, each with at least one identifier; every
+                identifier is a text or a list of them.
+            effective_at (str, optional)
+            expires_at (str, optional)
+            idempotency_key (str, optional): Optional. A second request with the
+                same key in the next 10 minutes answers 409 instead of repeating the
+                change.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("updateXAdsAudienceUsers", params, audience_id=audience_id, users=users)
+
+    def list_x_ads_lead_forms(self, **params) -> Dict:
+        """List lead forms.
+
+        Lead generation forms of the ad account (read only). Pages with
+        `next_page_token`. Never cached.
+
+        ``GET /api/uploadposts/ads/x/lead-forms``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            with_deleted (bool, optional): Include deleted ones.
+            page_size (int, optional): Rows per page (1-200, default 100).
+            page_token (str, optional): `next_page_token` of the previous page.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listXAdsLeadForms", params)
+
+    def get_x_ads_lead_form(self, lead_form_id: str, **params) -> Dict:
+        """Get a lead form.
+
+        One lead form (read only).
+
+        ``GET /api/uploadposts/ads/x/lead-forms/{lead_form_id}``
+
+        Args:
+            lead_form_id: Lead form id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+            with_deleted (bool, optional): Include deleted ones.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getXAdsLeadForm", params, lead_form_id=lead_form_id)
 
     # </openapi:methods>
