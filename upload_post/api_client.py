@@ -7264,6 +7264,63 @@ class UploadPostClient:
         "updateXAdsAudienceUsers": ("POST", "/uploadposts/ads/x/audiences/{audience_id}/users", {"q": ["account_id", "profile_username"], "b": ["operation", "users", "effective_at", "expires_at", "idempotency_key"]}),
         "listXAdsLeadForms": ("GET", "/uploadposts/ads/x/lead-forms", {"q": ["account_id", "profile_username", "with_deleted", "page_size", "page_token"]}),
         "getXAdsLeadForm": ("GET", "/uploadposts/ads/x/lead-forms/{lead_form_id}", {"q": ["account_id", "profile_username", "with_deleted"]}),
+        "startLinkedinAdsConnection": ("POST", "/uploadposts/ads/linkedin/connect", {"b": ["profile_username", "redirect_url"]}),
+        "listLinkedinAdsGrantAccounts": ("GET", "/uploadposts/ads/linkedin/grants/{grant_id}/accounts", {}),
+        "listLinkedinAdsAccounts": ("GET", "/uploadposts/ads/linkedin/accounts", {}),
+        "connectLinkedinAdsAccount": ("POST", "/uploadposts/ads/linkedin/accounts", {"b": ["grant_id", "account_id", "profile_username", "default"]}),
+        "disconnectLinkedinAdsAccount": ("DELETE", "/uploadposts/ads/linkedin/accounts/{account_id}", {"q": ["profile_username"]}),
+        "getLinkedinAdsAccount": ("GET", "/uploadposts/ads/linkedin/account", {"q": ["account_id", "profile_username"]}),
+        "updateLinkedinAdsAccount": ("PATCH", "/uploadposts/ads/linkedin/account", {"q": ["account_id", "profile_username"], "b": ["name", "notifiedOnCampaignOptimization", "notifiedOnCreativeApproval", "notifiedOnCreativeRejection", "notifiedOnEndOfCampaign", "notifiedOnNewFeaturesEnabled"]}),
+        "listLinkedinAdsAccountUsers": ("GET", "/uploadposts/ads/linkedin/account/users", {"q": ["account_id", "profile_username", "start", "count"]}),
+        "setLinkedinAdsAccountUser": ("POST", "/uploadposts/ads/linkedin/account/users", {"q": ["account_id", "profile_username"], "b": ["member_id", "role"]}),
+        "removeLinkedinAdsAccountUser": ("DELETE", "/uploadposts/ads/linkedin/account/users/{member_id}", {"q": ["account_id", "profile_username", "confirm"]}),
+        "listLinkedinAdsCampaignGroups": ("GET", "/uploadposts/ads/linkedin/campaign-groups", {"q": ["account_id", "profile_username", "status", "ids", "page_size", "page_token", "sort_order", "test", "name"]}),
+        "createLinkedinAdsCampaignGroup": ("POST", "/uploadposts/ads/linkedin/campaign-groups", {"q": ["account_id", "profile_username"], "b": ["name", "runSchedule", "totalBudget", "status", "idempotency_key", "dailyBudget", "objectiveType", "budgetOptimization", "buyingType", "billingReference", "billingParentReference", "beneficiaryReference"]}),
+        "getLinkedinAdsCampaignGroup": ("GET", "/uploadposts/ads/linkedin/campaign-groups/{object_id}", {"q": ["account_id", "profile_username"]}),
+        "updateLinkedinAdsCampaignGroup": ("PATCH", "/uploadposts/ads/linkedin/campaign-groups/{object_id}", {"q": ["account_id", "profile_username"], "b": ["set", "idempotency_key", "name", "runSchedule", "totalBudget", "dailyBudget", "status", "budgetOptimization"]}),
+        "deleteLinkedinAdsCampaignGroup": ("DELETE", "/uploadposts/ads/linkedin/campaign-groups/{object_id}", {"q": ["account_id", "profile_username", "confirm"]}),
+        "pauseLinkedinAdsCampaignGroup": ("POST", "/uploadposts/ads/linkedin/campaign-groups/{object_id}/pause", {"q": ["account_id", "profile_username"]}),
+        "resumeLinkedinAdsCampaignGroup": ("POST", "/uploadposts/ads/linkedin/campaign-groups/{object_id}/resume", {"q": ["account_id", "profile_username"]}),
+        "archiveLinkedinAdsCampaignGroup": ("POST", "/uploadposts/ads/linkedin/campaign-groups/{object_id}/archive", {"q": ["account_id", "profile_username"]}),
+        "getLinkedinAdsCampaignGroupInsights": ("GET", "/uploadposts/ads/linkedin/campaign-groups/{object_id}/insights", {"q": ["account_id", "profile_username", "start_date", "end_date", "granularity", "breakdown", "metrics"]}),
+        "listLinkedinAdsCampaigns": ("GET", "/uploadposts/ads/linkedin/campaigns", {"q": ["account_id", "profile_username", "status", "ids", "page_size", "page_token", "sort_order", "test", "campaign_group_id", "type", "name"]}),
+        "createLinkedinAdsCampaign": ("POST", "/uploadposts/ads/linkedin/campaigns", {"q": ["account_id", "profile_username"], "b": ["campaignGroup", "name", "type", "costType", "unitCost", "dailyBudget", "locale", "targetingCriteria", "offsiteDeliveryEnabled", "politicalIntent", "status", "idempotency_key", "totalBudget", "objectiveType", "optimizationTargetType", "runSchedule", "campaign_group_id", "audienceExpansionEnabled", "creativeSelection", "format", "pacingStrategy", "associatedEntity", "offsitePreferences", "connectedTelevisionOnly", "storyDeliveryEnabled"]}),
+        "getLinkedinAdsCampaign": ("GET", "/uploadposts/ads/linkedin/campaigns/{object_id}", {"q": ["account_id", "profile_username"]}),
+        "updateLinkedinAdsCampaign": ("PATCH", "/uploadposts/ads/linkedin/campaigns/{object_id}", {"q": ["account_id", "profile_username"], "b": ["set", "idempotency_key", "name", "campaignGroup", "unitCost", "dailyBudget", "totalBudget", "runSchedule", "targetingCriteria", "status", "objectiveType", "costType", "optimizationTargetType", "politicalIntent", "locale", "offsiteDeliveryEnabled", "audienceExpansionEnabled", "creativeSelection", "pacingStrategy", "offsitePreferences", "connectedTelevisionOnly"]}),
+        "deleteLinkedinAdsCampaign": ("DELETE", "/uploadposts/ads/linkedin/campaigns/{object_id}", {"q": ["account_id", "profile_username", "confirm"]}),
+        "pauseLinkedinAdsCampaign": ("POST", "/uploadposts/ads/linkedin/campaigns/{object_id}/pause", {"q": ["account_id", "profile_username"]}),
+        "resumeLinkedinAdsCampaign": ("POST", "/uploadposts/ads/linkedin/campaigns/{object_id}/resume", {"q": ["account_id", "profile_username"]}),
+        "archiveLinkedinAdsCampaign": ("POST", "/uploadposts/ads/linkedin/campaigns/{object_id}/archive", {"q": ["account_id", "profile_username"]}),
+        "getLinkedinAdsCampaignInsights": ("GET", "/uploadposts/ads/linkedin/campaigns/{object_id}/insights", {"q": ["account_id", "profile_username", "start_date", "end_date", "granularity", "breakdown", "metrics"]}),
+        "listLinkedinAdsCreatives": ("GET", "/uploadposts/ads/linkedin/creatives", {"q": ["account_id", "profile_username", "status", "ids", "page_size", "page_token", "sort_order", "test", "campaign_id"]}),
+        "createLinkedinAdsCreative": ("POST", "/uploadposts/ads/linkedin/creatives", {"q": ["account_id", "profile_username"], "b": ["campaign", "name", "content", "intendedStatus", "idempotency_key", "campaign_id", "leadgenCallToAction"]}),
+        "getLinkedinAdsCreative": ("GET", "/uploadposts/ads/linkedin/creatives/{object_id}", {"q": ["account_id", "profile_username"]}),
+        "updateLinkedinAdsCreative": ("PATCH", "/uploadposts/ads/linkedin/creatives/{object_id}", {"q": ["account_id", "profile_username"], "b": ["set", "idempotency_key", "name", "content", "intendedStatus", "leadgenCallToAction"]}),
+        "deleteLinkedinAdsCreative": ("DELETE", "/uploadposts/ads/linkedin/creatives/{object_id}", {"q": ["account_id", "profile_username", "confirm"]}),
+        "pauseLinkedinAdsCreative": ("POST", "/uploadposts/ads/linkedin/creatives/{object_id}/pause", {"q": ["account_id", "profile_username"]}),
+        "resumeLinkedinAdsCreative": ("POST", "/uploadposts/ads/linkedin/creatives/{object_id}/resume", {"q": ["account_id", "profile_username"]}),
+        "archiveLinkedinAdsCreative": ("POST", "/uploadposts/ads/linkedin/creatives/{object_id}/archive", {"q": ["account_id", "profile_username"]}),
+        "getLinkedinAdsCreativeInsights": ("GET", "/uploadposts/ads/linkedin/creatives/{object_id}/insights", {"q": ["account_id", "profile_username", "start_date", "end_date", "granularity", "breakdown", "metrics"]}),
+        "boostLinkedinAdsPost": ("POST", "/uploadposts/ads/linkedin/boost", {"q": ["account_id", "profile_username"], "b": ["post_urn", "name", "daily_budget", "total_budget", "unit_cost", "targeting_criteria", "political_intent", "campaign_group_id", "objective_type", "cost_type", "optimization_target_type", "run_schedule", "locale", "offsite_delivery_enabled", "leadgen_call_to_action", "status", "idempotency_key"]}),
+        "getLinkedinAdsInsights": ("GET", "/uploadposts/ads/linkedin/insights", {"q": ["account_id", "profile_username", "level", "ids", "start_date", "end_date", "granularity", "breakdown", "metrics", "campaign_id"]}),
+        "listLinkedinAdsTargetingFacets": ("GET", "/uploadposts/ads/linkedin/targeting/facets", {"q": ["account_id", "profile_username"]}),
+        "searchLinkedinAdsTargetingEntities": ("GET", "/uploadposts/ads/linkedin/targeting/entities", {"q": ["account_id", "profile_username", "facet", "query", "language", "country", "start", "count"]}),
+        "countLinkedinAdsAudience": ("POST", "/uploadposts/ads/linkedin/targeting/audience-count", {"q": ["account_id", "profile_username"], "b": ["targeting_criteria"]}),
+        "getLinkedinAdsBudgetPricing": ("POST", "/uploadposts/ads/linkedin/budget-pricing", {"q": ["account_id", "profile_username"], "b": ["targeting_criteria", "bid_type", "campaign_type", "match_type", "daily_budget", "objective_type", "optimization_target_type"]}),
+        "listLinkedinAdsPages": ("GET", "/uploadposts/ads/linkedin/pages", {"q": ["account_id", "profile_username"]}),
+        "listLinkedinAdsPagePosts": ("GET", "/uploadposts/ads/linkedin/pages/{organization_id}/posts", {"q": ["account_id", "profile_username", "start", "count"]}),
+        "createLinkedinAdsPost": ("POST", "/uploadposts/ads/linkedin/posts", {"q": ["account_id", "profile_username"], "b": ["organization_id", "commentary", "content", "idempotency_key", "disable_reshare"]}),
+        "uploadLinkedinAdsImage": ("POST", "/uploadposts/ads/linkedin/images", {"q": ["account_id", "profile_username"], "b": ["organization_id", "image_url", "name", "file"], "f": ["file"]}),
+        "listLinkedinAdsLeadForms": ("GET", "/uploadposts/ads/linkedin/lead-forms", {"q": ["account_id", "profile_username", "start", "count"]}),
+        "createLinkedinAdsLeadForm": ("POST", "/uploadposts/ads/linkedin/lead-forms", {"q": ["account_id", "profile_username"], "b": ["name", "creationLocale", "content", "state", "idempotency_key", "hiddenFields", "versionTag"]}),
+        "getLinkedinAdsLeadForm": ("GET", "/uploadposts/ads/linkedin/lead-forms/{form_id}", {"q": ["account_id", "profile_username"]}),
+        "updateLinkedinAdsLeadForm": ("PATCH", "/uploadposts/ads/linkedin/lead-forms/{form_id}", {"q": ["account_id", "profile_username"], "b": ["state", "name", "content", "creationLocale", "hiddenFields", "versionTag", "landingPageUrl", "privacyPolicyUrl", "thankYouMessage", "thankYouPageCta"]}),
+        "listLinkedinAdsLeads": ("GET", "/uploadposts/ads/linkedin/leads", {"q": ["account_id", "profile_username", "form_id", "form_version", "lead_type", "organization_id", "since", "until", "test_leads", "start", "count"]}),
+        "listLinkedinAdsConversions": ("GET", "/uploadposts/ads/linkedin/conversions", {"q": ["account_id", "profile_username", "start", "count"]}),
+        "createLinkedinAdsConversion": ("POST", "/uploadposts/ads/linkedin/conversions", {"q": ["account_id", "profile_username"], "b": ["name", "type", "auto_association", "idempotency_key", "valueType", "attributionType", "postClickAttributionWindowSize", "viewThroughAttributionWindowSize", "conversionMethod", "enabled", "value", "urlRules"]}),
+        "updateLinkedinAdsConversion": ("PATCH", "/uploadposts/ads/linkedin/conversions/{conversion_id}", {"q": ["account_id", "profile_username"], "b": ["enabled", "name", "type", "attributionType", "postClickAttributionWindowSize", "viewThroughAttributionWindowSize", "conversionMethod", "value", "valueType", "urlRules"]}),
+        "associateLinkedinAdsConversion": ("POST", "/uploadposts/ads/linkedin/conversions/{conversion_id}/campaigns", {"q": ["account_id", "profile_username"], "b": ["campaign_ids"]}),
+        "sendLinkedinAdsConversionEvents": ("POST", "/uploadposts/ads/linkedin/conversions/events", {"q": ["account_id", "profile_username"], "b": ["conversion_id", "events", "idempotency_key"]}),
     }
 
     # ---- Telegram ----
@@ -26113,5 +26170,1555 @@ class UploadPostClient:
             **params: Any other API field, by its API name.
         """
         return self._op("getXAdsLeadForm", params, lead_form_id=lead_form_id)
+
+    # ---- LinkedIn Ads ----
+    def start_linkedin_ads_connection(self, **params) -> Dict:
+        """Start connecting a LinkedIn ad account.
+
+        Returns `authorize_url`, LinkedIn's sign-in page for Upload-Post's LinkedIn Ads
+        app. The member approves it and is sent back to the Upload-Post dashboard, which
+        finishes the connection. This authorization is separate from the LinkedIn
+        connection used to publish (connecting ads never touches it). Spend always runs
+        on the customer's own LinkedIn ad account: Upload-Post never charges it.
+
+        ``POST /api/uploadposts/ads/linkedin/connect``
+
+        Args:
+            profile_username (str, optional): Link the ad account to this profile
+                when it connects.
+            redirect_url (str, optional): Where the dashboard returns afterwards
+                (http/https). On success it adds `connect_status=success`, `grant_id`,
+                `ad_accounts_count` and, when the only ad account was connected right
+                away, `account_id`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("startLinkedinAdsConnection", params)
+
+    def list_linkedin_ads_grant_accounts(self, grant_id: str, **params) -> Dict:
+        """List the ad accounts a LinkedIn sign-in reaches.
+
+        Ad accounts where the member who signed in has a role, with `connected` for the
+        ones already connected.
+
+        ``GET /api/uploadposts/ads/linkedin/grants/{grant_id}/accounts``
+
+        Args:
+            grant_id: From the connect redirect or the callback answer.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listLinkedinAdsGrantAccounts", params, grant_id=grant_id)
+
+    def list_linkedin_ads_accounts(self, **params) -> Dict:
+        """List connected LinkedIn ad accounts.
+
+        Connected ad accounts (no LinkedIn call): name, currency, status, role, token
+        expiry, linked profiles and `reauth_required`.
+
+        ``GET /api/uploadposts/ads/linkedin/accounts``
+
+        Any API field goes in ``**params`` by its API name.
+        """
+        return self._op("listLinkedinAdsAccounts", params)
+
+    def connect_linkedin_ads_account(self, grant_id: str, account_id: str, **params) -> Dict:
+        """Connect one ad account of a LinkedIn sign-in.
+
+        Connects an ad account the sign-in reaches (checked live with LinkedIn).
+
+        ``POST /api/uploadposts/ads/linkedin/accounts``
+
+        Args:
+            grant_id
+            account_id
+            profile_username (str, optional)
+            default (bool, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("connectLinkedinAdsAccount", params, grant_id=grant_id, account_id=account_id)
+
+    def disconnect_linkedin_ads_account(self, account_id: str, **params) -> Dict:
+        """Disconnect a LinkedIn ad account.
+
+        Without `profile_username` the account is removed from Upload-Post, unlinked
+        from every profile and its LinkedIn authorization deleted from our side when no
+        other connected account uses it (to withdraw it on LinkedIn too: Settings > Data
+        privacy > Permitted services). With it, only that profile is unlinked. Campaigns
+        keep running on LinkedIn. If it was the default account and several remain, none
+        becomes the default.
+
+        ``DELETE /api/uploadposts/ads/linkedin/accounts/{account_id}``
+
+        Args:
+            account_id: LinkedIn ad account id.
+            profile_username (str, optional): Only unlink this profile.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("disconnectLinkedinAdsAccount", params, account_id=account_id)
+
+    def get_linkedin_ads_account(self, **params) -> Dict:
+        """Get the LinkedIn ad account.
+
+        The ad account as LinkedIn has it now (status, serving statuses, currency,
+        reference Page).
+
+        ``GET /api/uploadposts/ads/linkedin/account``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getLinkedinAdsAccount", params)
+
+    def update_linkedin_ads_account(self, **params) -> Dict:
+        """Update the LinkedIn ad account.
+
+        Only `name` and the `notifiedOn...` e-mail settings of LinkedIn.
+
+        ``PATCH /api/uploadposts/ads/linkedin/account``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            name (str, optional)
+            notifiedOnCampaignOptimization (bool, optional)
+            notifiedOnCreativeApproval (bool, optional)
+            notifiedOnCreativeRejection (bool, optional)
+            notifiedOnEndOfCampaign (bool, optional)
+            notifiedOnNewFeaturesEnabled (bool, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("updateLinkedinAdsAccount", params)
+
+    def list_linkedin_ads_account_users(self, **params) -> Dict:
+        """List the members of the ad account and their roles.
+
+        LinkedIn `adAccountUsers` of the account.
+
+        ``GET /api/uploadposts/ads/linkedin/account/users``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            start (int, optional): Offset.
+            count (int, optional): Page size (1-100).
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listLinkedinAdsAccountUsers", params)
+
+    def set_linkedin_ads_account_user(self, member_id: str, role: str, **params) -> Dict:
+        """Give or change a member's role on the ad account.
+
+        Roles `VIEWER`, `CREATIVE_MANAGER`, `CAMPAIGN_MANAGER`, `ACCOUNT_MANAGER` (never
+        the billing admin).
+
+        ``POST /api/uploadposts/ads/linkedin/account/users``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            member_id: urn:li:person:... or its id.
+            role
+            **params: Any other API field, by its API name.
+        """
+        return self._op("setLinkedinAdsAccountUser", params, member_id=member_id, role=role)
+
+    def remove_linkedin_ads_account_user(self, member_id: str, confirm: bool, **params) -> Dict:
+        """Remove a member from the ad account.
+
+        Needs `confirm=true`.
+
+        ``DELETE /api/uploadposts/ads/linkedin/account/users/{member_id}``
+
+        Args:
+            member_id: urn:li:person:... or its id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            confirm: Must be `true`: it cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("removeLinkedinAdsAccountUser", params, member_id=member_id, confirm=confirm)
+
+    def list_linkedin_ads_campaign_groups(self, **params) -> Dict:
+        """List campaign groups.
+
+        LinkedIn campaign groups of the ad account (cursor pages: pass `next_page_token`
+        as `page_token`). Never cached.
+
+        ``GET /api/uploadposts/ads/linkedin/campaign-groups``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            status (str, optional): Comma-separated LinkedIn statuses.
+            ids (str, optional): Comma-separated ids (max 100).
+            page_size (int, optional): Page size.
+            page_token (str, optional): `next_page_token` of the previous page.
+            sort_order (str, optional): ASCENDING or DESCENDING (default).
+            test (bool, optional): true = only test objects, false = only real ones.
+            name (str, optional): Exact name.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listLinkedinAdsCampaignGroups", params)
+
+    def create_linkedin_ads_campaign_group(self, name: str, runSchedule: Dict[str, Any], **params) -> Dict:
+        """Create a campaign group.
+
+        Created in `DRAFT` unless you send another `status`, so nothing is spent until
+        you resume it. The fields have LinkedIn's own names. Unknown fields answer 400
+        `invalid_field`.
+
+        ``POST /api/uploadposts/ads/linkedin/campaign-groups``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            name: Up to 200 bytes in UTF-8.
+            runSchedule: `{start, end}` in epoch milliseconds; `end` is required
+                with `totalBudget`.
+            totalBudget (Dict[str, Any], optional): Money in the ad account's
+                currency: `{amount, currencyCode}`.
+            status (str, optional): `DRAFT` (default), `ACTIVE` or `PAUSED`.
+            idempotency_key (str, optional): Optional, 1-128 characters. The same
+                key within 10 minutes answers 409 `duplicate_request` instead of
+                creating twice.
+            dailyBudget (Dict[str, Any], optional): Money in the ad account's
+                currency: `{amount, currencyCode}`.
+            objectiveType (str, optional): LinkedIn objective of the group.
+            budgetOptimization (Dict[str, Any], optional): LinkedIn's budget
+                optimization of the group.
+            buyingType (str, optional)
+            billingReference (Any, optional)
+            billingParentReference (Any, optional)
+            beneficiaryReference (Any, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createLinkedinAdsCampaignGroup", params, name=name, runSchedule=runSchedule)
+
+    def get_linkedin_ads_campaign_group(self, object_id: str, **params) -> Dict:
+        """Get a campaign group.
+
+        As LinkedIn returns it.
+
+        ``GET /api/uploadposts/ads/linkedin/campaign-groups/{object_id}``
+
+        Args:
+            object_id: LinkedIn campaign group id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getLinkedinAdsCampaignGroup", params, object_id=object_id)
+
+    def update_linkedin_ads_campaign_group(self, object_id: str, **params) -> Dict:
+        """Update a campaign group.
+
+        Only the fields you send change, with LinkedIn's own field names (flat, or all
+        together under `set`). `None` is not sent: `upload_post.NULL` removes a field
+        (inside `set`, `None` does). Money in the ad account's currency. Unknown fields
+        answer 400 `invalid_field`.
+
+        ``PATCH /api/uploadposts/ads/linkedin/campaign-groups/{object_id}``
+
+        Args:
+            object_id: LinkedIn campaign group id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            set (Dict[str, Any], optional)
+            idempotency_key (str, optional): Optional, 1-128 characters. The same
+                key within 10 minutes answers 409 `duplicate_request` instead of
+                creating twice.
+            name (str, optional)
+            runSchedule (Dict[str, Any], optional): `{start, end}` in epoch
+                milliseconds.
+            totalBudget (Dict[str, Any], optional): Money in the ad account's
+                currency: `{amount, currencyCode}`.
+            dailyBudget (Dict[str, Any], optional): Money in the ad account's
+                currency: `{amount, currencyCode}`.
+            status (str, optional): `DRAFT`, `ACTIVE` (starts the spend), `PAUSED`
+                or `ARCHIVED`.
+            budgetOptimization (Dict[str, Any], optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("updateLinkedinAdsCampaignGroup", params, object_id=object_id)
+
+    def delete_linkedin_ads_campaign_group(self, object_id: str, confirm: bool, **params) -> Dict:
+        """Delete a campaign group.
+
+        Needs `confirm=true`. A DRAFT is deleted; anything else moves to
+        `PENDING_DELETION` (LinkedIn keeps objects with performance data fetchable).
+
+        ``DELETE /api/uploadposts/ads/linkedin/campaign-groups/{object_id}``
+
+        Args:
+            object_id: LinkedIn campaign group id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            confirm: Must be `true`: it cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("deleteLinkedinAdsCampaignGroup", params, object_id=object_id, confirm=confirm)
+
+    def pause_linkedin_ads_campaign_group(self, object_id: str, **params) -> Dict:
+        """Pause a campaign group.
+
+        Sets the campaign group to `PAUSED` on LinkedIn: its campaigns stop being
+        served.
+
+        ``POST /api/uploadposts/ads/linkedin/campaign-groups/{object_id}/pause``
+
+        Args:
+            object_id: LinkedIn campaign group id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("pauseLinkedinAdsCampaignGroup", params, object_id=object_id)
+
+    def resume_linkedin_ads_campaign_group(self, object_id: str, **params) -> Dict:
+        """Resume a campaign group.
+
+        Sets the campaign group to `ACTIVE` on LinkedIn. **Delivery and spend start** on
+        your LinkedIn ad account as soon as the group, one of its campaigns and one of
+        its creatives are all active.
+
+        ``POST /api/uploadposts/ads/linkedin/campaign-groups/{object_id}/resume``
+
+        Args:
+            object_id: LinkedIn campaign group id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("resumeLinkedinAdsCampaignGroup", params, object_id=object_id)
+
+    def archive_linkedin_ads_campaign_group(self, object_id: str, **params) -> Dict:
+        """Archive a campaign group.
+
+        Sets the campaign group to `ARCHIVED` on LinkedIn: its campaigns stop being
+        served.
+
+        ``POST /api/uploadposts/ads/linkedin/campaign-groups/{object_id}/archive``
+
+        Args:
+            object_id: LinkedIn campaign group id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("archiveLinkedinAdsCampaignGroup", params, object_id=object_id)
+
+    def get_linkedin_ads_campaign_group_insights(self, object_id: str, **params) -> Dict:
+        """Report of a campaign group.
+
+        Same parameters as GET /uploadposts/ads/linkedin/insights for this object.
+
+        ``GET /api/uploadposts/ads/linkedin/campaign-groups/{object_id}/insights``
+
+        Args:
+            object_id: LinkedIn campaign group id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            start_date (str, optional): YYYY-MM-DD.
+            end_date (str, optional): YYYY-MM-DD.
+            granularity (str, optional): all, daily, monthly or yearly.
+            breakdown (str, optional): See /insights.
+            metrics (str, optional): See /insights.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getLinkedinAdsCampaignGroupInsights", params, object_id=object_id)
+
+    def list_linkedin_ads_campaigns(self, **params) -> Dict:
+        """List campaigns.
+
+        LinkedIn campaigns of the ad account (cursor pages: pass `next_page_token` as
+        `page_token`). Never cached.
+
+        ``GET /api/uploadposts/ads/linkedin/campaigns``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            status (str, optional): Comma-separated LinkedIn statuses.
+            ids (str, optional): Comma-separated ids (max 100).
+            page_size (int, optional): Page size.
+            page_token (str, optional): `next_page_token` of the previous page.
+            sort_order (str, optional): ASCENDING or DESCENDING (default).
+            test (bool, optional): true = only test objects, false = only real ones.
+            campaign_group_id (str, optional): Comma-separated campaign group ids.
+            type (str, optional): Comma-separated campaign types.
+            name (str, optional): Exact name.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listLinkedinAdsCampaigns", params)
+
+    def create_linkedin_ads_campaign(self, name: str, type: str, costType: str, locale: Dict[str, Any], targetingCriteria: Dict[str, Any], offsiteDeliveryEnabled: bool, politicalIntent: str, runSchedule: Dict[str, Any], **params) -> Dict:
+        """Create a campaign.
+
+        Created in `DRAFT` unless you send another `status`, so nothing is spent until
+        you resume it. The fields have LinkedIn's own names. It needs its campaign group
+        (`campaignGroup` or `campaign_group_id`), `runSchedule` and a `dailyBudget` or a
+        `totalBudget`; `unitCost` too, unless `optimizationTargetType` is an automatic
+        bid (`MAX_CLICK`, `MAX_IMPRESSION`...). LinkedIn only serves audiences of 300
+        members or more. Unknown fields answer 400 `invalid_field`, missing ones 400
+        `missing_field`.
+
+        ``POST /api/uploadposts/ads/linkedin/campaigns``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            campaignGroup (str, optional): Campaign group: its URN or its id. Or
+                send `campaign_group_id`.
+            name
+            type: `TEXT_AD`, `SPONSORED_UPDATES`, `SPONSORED_INMAILS` or `DYNAMIC`.
+            costType: `CPM`, `CPC` or `CPV`.
+            unitCost (Dict[str, Any], optional): Bid. Money in the ad account's
+                currency: `{amount, currencyCode}`. Not needed with an automatic bid
+                (`optimizationTargetType` `MAX_*`).
+            dailyBudget (Dict[str, Any], optional): Money in the ad account's
+                currency: `{amount, currencyCode}`. This one or `totalBudget` is
+                required.
+            locale: `{country, language}`, e.g. `{"country": "US", "language":
+                "en"}`. If the targeting has `interfaceLocales`, both must match or
+                LinkedIn rejects the campaign.
+            targetingCriteria: `include` / `exclude` with facet URNs (see the
+                targeting facets and entities).
+            offsiteDeliveryEnabled: Also serve the ads on the LinkedIn Audience
+                Network.
+            politicalIntent: `POLITICAL` or `NOT_POLITICAL`: a legal declaration
+                that you make as the advertiser. LinkedIn does not accept political ads
+                aimed at the EU.
+            status (str, optional): `DRAFT` (default), `ACTIVE` or `PAUSED`.
+            idempotency_key (str, optional): Optional, 1-128 characters. The same
+                key within 10 minutes answers 409 `duplicate_request` instead of
+                creating twice.
+            totalBudget (Dict[str, Any], optional): Money in the ad account's
+                currency: `{amount, currencyCode}`.
+            objectiveType (str, optional): LinkedIn objective: `BRAND_AWARENESS`,
+                `ENGAGEMENT`, `WEBSITE_VISIT`, `VIDEO_VIEW`, `WEBSITE_CONVERSION` or
+                `LEAD_GENERATION`.
+            optimizationTargetType (str, optional): Bid strategy: `MAX_CLICK`,
+                `MAX_IMPRESSION`... let LinkedIn set the bid; `NONE` is a manual bid.
+            runSchedule: `{start, end}` in epoch milliseconds; `start` is required.
+            campaign_group_id (str, optional): Campaign group id, instead of
+                `campaignGroup`.
+            audienceExpansionEnabled (bool, optional): Let LinkedIn add similar
+                members.
+            creativeSelection (str, optional): `OPTIMIZED` or `ROUND_ROBIN`.
+            format (str, optional): Ad format of the campaign.
+            pacingStrategy (str, optional)
+            associatedEntity (str, optional): URN of who the ads are for, such as a
+                Page. Optional.
+            offsitePreferences (Dict[str, Any], optional)
+            connectedTelevisionOnly (bool, optional)
+            storyDeliveryEnabled (bool, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createLinkedinAdsCampaign", params, name=name, type=type, costType=costType, locale=locale, targetingCriteria=targetingCriteria, offsiteDeliveryEnabled=offsiteDeliveryEnabled, politicalIntent=politicalIntent, runSchedule=runSchedule)
+
+    def get_linkedin_ads_campaign(self, object_id: str, **params) -> Dict:
+        """Get a campaign.
+
+        As LinkedIn returns it.
+
+        ``GET /api/uploadposts/ads/linkedin/campaigns/{object_id}``
+
+        Args:
+            object_id: LinkedIn campaign id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getLinkedinAdsCampaign", params, object_id=object_id)
+
+    def update_linkedin_ads_campaign(self, object_id: str, **params) -> Dict:
+        """Update a campaign.
+
+        Only the fields you send change, with LinkedIn's own field names (flat, or all
+        together under `set`). `None` is not sent: `upload_post.NULL` removes a field
+        (inside `set`, `None` does). Money in the ad account's currency. Unknown fields
+        answer 400 `invalid_field`.
+
+        ``PATCH /api/uploadposts/ads/linkedin/campaigns/{object_id}``
+
+        Args:
+            object_id: LinkedIn campaign id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            set (Dict[str, Any], optional)
+            idempotency_key (str, optional): Optional, 1-128 characters. The same
+                key within 10 minutes answers 409 `duplicate_request` instead of
+                creating twice.
+            name (str, optional)
+            campaignGroup (str, optional): Move it to this campaign group (URN or
+                id).
+            unitCost (Dict[str, Any], optional): Bid. Money in the ad account's
+                currency: `{amount, currencyCode}`.
+            dailyBudget (Dict[str, Any], optional): Money in the ad account's
+                currency: `{amount, currencyCode}`.
+            totalBudget (Dict[str, Any], optional): Money in the ad account's
+                currency: `{amount, currencyCode}`.
+            runSchedule (Dict[str, Any], optional): `{start, end}` in epoch
+                milliseconds.
+            targetingCriteria (Dict[str, Any], optional): `include` / `exclude` with
+                facet URNs; it replaces the whole targeting.
+            status (str, optional): `DRAFT`, `ACTIVE` (starts the spend), `PAUSED`
+                or `ARCHIVED`.
+            objectiveType (str, optional): LinkedIn objective.
+            costType (str, optional): `CPM`, `CPC` or `CPV`.
+            optimizationTargetType (str, optional): Bid strategy: `MAX_CLICK`,
+                `MAX_IMPRESSION`... or `NONE` (manual bid).
+            politicalIntent (str, optional): `POLITICAL` or `NOT_POLITICAL`: a legal
+                declaration that you make as the advertiser. LinkedIn does not accept
+                political ads aimed at the EU.
+            locale (Dict[str, Any], optional): `{country, language}`.
+            offsiteDeliveryEnabled (bool, optional)
+            audienceExpansionEnabled (bool, optional)
+            creativeSelection (str, optional): `OPTIMIZED` or `ROUND_ROBIN`.
+            pacingStrategy (str, optional)
+            offsitePreferences (Dict[str, Any], optional)
+            connectedTelevisionOnly (bool, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("updateLinkedinAdsCampaign", params, object_id=object_id)
+
+    def delete_linkedin_ads_campaign(self, object_id: str, confirm: bool, **params) -> Dict:
+        """Delete a campaign.
+
+        Needs `confirm=true`. A DRAFT is deleted; anything else moves to
+        `PENDING_DELETION` (LinkedIn keeps objects with performance data fetchable).
+
+        ``DELETE /api/uploadposts/ads/linkedin/campaigns/{object_id}``
+
+        Args:
+            object_id: LinkedIn campaign id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            confirm: Must be `true`: it cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("deleteLinkedinAdsCampaign", params, object_id=object_id, confirm=confirm)
+
+    def pause_linkedin_ads_campaign(self, object_id: str, **params) -> Dict:
+        """Pause a campaign.
+
+        Sets the campaign to `PAUSED` on LinkedIn: its ads stop being served.
+
+        ``POST /api/uploadposts/ads/linkedin/campaigns/{object_id}/pause``
+
+        Args:
+            object_id: LinkedIn campaign id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("pauseLinkedinAdsCampaign", params, object_id=object_id)
+
+    def resume_linkedin_ads_campaign(self, object_id: str, **params) -> Dict:
+        """Resume a campaign.
+
+        Sets the campaign to `ACTIVE` on LinkedIn. **Delivery and spend start** on your
+        LinkedIn ad account as soon as the campaign, its group and one of its creatives
+        are all active.
+
+        ``POST /api/uploadposts/ads/linkedin/campaigns/{object_id}/resume``
+
+        Args:
+            object_id: LinkedIn campaign id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("resumeLinkedinAdsCampaign", params, object_id=object_id)
+
+    def archive_linkedin_ads_campaign(self, object_id: str, **params) -> Dict:
+        """Archive a campaign.
+
+        Sets the campaign to `ARCHIVED` on LinkedIn: its ads stop being served.
+
+        ``POST /api/uploadposts/ads/linkedin/campaigns/{object_id}/archive``
+
+        Args:
+            object_id: LinkedIn campaign id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("archiveLinkedinAdsCampaign", params, object_id=object_id)
+
+    def get_linkedin_ads_campaign_insights(self, object_id: str, **params) -> Dict:
+        """Report of a campaign.
+
+        Same parameters as GET /uploadposts/ads/linkedin/insights for this object.
+
+        ``GET /api/uploadposts/ads/linkedin/campaigns/{object_id}/insights``
+
+        Args:
+            object_id: LinkedIn campaign id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            start_date (str, optional): YYYY-MM-DD.
+            end_date (str, optional): YYYY-MM-DD.
+            granularity (str, optional): all, daily, monthly or yearly.
+            breakdown (str, optional): See /insights.
+            metrics (str, optional): See /insights.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getLinkedinAdsCampaignInsights", params, object_id=object_id)
+
+    def list_linkedin_ads_creatives(self, **params) -> Dict:
+        """List creatives (ads).
+
+        LinkedIn creatives (ads) of the ad account (cursor pages: pass `next_page_token`
+        as `page_token`). Never cached.
+
+        ``GET /api/uploadposts/ads/linkedin/creatives``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            status (str, optional): Comma-separated LinkedIn statuses.
+            ids (str, optional): Comma-separated ids (max 100).
+            page_size (int, optional): Page size.
+            page_token (str, optional): `next_page_token` of the previous page.
+            sort_order (str, optional): ASCENDING or DESCENDING (default).
+            test (bool, optional): true = only test objects, false = only real ones.
+            campaign_id (str, optional): Comma-separated campaign ids.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listLinkedinAdsCreatives", params)
+
+    def create_linkedin_ads_creative(self, name: str, content: Dict[str, Any], **params) -> Dict:
+        """Create a creative (ad).
+
+        Created in `DRAFT` unless you send another `intendedStatus`, so nothing is spent
+        until you resume it. The fields have LinkedIn's own names. It needs its campaign
+        (`campaign` or `campaign_id`). Unknown fields answer 400 `invalid_field`.
+
+        ``POST /api/uploadposts/ads/linkedin/creatives``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            campaign (str, optional): Campaign: its URN or its id. Or send
+                `campaign_id`.
+            name
+            content: `{"reference": "urn:li:share:..."}` sponsors an existing post;
+                also LinkedIn's `textAd`, `eventAd`... content.
+            intendedStatus (str, optional): `DRAFT` (default), `ACTIVE` or `PAUSED`.
+            idempotency_key (str, optional): Optional, 1-128 characters. The same
+                key within 10 minutes answers 409 `duplicate_request` instead of
+                creating twice.
+            campaign_id (str, optional): Campaign id, instead of `campaign`.
+            leadgenCallToAction (Dict[str, Any], optional): Button that opens a lead
+                form: `{"destination": "urn:li:adForm:<form_id>", "label": "SIGN_UP"}`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createLinkedinAdsCreative", params, name=name, content=content)
+
+    def get_linkedin_ads_creative(self, object_id: str, **params) -> Dict:
+        """Get a creative (ad).
+
+        As LinkedIn returns it.
+
+        ``GET /api/uploadposts/ads/linkedin/creatives/{object_id}``
+
+        Args:
+            object_id: LinkedIn creative (ad) id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getLinkedinAdsCreative", params, object_id=object_id)
+
+    def update_linkedin_ads_creative(self, object_id: str, **params) -> Dict:
+        """Update a creative (ad).
+
+        Only the fields you send change, with LinkedIn's own field names (flat, or all
+        together under `set`). `None` is not sent: `upload_post.NULL` removes a field
+        (inside `set`, `None` does). Unknown fields answer 400 `invalid_field`.
+
+        ``PATCH /api/uploadposts/ads/linkedin/creatives/{object_id}``
+
+        Args:
+            object_id: LinkedIn creative (ad) id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            set (Dict[str, Any], optional)
+            idempotency_key (str, optional): Optional, 1-128 characters. The same
+                key within 10 minutes answers 409 `duplicate_request` instead of
+                creating twice.
+            name (str, optional)
+            content (Dict[str, Any], optional)
+            intendedStatus (str, optional): `DRAFT`, `ACTIVE` (starts the spend),
+                `PAUSED` or `ARCHIVED`.
+            leadgenCallToAction (Dict[str, Any], optional): `{destination, label}`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("updateLinkedinAdsCreative", params, object_id=object_id)
+
+    def delete_linkedin_ads_creative(self, object_id: str, confirm: bool, **params) -> Dict:
+        """Delete a creative (ad).
+
+        Needs `confirm=true`. A DRAFT is deleted; anything else moves to
+        `PENDING_DELETION` (LinkedIn keeps objects with performance data fetchable).
+
+        ``DELETE /api/uploadposts/ads/linkedin/creatives/{object_id}``
+
+        Args:
+            object_id: LinkedIn creative (ad) id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            confirm: Must be `true`: it cannot be undone.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("deleteLinkedinAdsCreative", params, object_id=object_id, confirm=confirm)
+
+    def pause_linkedin_ads_creative(self, object_id: str, **params) -> Dict:
+        """Pause a creative (ad).
+
+        Sets the creative (ad) to `PAUSED` on LinkedIn: it stops being served.
+
+        ``POST /api/uploadposts/ads/linkedin/creatives/{object_id}/pause``
+
+        Args:
+            object_id: LinkedIn creative (ad) id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("pauseLinkedinAdsCreative", params, object_id=object_id)
+
+    def resume_linkedin_ads_creative(self, object_id: str, **params) -> Dict:
+        """Resume a creative (ad).
+
+        Sets the creative (ad) to `ACTIVE` on LinkedIn. **Delivery and spend start** on
+        your LinkedIn ad account as soon as the creative, its campaign and its campaign
+        group are all active.
+
+        ``POST /api/uploadposts/ads/linkedin/creatives/{object_id}/resume``
+
+        Args:
+            object_id: LinkedIn creative (ad) id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("resumeLinkedinAdsCreative", params, object_id=object_id)
+
+    def archive_linkedin_ads_creative(self, object_id: str, **params) -> Dict:
+        """Archive a creative (ad).
+
+        Sets the creative (ad) to `ARCHIVED` on LinkedIn: it stops being served.
+
+        ``POST /api/uploadposts/ads/linkedin/creatives/{object_id}/archive``
+
+        Args:
+            object_id: LinkedIn creative (ad) id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("archiveLinkedinAdsCreative", params, object_id=object_id)
+
+    def get_linkedin_ads_creative_insights(self, object_id: str, **params) -> Dict:
+        """Report of a creative (ad).
+
+        Same parameters as GET /uploadposts/ads/linkedin/insights for this object.
+
+        ``GET /api/uploadposts/ads/linkedin/creatives/{object_id}/insights``
+
+        Args:
+            object_id: LinkedIn creative (ad) id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            start_date (str, optional): YYYY-MM-DD.
+            end_date (str, optional): YYYY-MM-DD.
+            granularity (str, optional): all, daily, monthly or yearly.
+            breakdown (str, optional): See /insights.
+            metrics (str, optional): See /insights.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getLinkedinAdsCreativeInsights", params, object_id=object_id)
+
+    def boost_linkedin_ads_post(self, post_urn: str, targeting_criteria: Dict[str, Any], political_intent: str, **params) -> Dict:
+        """Sponsor an existing Page post.
+
+        Creates a campaign group (or uses `campaign_group_id`), a `SPONSORED_UPDATES`
+        campaign and a creative that references the post, all in DRAFT. `status: active`
+        activates what this call created, group first; a `campaign_group_id` that
+        already existed keeps its status. If LinkedIn refuses a step, the drafts already
+        created are deleted. If something could not be deleted, or the failure came
+        while activating, the error lists it in `details.created`: check its status in
+        LinkedIn. Unknown fields answer 400 `invalid_field`.
+
+        ``POST /api/uploadposts/ads/linkedin/boost``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            post_urn: urn:li:share:... or urn:li:ugcPost:... (GET
+                /pages/{id}/posts).
+            name (str, optional)
+            daily_budget (float, optional): In the ad account's currency. This one
+                or `total_budget` is required.
+            total_budget (float, optional): In the ad account's currency.
+            unit_cost (float, optional): Bid in the account currency (POST
+                /budget-pricing suggests one). Optional with an automatic bid
+                (`optimization_target_type` MAX_CLICK, MAX_IMPRESSION...).
+            targeting_criteria: LinkedIn's `include` / `exclude` with facet URNs.
+            political_intent: `POLITICAL` or `NOT_POLITICAL`: a legal declaration
+                that you make as the advertiser. LinkedIn does not accept political ads
+                aimed at the EU.
+            campaign_group_id (str, optional): Use this campaign group instead of
+                creating one. It keeps its status, also with `status` `active`.
+            objective_type (str, optional): `ENGAGEMENT` (default),
+                `BRAND_AWARENESS`, `WEBSITE_VISIT`, `VIDEO_VIEW`, `WEBSITE_CONVERSION`
+                or `LEAD_GENERATION` (it needs `leadgen_call_to_action`).
+            cost_type (str, optional): `CPM` (default), `CPC` or `CPV`.
+            optimization_target_type (str, optional): Bid strategy: `MAX_CLICK`,
+                `MAX_IMPRESSION`... let LinkedIn set the bid; `NONE` is a manual bid.
+            run_schedule (Dict[str, Any], optional): `{start, end}` in epoch
+                milliseconds. Starts now without it; without `end` it runs until you
+                pause it.
+            locale (Dict[str, Any], optional): `{country, language}`. Defaults to
+                the interface language of the targeting, else en_US.
+            offsite_delivery_enabled (bool, optional): Also show the ad on the
+                LinkedIn Audience Network.
+            leadgen_call_to_action (Dict[str, Any], optional): Button that opens a
+                lead form: `{"destination": "urn:li:adForm:<form_id>", "label":
+                "SIGN_UP"}`. Required with `objective_type` LEAD_GENERATION.
+            status (str, optional): `draft` (default) or `active`: what this call
+                creates goes active and **delivery and spend start**.
+            idempotency_key (str, optional): Optional, 1-128 characters. The same
+                key within 10 minutes answers 409 `duplicate_request` instead of
+                creating twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("boostLinkedinAdsPost", params, post_urn=post_urn, targeting_criteria=targeting_criteria, political_intent=political_intent)
+
+    def get_linkedin_ads_insights(self, **params) -> Dict:
+        """Ads report.
+
+        LinkedIn `adAnalytics` of the account at `level` account, campaign_group,
+        campaign or creative. Cached a few minutes. Daily rows reach back 6 months; a
+        report that starts earlier covers whole months, and each row says its dates.
+        Demographic breakdowns are approximated by LinkedIn (values with fewer than 3
+        events are dropped, 24-48 h late).
+
+        ``GET /api/uploadposts/ads/linkedin/insights``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            level (str, optional): account, campaign_group, campaign (default) or
+                creative.
+            ids (str, optional): Comma-separated ids.
+            start_date (str, optional): YYYY-MM-DD (default: 30 days ago).
+            end_date (str, optional): YYYY-MM-DD (default: today).
+            granularity (str, optional): all (default), daily, monthly or yearly.
+            breakdown (str, optional): company_size, industry, seniority, job_title,
+                job_function, country, region, company, dma, placement, device,
+                serving_location, conversion, share, card_index, objective_type,
+                event_stage.
+            metrics (str, optional): Comma-separated LinkedIn metric names (max 18;
+                unknown ones answer 400 `invalid_metric`).
+            campaign_id (str, optional): Only these campaigns (comma-separated), at
+                any level.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getLinkedinAdsInsights", params)
+
+    def list_linkedin_ads_targeting_facets(self, **params) -> Dict:
+        """List targeting facets.
+
+        LinkedIn targeting facets (locations, titles, skills, industries...). Cached.
+
+        ``GET /api/uploadposts/ads/linkedin/targeting/facets``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listLinkedinAdsTargetingFacets", params)
+
+    def search_linkedin_ads_targeting_entities(self, facet: str, **params) -> Dict:
+        """Search targeting values.
+
+        Values of a facet: with `query`, LinkedIn's typeahead; without it, the whole
+        list of a small facet. Cached.
+
+        ``GET /api/uploadposts/ads/linkedin/targeting/entities``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            facet: urn:li:adTargetingFacet:... or its name (titles, skills...).
+            query (str, optional): Text to search.
+            language (str, optional): 2 letters (en).
+            country (str, optional): 2 letters (US).
+            start (int, optional): Offset.
+            count (int, optional): 1-100.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("searchLinkedinAdsTargetingEntities", params, facet=facet)
+
+    def count_linkedin_ads_audience(self, targeting_criteria: Dict[str, Any], **params) -> Dict:
+        """Forecast an audience size.
+
+        Members a `targeting_criteria` reaches (LinkedIn needs at least 300 to serve).
+
+        ``POST /api/uploadposts/ads/linkedin/targeting/audience-count``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            targeting_criteria
+            **params: Any other API field, by its API name.
+        """
+        return self._op("countLinkedinAdsAudience", params, targeting_criteria=targeting_criteria)
+
+    def get_linkedin_ads_budget_pricing(self, targeting_criteria: Dict[str, Any], **params) -> Dict:
+        """Suggested bid and budget limits.
+
+        LinkedIn `adBudgetPricing`: suggested, minimum and maximum bid and daily budget
+        limits for a targeting, in the currency of the ad account.
+
+        ``POST /api/uploadposts/ads/linkedin/budget-pricing``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            targeting_criteria
+            bid_type (str, optional)
+            campaign_type (str, optional)
+            match_type (str, optional)
+            daily_budget (float, optional)
+            objective_type (str, optional)
+            optimization_target_type (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getLinkedinAdsBudgetPricing", params, targeting_criteria=targeting_criteria)
+
+    def list_linkedin_ads_pages(self, **params) -> Dict:
+        """List LinkedIn Pages of the signed-in member.
+
+        Pages where the member who connected the ad account has an approved role (from
+        the ads sign-in, not the publishing connection).
+
+        ``GET /api/uploadposts/ads/linkedin/pages``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listLinkedinAdsPages", params)
+
+    def list_linkedin_ads_page_posts(self, organization_id: str, **params) -> Dict:
+        """List posts of a Page to sponsor.
+
+        The Page's posts, organic and ads-only, last modified first. `commentary` is the
+        text as people read it, up to 500 characters.
+
+        ``GET /api/uploadposts/ads/linkedin/pages/{organization_id}/posts``
+
+        Args:
+            organization_id: Page (organization) id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            start (int, optional): Offset.
+            count (int, optional): 1-100.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listLinkedinAdsPagePosts", params, organization_id=organization_id)
+
+    def create_linkedin_ads_post(self, organization_id: str, **params) -> Dict:
+        """Create an ads-only post.
+
+        A Direct Sponsored Content post: published only for ads, never shown on the
+        Page. The text is taken literally (LinkedIn's reserved characters are escaped
+        for you; hashtags work). Spends nothing by itself; sponsor it with a creative
+        whose `content.reference` is the returned `post_urn`.
+
+        ``POST /api/uploadposts/ads/linkedin/posts``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            organization_id
+            commentary (str, optional): Up to 3000 characters.
+            content (Dict[str, Any], optional)
+            idempotency_key (str, optional): Optional, 1-128 characters. The same
+                key within 10 minutes answers 409 `duplicate_request` instead of
+                creating twice.
+            disable_reshare (bool, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createLinkedinAdsPost", params, organization_id=organization_id)
+
+    def upload_linkedin_ads_image(self, organization_id: str, **params) -> Dict:
+        """Upload an image for ads.
+
+        Multipart `file` or JSON `image_url` (PNG, JPEG or GIF, 5 MB) and
+        `organization_id` → `image_urn` for an ads-only post.
+
+        ``POST /api/uploadposts/ads/linkedin/images``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            organization_id
+            image_url (str, optional)
+            name (str, optional)
+            file (Any, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("uploadLinkedinAdsImage", params, organization_id=organization_id)
+
+    def list_linkedin_ads_lead_forms(self, **params) -> Dict:
+        """List lead gen forms.
+
+        Forms owned by the ad account.
+
+        ``GET /api/uploadposts/ads/linkedin/lead-forms``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            start (int, optional): Offset.
+            count (int, optional): 1-100.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listLinkedinAdsLeadForms", params)
+
+    def create_linkedin_ads_lead_form(self, name: str, creationLocale: Dict[str, Any], content: Dict[str, Any], **params) -> Dict:
+        """Create a lead gen form.
+
+        LinkedIn field names: `name`, `creationLocale`, `content` (headline, questions,
+        legalInfo), `hiddenFields`. Created in DRAFT unless `state: PUBLISHED`.
+
+        ``POST /api/uploadposts/ads/linkedin/lead-forms``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            name
+            creationLocale
+            content: `headline`, `questions` and `legalInfo` are required.
+            state (str, optional): `DRAFT` (default) or `PUBLISHED`.
+            idempotency_key (str, optional): Optional, 1-128 characters. The same
+                key within 10 minutes answers 409 `duplicate_request` instead of
+                creating twice.
+            hiddenFields (List[Dict[str, Any]], optional): Hidden fields that come
+                back with each lead.
+            versionTag (str, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createLinkedinAdsLeadForm", params, name=name, creationLocale=creationLocale, content=content)
+
+    def get_linkedin_ads_lead_form(self, form_id: str, **params) -> Dict:
+        """Get a lead gen form.
+
+        As LinkedIn returns it.
+
+        ``GET /api/uploadposts/ads/linkedin/lead-forms/{form_id}``
+
+        Args:
+            form_id: Lead form id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("getLinkedinAdsLeadForm", params, form_id=form_id)
+
+    def update_linkedin_ads_lead_form(self, form_id: str, **params) -> Dict:
+        """Update a lead gen form.
+
+        Partial update; `state: ARCHIVED` archives it. Once published LinkedIn only lets
+        a few fields change.
+
+        ``PATCH /api/uploadposts/ads/linkedin/lead-forms/{form_id}``
+
+        Args:
+            form_id: Lead form id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            state (str, optional): `DRAFT`, `PUBLISHED` or `ARCHIVED`.
+            name (str, optional)
+            content (Dict[str, Any], optional)
+            creationLocale (Dict[str, Any], optional)
+            hiddenFields (List[Dict[str, Any]], optional)
+            versionTag (str, optional)
+            landingPageUrl (Any, optional)
+            privacyPolicyUrl (Any, optional)
+            thankYouMessage (Any, optional)
+            thankYouPageCta (Any, optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("updateLinkedinAdsLeadForm", params, form_id=form_id)
+
+    def list_linkedin_ads_leads(self, **params) -> Dict:
+        """List leads.
+
+        Lead form responses of the ad account; the ones of events, Page forms and
+        product pages (`lead_type`) belong to a LinkedIn Page and need
+        `organization_id`. Needs LinkedIn's Lead Sync permission on the connection (403
+        `linkedin_ads_scope_missing` otherwise). Returned as LinkedIn sends them;
+        Upload-Post does not store them.
+
+        ``GET /api/uploadposts/ads/linkedin/leads``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            form_id (str, optional): Only this form, in one version (see
+                `form_version`).
+            form_version (int, optional): Version of the form (default: the current
+                one). An edited form has one version per edit; the answer says which one
+                it read.
+            lead_type (str, optional): SPONSORED (default), EVENT, COMPANY or
+                ORGANIZATION_PRODUCT.
+            organization_id (str, optional): Page that owns the leads. Required with
+                `lead_type` EVENT, COMPANY or ORGANIZATION_PRODUCT.
+            since (str, optional): ISO 8601 date or time (UTC without an offset).
+            until (str, optional): ISO 8601 date or time (UTC without an offset). A
+                date includes that whole day.
+            test_leads (bool, optional): true = only test leads.
+            start (int, optional): Offset.
+            count (int, optional): 1-100.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listLinkedinAdsLeads", params)
+
+    def list_linkedin_ads_conversions(self, **params) -> Dict:
+        """List conversion rules.
+
+        Conversion rules of the account.
+
+        ``GET /api/uploadposts/ads/linkedin/conversions``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            start (int, optional): Offset.
+            count (int, optional): 1-100.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("listLinkedinAdsConversions", params)
+
+    def create_linkedin_ads_conversion(self, name: str, type: str, **params) -> Dict:
+        """Create a conversion rule.
+
+        LinkedIn field names: `name`, `type` (LEAD, PURCHASE, SIGN_UP...),
+        `attributionType`, `postClickAttributionWindowSize`,
+        `viewThroughAttributionWindowSize`, `conversionMethod` (default
+        CONVERSIONS_API), `enabled`. `auto_association`: ALL_CAMPAIGNS or
+        OBJECTIVE_BASED.
+
+        ``POST /api/uploadposts/ads/linkedin/conversions``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            name
+            type: `LEAD`, `PURCHASE`, `SIGN_UP`...
+            auto_association (str, optional): `ALL_CAMPAIGNS` or `OBJECTIVE_BASED`:
+                attach it to campaigns on its own.
+            idempotency_key (str, optional): Optional, 1-128 characters. The same
+                key within 10 minutes answers 409 `duplicate_request` instead of
+                creating twice.
+            valueType (str, optional): FIXED uses `value` for every conversion.
+            attributionType (str, optional): E.g. `LAST_TOUCH_BY_CAMPAIGN`.
+            postClickAttributionWindowSize (int, optional): Days.
+            viewThroughAttributionWindowSize (int, optional): Days.
+            conversionMethod (str, optional): Default `CONVERSIONS_API`.
+            enabled (bool, optional): Default `true`.
+            value (Dict[str, Any], optional): Default value of a conversion:
+                `{amount, currencyCode}`.
+            urlRules (List[Dict[str, Any]], optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("createLinkedinAdsConversion", params, name=name, type=type)
+
+    def update_linkedin_ads_conversion(self, conversion_id: str, **params) -> Dict:
+        """Update a conversion rule.
+
+        Partial update with LinkedIn's field names.
+
+        ``PATCH /api/uploadposts/ads/linkedin/conversions/{conversion_id}``
+
+        Args:
+            conversion_id: Conversion id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            enabled (bool, optional)
+            name (str, optional)
+            type (str, optional)
+            attributionType (str, optional)
+            postClickAttributionWindowSize (int, optional): Days.
+            viewThroughAttributionWindowSize (int, optional): Days.
+            conversionMethod (str, optional)
+            value (Dict[str, Any], optional): `{amount, currencyCode}`.
+            valueType (str, optional): `DYNAMIC` or `FIXED` (`value` for every
+                conversion).
+            urlRules (List[Dict[str, Any]], optional)
+            **params: Any other API field, by its API name.
+        """
+        return self._op("updateLinkedinAdsConversion", params, conversion_id=conversion_id)
+
+    def associate_linkedin_ads_conversion(self, conversion_id: str, campaign_ids: List[str], **params) -> Dict:
+        """Attach a conversion rule to campaigns.
+
+        Up to 50 campaigns per call.
+
+        ``POST /api/uploadposts/ads/linkedin/conversions/{conversion_id}/campaigns``
+
+        Args:
+            conversion_id: Conversion id.
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            campaign_ids: 1 to 50 campaign ids or URNs.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("associateLinkedinAdsConversion", params, conversion_id=conversion_id, campaign_ids=campaign_ids)
+
+    def send_linkedin_ads_conversion_events(self, conversion_id: str, events: List[Dict[str, Any]], **params) -> Dict:
+        """Send conversion events.
+
+        LinkedIn Conversions API (needs that permission on the connection: 403
+        `linkedin_ads_scope_missing`). Emails are normalised and SHA-256 hashed by
+        Upload-Post before leaving; nothing is stored. Up to 5000 events, at most 90
+        days old. Each event needs one way to recognise the person: `email`, `user_ids`,
+        `external_ids`, or `first_name` with `last_name`. They count on their own daily
+        limit, apart from the rest of the API.
+
+        ``POST /api/uploadposts/ads/linkedin/conversions/events``
+
+        Args:
+            account_id (str, optional): Alternative to the `X-Ads-Account-Id` header
+                (the header wins). Without either: the account linked to
+                `profile_username`, the only one, or the default one (several and no
+                default = 400).
+            profile_username (str, optional): Use the ad account linked to this
+                profile (404 if it has none linked; never falls back to the default).
+                With an account id of another ad account: 400
+                `account_profile_mismatch`.
+            conversion_id
+            events
+            idempotency_key (str, optional): Optional, 1-128 characters. The same
+                key within 10 minutes answers 409 `duplicate_request` instead of
+                creating twice.
+            **params: Any other API field, by its API name.
+        """
+        return self._op("sendLinkedinAdsConversionEvents", params, conversion_id=conversion_id, events=events)
 
     # </openapi:methods>

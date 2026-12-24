@@ -1,5 +1,50 @@
 # Changelog
 
+## 2.33.0
+
+LinkedIn Ads: run ads on your own LinkedIn ad account (LinkedIn charges the spend;
+Upload-Post never does). Only additions: no existing method changes its name,
+arguments or result.
+
+### Added
+
+- 57 methods under "LinkedIn Ads":
+  - Connection and account: `start_linkedin_ads_connection`,
+    `list_linkedin_ads_grant_accounts`, `connect_linkedin_ads_account`,
+    `list_linkedin_ads_accounts`, `disconnect_linkedin_ads_account`,
+    `get_linkedin_ads_account`, `update_linkedin_ads_account`,
+    `list_linkedin_ads_account_users`, `set_linkedin_ads_account_user`,
+    `remove_linkedin_ads_account_user`.
+  - Boost a post of a Page in one call: `boost_linkedin_ads_post`.
+  - Campaign groups, campaigns and creatives: `list_`, `get_`, `create_`, `update_`,
+    `pause_`, `resume_`, `archive_`, `delete_` and `get_..._insights` of
+    `linkedin_ads_campaign_group`, `linkedin_ads_campaign` and `linkedin_ads_creative`.
+  - Targeting and bids: `list_linkedin_ads_targeting_facets`,
+    `search_linkedin_ads_targeting_entities`, `count_linkedin_ads_audience`,
+    `get_linkedin_ads_budget_pricing`.
+  - Pages, posts and images: `list_linkedin_ads_pages`, `list_linkedin_ads_page_posts`,
+    `create_linkedin_ads_post`, `upload_linkedin_ads_image` (a `file` or `image_url`).
+  - Metrics: `get_linkedin_ads_insights`.
+  - Lead forms and leads: `list_linkedin_ads_lead_forms`, `get_linkedin_ads_lead_form`,
+    `create_linkedin_ads_lead_form`, `update_linkedin_ads_lead_form`,
+    `list_linkedin_ads_leads`.
+  - Conversions: `list_linkedin_ads_conversions`, `create_linkedin_ads_conversion`,
+    `update_linkedin_ads_conversion`, `associate_linkedin_ads_conversion`,
+    `send_linkedin_ads_conversion_events`.
+- LinkedIn Ads has its own sign-in: connecting or disconnecting it never touches the
+  LinkedIn connection used to publish.
+- Everything is created as a draft unless you send another status. Campaign groups,
+  campaigns, creatives, lead forms and conversions take LinkedIn's own field names
+  (`runSchedule`, `targetingCriteria`...) and the SDK sends them as they are.
+- The ad account is chosen per call with `account_id` or `profile_username`.
+- Deletes need `confirm=True`. No write is retried: `write_outcome_unknown` means
+  that LinkedIn did not confirm the change, so check Campaign Manager before
+  repeating it.
+- README section "LinkedIn Ads".
+- codegen/openapi.json gets only the LinkedIn Ads paths, their tag and their
+  components. codegen/generate.py reads "extra_fields" of sdk-map.json: body fields
+  the API takes and the spec does not list yet.
+
 ## 2.32.0
 
 X Ads: run ads on your own X (Twitter) ad account (X charges the spend;

@@ -27,6 +27,7 @@ for name in ("upload_post/api_client.py", "README.md"):
 
 OFF_MARKERS = [
     "/ads/meta", "spark/authorize-post", "tiktok_spark_scope_missing", "authorization_days", "Spark Ads permission", "instagram_mention_received", "message_reactions", "messaging_seen", "messaging_referral", "instagram_connection",
+    "ads/linkedin/audiences", "linkedin_ads_audience_members", "atched audience", "linkedin_ads_disabled",
     "linkedin/reactions", "member-analytics", "tiktok/mentions", "ad-authorization",
     "visitor-posts", "whatsapp/flows", "participant_ids", "include_users",
     "facebook_tags", "| /catalogs", "terms/related", "trends/keywords",

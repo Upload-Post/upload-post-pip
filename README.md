@@ -1401,6 +1401,119 @@ call, hashed by Upload-Post before they reach X) reach your own customers, and
 `list_x_ads_lead_forms` reads your lead forms. Every method is listed under
 "X Ads" in [Everything else in the API](#everything-else-in-the-api).
 
+## LinkedIn Ads
+
+Run LinkedIn ads on your own LinkedIn ad account
+([guide](https://docs.upload-post.com/api/linkedin-ads)). LinkedIn charges the ad
+spend to the payment method of that ad account; Upload-Post never does. Everything
+is created as a **draft** unless you send another status. Money is an amount in the
+ad account's currency.
+
+Connect the ad account once with `start_linkedin_ads_connection()` (open the
+returned `authorize_url` in a browser; the Upload-Post dashboard finishes it). It is
+a sign-in of its own: connecting or disconnecting it never touches the LinkedIn
+connection your profiles publish with. With several ad accounts, pick one per call
+with `account_id=`, or send `profile_username=` to use only the account linked to
+that profile.
+
+The shortest way is to boost a post of one of your Pages:
+
+```python
+li_ads = {"account_id": "512345678"}
+
+page = client.list_linkedin_ads_pages(**li_ads)["pages"][0]
+post = client.list_linkedin_ads_page_posts(page["organization_id"], **li_ads)["posts"][0]
+madrid = client.search_linkedin_ads_targeting_entities("locations", query="Madrid", **li_ads)["entities"][0]
+targeting = {"include": {"and": [{"or": {"urn:li:adTargetingFacet:locations": [madrid["urn"]]}}]}}
+
+boost = client.boost_linkedin_ads_post(
+    **li_ads, post_urn=post["id"], name="Launch post",
+    daily_budget=50, unit_cost=8,                 # in the ad account's currency
+    targeting_criteria=targeting, political_intent="NOT_POLITICAL",
+)
+
+# Start it: the campaign group, the campaign and the creative must all be ACTIVE.
+client.resume_linkedin_ads_campaign_group(boost["campaign_group_id"], **li_ads)
+client.resume_linkedin_ads_creative(boost["creative_id"], **li_ads)
+client.resume_linkedin_ads_campaign(boost["campaign_id"], **li_ads)
+
+report = client.get_linkedin_ads_insights(**li_ads, level="campaign", ids=boost["campaign_id"], granularity="daily")
+```
+
+Or build it yourself, campaign group → campaign → creative. These bodies use
+**LinkedIn's own field names** (`runSchedule`, `costType`, `targetingCriteria`...),
+sent exactly as you write them:
+
+```python
+import time
+
+now = int(time.time() * 1000)
+usd = lambda amount: {"amount": str(amount), "currencyCode": "USD"}
+group = client.create_linkedin_ads_campaign_group("Spring", runSchedule={"start": now}, **li_ads)
+campaign = client.create_linkedin_ads_campaign(
+    **li_ads, campaign_group_id=group["campaign_group_id"], name="Spring posts",
+    type="SPONSORED_UPDATES", objectiveType="ENGAGEMENT", costType="CPM", unitCost=usd(8), dailyBudget=usd(50),
+    runSchedule={"start": now}, locale={"country": "US", "language": "en"},
+    targetingCriteria=targeting, offsiteDeliveryEnabled=False, politicalIntent="NOT_POLITICAL",
+)
+client.create_linkedin_ads_creative("Launch post", content={"reference": post["id"]}, campaign_id=campaign["campaign_id"], **li_ads)
+```
+
+Read the leads of your lead forms, and send conversions back to LinkedIn:
+
+```python
+leads = client.list_linkedin_ads_leads(**li_ads, form_id="901", since="2027-01-01T00:00:00Z")["leads"]
+
+rule = client.create_linkedin_ads_conversion("Purchase", type="PURCHASE", auto_association="ALL_CAMPAIGNS", **li_ads)
+client.send_linkedin_ads_conversion_events(rule["conversion_id"], events=[
+    {"happened_at": now, "email": "ana@example.com", "value": 49.9, "currency": "EUR", "event_id": "order-1"},
+], **li_ads)
+```
+
+- **Ids:** campaign groups, campaigns and creatives all take theirs as `object_id`.
+- **Audience size:** LinkedIn only serves 300 members or more. Check it with
+  `count_linkedin_ads_audience`.
+- **Objectives:** `BRAND_AWARENESS`, `ENGAGEMENT`, `WEBSITE_VISIT`, `VIDEO_VIEW`,
+  `WEBSITE_CONVERSION` and `LEAD_GENERATION`. A boost with `LEAD_GENERATION` also needs
+  `leadgen_call_to_action={"destination": "urn:li:adForm:<form_id>", "label": "SIGN_UP"}`.
+- **Bid:** `get_linkedin_ads_budget_pricing` suggests one in the ad account's currency. With
+  an automatic bid (`optimizationTargetType` or, in a boost, `optimization_target_type`:
+  `MAX_CLICK`, `MAX_IMPRESSION`...) leave the bid out.
+- **Political ads:** `politicalIntent` / `political_intent` (`POLITICAL` or
+  `NOT_POLITICAL`) is a legal declaration that you make as the advertiser. LinkedIn
+  does not accept political ads aimed at the EU.
+- **Ads-only posts:** `create_linkedin_ads_post` publishes `commentary` as you write it.
+  Do not escape anything; hashtags work.
+- **Edit:** `update_linkedin_ads_*` change only the fields you send. `None` is not sent;
+  in a campaign group, a campaign or a creative, `upload_post.NULL` removes a field:
+  `client.update_linkedin_ads_campaign(campaign_id, totalBudget=NULL)`.
+- **Stop:** pausing the campaign stops its ads. An ad in review cannot be paused.
+- **Delete:** `delete_linkedin_ads_*` and `remove_linkedin_ads_account_user` need
+  `confirm=True`. A draft is deleted; anything else goes to `PENDING_DELETION`.
+  `disconnect_linkedin_ads_account` leaves the campaigns running on LinkedIn: pause
+  them first. If it was the default ad account and several remain, there is no default
+  until you choose one.
+- **Leads and conversions** need their LinkedIn permissions on the connection. If
+  they answer `403` `linkedin_ads_scope_missing`, connect the ad account again.
+- **Leads:** `form_id` reads the current version of the form unless you send
+  `form_version`. The leads of events, Page forms and product pages (`lead_type`)
+  belong to a Page: send `organization_id`.
+- **Conversion events:** at most 90 days old. Each one needs `email`, `sha256_email`,
+  `user_ids`, `external_ids`, or `first_name` with `last_name`. `currency` is the ad
+  account's by default.
+- **Personal data:** Upload-Post hashes the emails of conversion events before they
+  reach LinkedIn, and stores neither the events nor the leads.
+- **Never repeat a write on your own:** the SDK sends each one once. If the
+  `UploadPostError` has `error_code == "write_outcome_unknown"`, the change may be
+  applied: check LinkedIn Campaign Manager. A boost that LinkedIn rejects half way
+  deletes its drafts; what is left on LinkedIn is in
+  `e.response["details"]["created"]`. With `idempotency_key`, where the method takes
+  it, a second request with the same key within 10 minutes answers `409`
+  `duplicate_request` instead of repeating the change.
+
+Every method is listed under "LinkedIn Ads" in
+[Everything else in the API](#everything-else-in-the-api).
+
 ## Team members (acting on the owner's account)
 
 ```python
@@ -2771,6 +2884,68 @@ Methods marked *not generally available* answer HTTP 503 until the feature is sw
 | `update_x_ads_audience_users` | `POST /api/uploadposts/ads/x/audiences/{audience_id}/users` | Add or remove audience users. |
 | `list_x_ads_lead_forms` | `GET /api/uploadposts/ads/x/lead-forms` | List lead forms. |
 | `get_x_ads_lead_form` | `GET /api/uploadposts/ads/x/lead-forms/{lead_form_id}` | Get a lead form. |
+
+### LinkedIn Ads
+
+| Method | Endpoint | What it does |
+| :-- | :-- | :-- |
+| `start_linkedin_ads_connection` | `POST /api/uploadposts/ads/linkedin/connect` | Start connecting a LinkedIn ad account. |
+| `list_linkedin_ads_grant_accounts` | `GET /api/uploadposts/ads/linkedin/grants/{grant_id}/accounts` | List the ad accounts a LinkedIn sign-in reaches. |
+| `list_linkedin_ads_accounts` | `GET /api/uploadposts/ads/linkedin/accounts` | List connected LinkedIn ad accounts. |
+| `connect_linkedin_ads_account` | `POST /api/uploadposts/ads/linkedin/accounts` | Connect one ad account of a LinkedIn sign-in. |
+| `disconnect_linkedin_ads_account` | `DELETE /api/uploadposts/ads/linkedin/accounts/{account_id}` | Disconnect a LinkedIn ad account. |
+| `get_linkedin_ads_account` | `GET /api/uploadposts/ads/linkedin/account` | Get the LinkedIn ad account. |
+| `update_linkedin_ads_account` | `PATCH /api/uploadposts/ads/linkedin/account` | Update the LinkedIn ad account. |
+| `list_linkedin_ads_account_users` | `GET /api/uploadposts/ads/linkedin/account/users` | List the members of the ad account and their roles. |
+| `set_linkedin_ads_account_user` | `POST /api/uploadposts/ads/linkedin/account/users` | Give or change a member's role on the ad account. |
+| `remove_linkedin_ads_account_user` | `DELETE /api/uploadposts/ads/linkedin/account/users/{member_id}` | Remove a member from the ad account. |
+| `list_linkedin_ads_campaign_groups` | `GET /api/uploadposts/ads/linkedin/campaign-groups` | List campaign groups. |
+| `create_linkedin_ads_campaign_group` | `POST /api/uploadposts/ads/linkedin/campaign-groups` | Create a campaign group. |
+| `get_linkedin_ads_campaign_group` | `GET /api/uploadposts/ads/linkedin/campaign-groups/{object_id}` | Get a campaign group. |
+| `update_linkedin_ads_campaign_group` | `PATCH /api/uploadposts/ads/linkedin/campaign-groups/{object_id}` | Update a campaign group. |
+| `delete_linkedin_ads_campaign_group` | `DELETE /api/uploadposts/ads/linkedin/campaign-groups/{object_id}` | Delete a campaign group. |
+| `pause_linkedin_ads_campaign_group` | `POST /api/uploadposts/ads/linkedin/campaign-groups/{object_id}/pause` | Pause a campaign group. |
+| `resume_linkedin_ads_campaign_group` | `POST /api/uploadposts/ads/linkedin/campaign-groups/{object_id}/resume` | Resume a campaign group. |
+| `archive_linkedin_ads_campaign_group` | `POST /api/uploadposts/ads/linkedin/campaign-groups/{object_id}/archive` | Archive a campaign group. |
+| `get_linkedin_ads_campaign_group_insights` | `GET /api/uploadposts/ads/linkedin/campaign-groups/{object_id}/insights` | Report of a campaign group. |
+| `list_linkedin_ads_campaigns` | `GET /api/uploadposts/ads/linkedin/campaigns` | List campaigns. |
+| `create_linkedin_ads_campaign` | `POST /api/uploadposts/ads/linkedin/campaigns` | Create a campaign. |
+| `get_linkedin_ads_campaign` | `GET /api/uploadposts/ads/linkedin/campaigns/{object_id}` | Get a campaign. |
+| `update_linkedin_ads_campaign` | `PATCH /api/uploadposts/ads/linkedin/campaigns/{object_id}` | Update a campaign. |
+| `delete_linkedin_ads_campaign` | `DELETE /api/uploadposts/ads/linkedin/campaigns/{object_id}` | Delete a campaign. |
+| `pause_linkedin_ads_campaign` | `POST /api/uploadposts/ads/linkedin/campaigns/{object_id}/pause` | Pause a campaign. |
+| `resume_linkedin_ads_campaign` | `POST /api/uploadposts/ads/linkedin/campaigns/{object_id}/resume` | Resume a campaign. |
+| `archive_linkedin_ads_campaign` | `POST /api/uploadposts/ads/linkedin/campaigns/{object_id}/archive` | Archive a campaign. |
+| `get_linkedin_ads_campaign_insights` | `GET /api/uploadposts/ads/linkedin/campaigns/{object_id}/insights` | Report of a campaign. |
+| `list_linkedin_ads_creatives` | `GET /api/uploadposts/ads/linkedin/creatives` | List creatives (ads). |
+| `create_linkedin_ads_creative` | `POST /api/uploadposts/ads/linkedin/creatives` | Create a creative (ad). |
+| `get_linkedin_ads_creative` | `GET /api/uploadposts/ads/linkedin/creatives/{object_id}` | Get a creative (ad). |
+| `update_linkedin_ads_creative` | `PATCH /api/uploadposts/ads/linkedin/creatives/{object_id}` | Update a creative (ad). |
+| `delete_linkedin_ads_creative` | `DELETE /api/uploadposts/ads/linkedin/creatives/{object_id}` | Delete a creative (ad). |
+| `pause_linkedin_ads_creative` | `POST /api/uploadposts/ads/linkedin/creatives/{object_id}/pause` | Pause a creative (ad). |
+| `resume_linkedin_ads_creative` | `POST /api/uploadposts/ads/linkedin/creatives/{object_id}/resume` | Resume a creative (ad). |
+| `archive_linkedin_ads_creative` | `POST /api/uploadposts/ads/linkedin/creatives/{object_id}/archive` | Archive a creative (ad). |
+| `get_linkedin_ads_creative_insights` | `GET /api/uploadposts/ads/linkedin/creatives/{object_id}/insights` | Report of a creative (ad). |
+| `boost_linkedin_ads_post` | `POST /api/uploadposts/ads/linkedin/boost` | Sponsor an existing Page post. |
+| `get_linkedin_ads_insights` | `GET /api/uploadposts/ads/linkedin/insights` | Ads report. |
+| `list_linkedin_ads_targeting_facets` | `GET /api/uploadposts/ads/linkedin/targeting/facets` | List targeting facets. |
+| `search_linkedin_ads_targeting_entities` | `GET /api/uploadposts/ads/linkedin/targeting/entities` | Search targeting values. |
+| `count_linkedin_ads_audience` | `POST /api/uploadposts/ads/linkedin/targeting/audience-count` | Forecast an audience size. |
+| `get_linkedin_ads_budget_pricing` | `POST /api/uploadposts/ads/linkedin/budget-pricing` | Suggested bid and budget limits. |
+| `list_linkedin_ads_pages` | `GET /api/uploadposts/ads/linkedin/pages` | List LinkedIn Pages of the signed-in member. |
+| `list_linkedin_ads_page_posts` | `GET /api/uploadposts/ads/linkedin/pages/{organization_id}/posts` | List posts of a Page to sponsor. |
+| `create_linkedin_ads_post` | `POST /api/uploadposts/ads/linkedin/posts` | Create an ads-only post. |
+| `upload_linkedin_ads_image` | `POST /api/uploadposts/ads/linkedin/images` | Upload an image for ads. |
+| `list_linkedin_ads_lead_forms` | `GET /api/uploadposts/ads/linkedin/lead-forms` | List lead gen forms. |
+| `create_linkedin_ads_lead_form` | `POST /api/uploadposts/ads/linkedin/lead-forms` | Create a lead gen form. |
+| `get_linkedin_ads_lead_form` | `GET /api/uploadposts/ads/linkedin/lead-forms/{form_id}` | Get a lead gen form. |
+| `update_linkedin_ads_lead_form` | `PATCH /api/uploadposts/ads/linkedin/lead-forms/{form_id}` | Update a lead gen form. |
+| `list_linkedin_ads_leads` | `GET /api/uploadposts/ads/linkedin/leads` | List leads. |
+| `list_linkedin_ads_conversions` | `GET /api/uploadposts/ads/linkedin/conversions` | List conversion rules. |
+| `create_linkedin_ads_conversion` | `POST /api/uploadposts/ads/linkedin/conversions` | Create a conversion rule. |
+| `update_linkedin_ads_conversion` | `PATCH /api/uploadposts/ads/linkedin/conversions/{conversion_id}` | Update a conversion rule. |
+| `associate_linkedin_ads_conversion` | `POST /api/uploadposts/ads/linkedin/conversions/{conversion_id}/campaigns` | Attach a conversion rule to campaigns. |
+| `send_linkedin_ads_conversion_events` | `POST /api/uploadposts/ads/linkedin/conversions/events` | Send conversion events. |
 <!-- /openapi:methods -->
 
 ## What a TikTok connection can do (`capabilities`)
