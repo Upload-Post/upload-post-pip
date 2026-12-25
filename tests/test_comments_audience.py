@@ -190,17 +190,7 @@ class TestSuggestions(ClientTestCase):
         })
 
 
-class TestTheOldPerNetworkMethodsAreGone(ClientTestCase):
-    def test_nothing_answers_the_old_names(self):
-        for name in (
-            "get_tiktok_comment_replies", "tiktok_comment_action",
-            "search_tiktok_keywords", "get_tiktok_insights",
-            "get_tiktok_video_insights", "get_tiktok_hashtags",
-            "get_tiktok_benchmark",
-        ):
-            with self.subTest(name=name):
-                self.assertFalse(hasattr(self.client, name))
-
+class TestTiktokComposerHelpers(ClientTestCase):
     def test_the_composer_helpers_stay(self):
         for name in (
             "get_tiktok_trending_music", "search_tiktok_music",

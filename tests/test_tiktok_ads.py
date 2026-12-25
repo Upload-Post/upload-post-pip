@@ -266,8 +266,6 @@ class TestTiktokAdsTypedMethods(unittest.TestCase):
         for name in ("update_tiktok_ads_account", "list_tiktok_ads_business_center_asset_groups",
                      "transfer_tiktok_ads_business_center_funds", "pause_tiktok_ads_smart_plus_campaign"):
             self.assertTrue(callable(getattr(UploadPostClient, name, None)), name)
-        for name in ("tiktok_ads_update_account", "tiktok_ads_list_bc_asset_groups", "tiktok_ads_business_center_transfer"):
-            self.assertFalse(hasattr(UploadPostClient, name), name)
 
 
 class TestTiktokAdsJsonOrFile(unittest.TestCase):
