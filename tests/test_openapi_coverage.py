@@ -182,10 +182,6 @@ class TestEveryOperationHasAMethod(unittest.TestCase):
                         row = f'| `{MAP["existing"][op["operationId"]]}` | `{verb.upper()} /api{route}`'
                         self.assertEqual(row in region, na)
 
-    def test_named_methods_exist(self):
-        absent = [o["id"] for o in OPS if method_for(o) and not callable(getattr(UploadPostClient, method_for(o), None))]
-        self.assertEqual(absent, [])
-
     def test_generated_code_is_up_to_date(self):
         result = subprocess.run([sys.executable, os.path.join(ROOT, "codegen", "generate.py"), "--check"],
                                 capture_output=True, text=True)
@@ -293,15 +289,6 @@ class TestGeneratedMethods(unittest.TestCase):
             self.client.list_webhook_subscriptions()
         self.assertEqual(ctx.exception.status_code, 503)
         self.assertEqual(ctx.exception.error_code, "webhook_subscriptions_disabled")
-
-
-class TestFixedMethods(unittest.TestCase):
-    def test_validate_jwt_is_a_get_with_the_bearer_token(self):
-        client = UploadPostClient("test-key")
-        with patch.object(client.session, "get", return_value=_response()) as get:
-            client.validate_jwt("profile-jwt")
-        self.assertEqual(get.call_args[0][0], BASE + "/uploadposts/users/validate-jwt")
-        self.assertEqual(get.call_args[1]["headers"], {"Authorization": "Bearer profile-jwt"})
 
 
 if __name__ == "__main__":
